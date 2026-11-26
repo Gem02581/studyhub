@@ -32,6 +32,15 @@
     }
     body.chaos-shake { animation: chaosShake 0.18s infinite; }
 
+    @keyframes eminemThrow {
+      0% { opacity: 0; transform: scale(0.45) rotate(-8deg); }
+      25% { opacity: 1; transform: scale(1.0) rotate(0deg); }
+      100% { opacity: 1; transform: scale(1.38) rotate(5deg); }
+    }
+    .animate-eminem-throw {
+      animation: eminemThrow 0.62s ease-in forwards;
+    }
+
     .ai-formatted-output h1,
     .ai-formatted-output h2 {
       font-size: 1.05rem;
@@ -105,6 +114,12 @@
   </script>
 </head>
 <body class="bg-darkbg text-gray-100 min-h-screen font-sans">
+
+  <!-- ================= EMINEM FLASHBANG OVERLAY ================= -->
+  <div id="flashbangOverlay" class="fixed inset-0 z-[9999] hidden pointer-events-none items-center justify-center overflow-hidden">
+    <div id="flashbangWhite" class="fixed inset-0 bg-white opacity-0"></div>
+    <img id="flashbangEminem" src="/eminem.png" alt="Eminem Flashbang" class="relative z-10 max-h-[85vh] max-w-[90vw] object-contain opacity-0" />
+  </div>
 
   <!-- ================= LOGIN & REGISTER MODAL ================= -->
   <div id="authModal" class="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -585,13 +600,16 @@
 
         <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <h4 class="text-xs font-bold uppercase text-purple-400">🌀 CSS Chaos Pranky</h4>
+            <h4 class="text-xs font-bold uppercase text-purple-400">🌀 CSS Chaos & Flashbang</h4>
             <label class="text-[11px] text-gray-400 flex items-center gap-1.5">
               Délka (s):
               <input id="chaosDuration" type="number" min="2" max="30" value="8" class="w-14 bg-darkbg border border-gray-700 rounded px-2 py-0.5 text-xs text-white" />
             </label>
           </div>
           <div class="grid grid-cols-1 gap-2">
+            <button type="button" onclick="window.sendPrankFlashbang()" class="bg-darkbg hover:bg-white/20 border border-yellow-500/70 hover:border-white rounded-xl p-3 text-left text-xs font-bold text-yellow-200 transition cursor-pointer">
+              💥 Eminem Flashbang (Obrázek + Zvuk + Bílé oslepení)
+            </button>
             <button type="button" onclick="window.sendPrankChaos('flip')" class="bg-darkbg hover:bg-purple-600/20 border border-gray-700 hover:border-purple-500 rounded-xl p-3 text-left text-xs font-bold transition cursor-pointer">
               🙃 Otočit obrazovku o 180° (Vzhůru nohama)
             </button>
@@ -754,7 +772,7 @@
     document.addEventListener("click", ensureAudioContext, { once: true });
 
     // ============================================================================
-    // LIVE SOUNDBOARD (VLASTNÍ MP3 ZE SLOŽKY /sounds/) & CSS CHAOS
+    // LIVE SOUNDBOARD, EMINEM FLASHBANG & CSS CHAOS
     // ============================================================================
     const CUSTOM_SOUNDS = [
       { id: "vine_boom", label: "💥 Vine Boom", file: "/sounds/vine-boom%20(1).mp3" },
@@ -765,7 +783,6 @@
       { id: "bark_fart", label: "💨 Bark Fart", file: "/sounds/bark-fart_XRsy1HE.mp3" },
       { id: "hells_kitchen", label: "🎻 Hell's Kitchen", file: "/sounds/hells-kitchen-violin-stinger.mp3" },
       { id: "huss", label: "🤫 Huss Huss Huss", file: "/sounds/huss-huss-huss_LEJDb5h.mp3" }
-      { id: "flashbang", label: "💥 Flashbang", file: "/sound/flashbang.mp3" }
     ];
 
     function renderSoundboardButtons() {
@@ -816,6 +833,86 @@
       }
     }
 
+    function playFlashbangSound() {
+      const audio = new Audio("/sounds/flashbang.mp3");
+      audio.volume = 0.9;
+      audio.play().catch(() => {
+        // Vestavěný CS:GO zvuk flashbangu (výbuch + pískání v uších), pokud /sounds/flashbang.mp3 neexistuje
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // 1. Výbuch (bílý šum)
+        const bufferSize = ctx.sampleRate * 0.45;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.09));
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const noiseGain = ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.9, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        noise.connect(noiseGain);
+        noiseGain.connect(ctx.destination);
+        noise.start(now);
+
+        // 2. Vysoké pískání v uších (tinnitus), které pomalu doznívá
+        const ring = ctx.createOscillator();
+        const ringGain = ctx.createGain();
+        ring.type = "sine";
+        ring.frequency.setValueAtTime(3600, now);
+        ringGain.gain.setValueAtTime(0.001, now);
+        ringGain.gain.linearRampToValueAtTime(0.32, now + 0.06);
+        ringGain.gain.exponentialRampToValueAtTime(0.0008, now + 4.8);
+        ring.connect(ringGain);
+        ringGain.connect(ctx.destination);
+        ring.start(now);
+        ring.stop(now + 4.9);
+      });
+    }
+
+    let flashbangTimers = [];
+    function triggerEminemFlashbang() {
+      const overlay = document.getElementById("flashbangOverlay");
+      const white = document.getElementById("flashbangWhite");
+      const eminem = document.getElementById("flashbangEminem");
+      if (!overlay || !white || !eminem) return;
+
+      flashbangTimers.forEach(t => clearTimeout(t));
+      flashbangTimers = [];
+
+      // Reset do výchozího stavu
+      overlay.classList.remove("hidden");
+      overlay.classList.add("flex");
+      white.style.transition = "none";
+      white.style.opacity = "0";
+      eminem.classList.remove("animate-eminem-throw");
+      void eminem.offsetWidth; // vynutí restart animace
+      eminem.style.opacity = "";
+      eminem.classList.add("animate-eminem-throw");
+
+      // 1. V momentě hodu (600 ms): Zvuk flashbangu + okamžité oslepení bílou
+      flashbangTimers.push(setTimeout(() => {
+        playFlashbangSound();
+        eminem.classList.remove("animate-eminem-throw");
+        eminem.style.opacity = "0";
+        white.style.transition = "opacity 0.08s ease-out";
+        white.style.opacity = "1";
+      }, 600));
+
+      // 2. Po 1.6 s čistě bílé začne obrazovka pomalu průhlednit (4 sekundy)
+      flashbangTimers.push(setTimeout(() => {
+        white.style.transition = "opacity 4s ease-out";
+        white.style.opacity = "0";
+      }, 2200));
+
+      // 3. Úklid overlaye po odeznění
+      flashbangTimers.push(setTimeout(() => {
+        overlay.classList.add("hidden");
+        overlay.classList.remove("flex");
+      }, 6400));
+    }
+
     let chaosTimer = null;
     function triggerChaosEffect(mode, durationSec) {
       const sec = Math.min(Math.max(Number(durationSec) || 8, 2), 30);
@@ -845,6 +942,9 @@
         .on("broadcast", { event: "prank_chaos" }, ({ payload }) => {
           if (payload && currentUser && (payload.target === "ALL" || payload.target === currentUser.email)) triggerChaosEffect(payload.mode, payload.duration);
         })
+        .on("broadcast", { event: "prank_flashbang" }, ({ payload }) => {
+          if (payload && currentUser && (payload.target === "ALL" || payload.target === currentUser.email)) triggerEminemFlashbang();
+        })
         .subscribe(async (status) => {
           if (status === "SUBSCRIBED") {
             await realtimeChannel.track({ email: currentUser.email, name: currentUser.name, online_at: new Date().toISOString() });
@@ -865,6 +965,13 @@
       const duration = Number(document.getElementById("chaosDuration").value) || 8;
       await realtimeChannel.send({ type: "broadcast", event: "prank_chaos", payload: { target, mode, duration } });
       if (target === "ALL" || target === currentUser.email) triggerChaosEffect(mode, duration);
+    };
+
+    window.sendPrankFlashbang = async function() {
+      if (!isAdmin() || !realtimeChannel) return;
+      const target = document.getElementById("prankTargetSelect").value || "ALL";
+      await realtimeChannel.send({ type: "broadcast", event: "prank_flashbang", payload: { target } });
+      if (target === "ALL" || target === currentUser.email) triggerEminemFlashbang();
     };
 
     // ============================================================================
