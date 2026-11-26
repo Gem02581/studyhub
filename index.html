@@ -218,7 +218,7 @@
     <!-- 2. STŘEDNÍ HLAVNÍ OBSAH -->
     <main class="flex-1 p-4 lg:p-6 max-w-5xl mx-auto w-full space-y-4 overflow-x-hidden">
 
-      <!-- ================= BAKALÁŘI SCHEDULE ALERTS (KOMPAKTNÍ) ================= -->
+      <!-- ================= BAKALÁŘI SCHEDULE ALERTS ================= -->
       <section class="bg-cardbg border border-amber-500/35 rounded-2xl p-3.5 shadow-lg">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div class="flex items-center gap-2">
@@ -232,7 +232,7 @@
         <div id="bakalariAlertsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
       </section>
 
-      <!-- ================= KOMPAKTNÍ QUICK DASHBOARD (BEZ KARTY DATABÁZE T2A) ================= -->
+      <!-- ================= KOMPAKTNÍ QUICK DASHBOARD ================= -->
       <section class="bg-gradient-to-r from-red-950/60 via-cardbg to-cardbg border border-red-500/30 rounded-2xl p-3.5 shadow-lg">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
           <div class="flex items-center gap-2">
@@ -416,7 +416,7 @@
     💬 Chat T2A
   </button>
 
-  <!-- ================= MODAL: PROFIL STUDENTA (AVATAR, BIO, ODZNAKY S POPISY) ================= -->
+  <!-- ================= MODAL: PROFIL STUDENTA ================= -->
   <div id="profileModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
     <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] flex flex-col">
       <div class="flex items-center justify-between mb-4">
@@ -454,7 +454,7 @@
           <div id="profileBadgesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
         </div>
 
-        <!-- ZAMČENÉ ODZNAKY (JAK ZÍSKAT DALŠÍ) -->
+        <!-- ZAMČENÉ ODZNAKY -->
         <div>
           <div class="flex items-center justify-between mb-2">
             <h4 class="text-xs font-bold uppercase text-gray-500">🔒 Další odznaky k odemknutí</h4>
@@ -530,19 +530,14 @@
         </form>
 
         <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-2.5">
-          <h4 class="text-xs font-bold text-amber-300">⚡ Automatické stažení z Bakaláři API</h4>
+          <h4 class="text-xs font-bold text-amber-300">⚡ Automatické stažení z Bakalářů (Tento + příští týden)</h4>
           <p class="text-[11px] text-gray-400">
-            Zadej základní URL školních Bakalářů (např. <code>https://baka.spselitdobruska.cz</code>) a přihlášení:
+            Přihlašovací údaje jsou bezpečně uložené v Netlify Environment Variables. Stačí kliknout na tlačítko:
           </p>
-          <input id="bakaUrl" type="url" value="https://baka.spselitdobruska.cz" placeholder="https://baka.spselitdobruska.cz" class="w-full bg-darkbg border border-gray-700 rounded-lg px-3 py-1.5 text-xs" />
-          <div class="grid grid-cols-2 gap-2">
-            <input id="bakaUser" type="text" placeholder="Bakaláři login" class="bg-darkbg border border-gray-700 rounded-lg px-3 py-1.5 text-xs" />
-            <input id="bakaPass" type="password" placeholder="Bakaláři heslo" class="bg-darkbg border border-gray-700 rounded-lg px-3 py-1.5 text-xs" />
-          </div>
-          <button type="button" onclick="window.syncFromBakalariProxy()" id="bakaSyncBtn" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer">
+          <button type="button" onclick="window.syncFromBakalariProxy()" id="bakaSyncBtn" class="bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold px-4 py-2 rounded-lg cursor-pointer">
             🔄 Načíst změny z Bakalářů
           </button>
-          <p id="bakaSyncStatus" class="text-[11px] text-gray-400 hidden"></p>
+          <p id="bakaSyncStatus" class="text-[11px] text-gray-300 hidden"></p>
         </div>
       </div>
     </div>
@@ -584,18 +579,8 @@
         </div>
 
         <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-3">
-          <h4 class="text-xs font-bold uppercase text-red-400">🔊 Live Soundboard</h4>
-          <div class="grid grid-cols-1 gap-2">
-            <button type="button" onclick="window.sendPrankSound('vine_boom')" class="bg-darkbg hover:bg-red-600/20 border border-gray-700 hover:border-red-500 rounded-xl p-3 text-left text-xs font-bold transition cursor-pointer">
-              💥 Vine Boom (Deep Bass)
-            </button>
-            <button type="button" onclick="window.sendPrankSound('airhorn')" class="bg-darkbg hover:bg-amber-600/20 border border-gray-700 hover:border-amber-500 rounded-xl p-3 text-left text-xs font-bold transition cursor-pointer">
-              📯 MLG Airhorn
-            </button>
-            <button type="button" onclick="window.sendPrankSound('win_error')" class="bg-darkbg hover:bg-blue-600/20 border border-gray-700 hover:border-blue-500 rounded-xl p-3 text-left text-xs font-bold transition cursor-pointer">
-              🪟 Windows Error Chime
-            </button>
-          </div>
+          <h4 class="text-xs font-bold uppercase text-red-400">🔊 Live Soundboard (Vlastní MP3)</h4>
+          <div id="soundboardButtons" class="grid grid-cols-2 gap-2"></div>
         </div>
 
         <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-3">
@@ -623,7 +608,7 @@
         </div>
       </div>
 
-      <!-- TAB 2: CUSTOM NICKNAMES & VISUAL TAGS (VČETNĚ RUČNÍHO PŘIDÁNÍ E-MAILU) -->
+      <!-- TAB 2: CUSTOM NICKNAMES & VISUAL TAGS -->
       <div id="adminPaneNicknames" class="hidden overflow-y-auto flex-1 pr-1 space-y-3">
         <form id="addManualNickForm" class="bg-gray-900 border border-red-500/30 rounded-xl p-3 flex flex-col sm:flex-row gap-2">
           <input id="manualNickEmail" type="email" required placeholder="E-mail spolužáka (např. novakj@spselit.cz)" class="flex-1 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
@@ -769,8 +754,41 @@
     document.addEventListener("click", ensureAudioContext, { once: true });
 
     // ============================================================================
-    // LIVE SOUNDBOARD & CSS CHAOS
+    // LIVE SOUNDBOARD (VLASTNÍ MP3 ZE SLOŽKY /sounds/) & CSS CHAOS
     // ============================================================================
+    const CUSTOM_SOUNDS = [
+      { id: "vine_boom", label: "💥 Vine Boom", file: "/sounds/vine-boom%20(1).mp3" },
+      { id: "metal_pipe", label: "🔧 Metal Pipe", file: "/sounds/metal-pipe-clang.mp3" },
+      { id: "bad_bone", label: "💀 Bad to the Bone", file: "/sounds/bad-to-the-bone.mp3" },
+      { id: "cat_laugh", label: "😹 Cat Laugh", file: "/sounds/cat-laugh-meme-1.mp3" },
+      { id: "uwu", label: "🌸 UwU", file: "/sounds/UWU.mp3" },
+      { id: "bark_fart", label: "💨 Bark Fart", file: "/sounds/bark-fart_XRsy1HE.mp3" },
+      { id: "hells_kitchen", label: "🎻 Hell's Kitchen", file: "/sounds/hells-kitchen-violin-stinger.mp3" },
+      { id: "huss", label: "🤫 Huss Huss Huss", file: "/sounds/huss-huss-huss_LEJDb5h.mp3" }
+    ];
+
+    function renderSoundboardButtons() {
+      const box = document.getElementById("soundboardButtons");
+      if (!box) return;
+      box.innerHTML = CUSTOM_SOUNDS.map(s => `
+        <button type="button" onclick="window.sendPrankSound('${s.id}')" class="bg-darkbg hover:bg-red-600/20 border border-gray-700 hover:border-red-500 rounded-xl p-3 text-left text-xs font-bold transition cursor-pointer">
+          ${s.label}
+        </button>
+      `).join("");
+    }
+    renderSoundboardButtons();
+
+    function playPrankAudio(soundId) {
+      const found = CUSTOM_SOUNDS.find(s => s.id === soundId);
+      if (found && found.file) {
+        const audio = new Audio(found.file);
+        audio.volume = 0.85;
+        audio.play().catch(() => playSynthSound(soundId));
+        return;
+      }
+      playSynthSound(soundId);
+    }
+
     function playSynthSound(type) {
       const ctx = ensureAudioContext();
       if (!ctx) return;
@@ -785,18 +803,7 @@
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
         osc.connect(gain); gain.connect(ctx.destination);
         osc.start(now); osc.stop(now + 0.88);
-      } else if (type === "airhorn") {
-        const master = ctx.createGain();
-        master.gain.setValueAtTime(0.22, now);
-        master.gain.setValueAtTime(0.22, now + 0.55);
-        master.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
-        master.connect(ctx.destination);
-        [440, 446, 554, 560, 659].forEach(f => {
-          const osc = ctx.createOscillator();
-          osc.type = "sawtooth"; osc.frequency.setValueAtTime(f, now);
-          osc.connect(master); osc.start(now); osc.stop(now + 0.86);
-        });
-      } else if (type === "win_error") {
+      } else {
         [185, 233].forEach(freq => {
           const osc = ctx.createOscillator(), gain = ctx.createGain();
           osc.type = "sine"; osc.frequency.setValueAtTime(freq, now);
@@ -832,7 +839,7 @@
           updateAdminTargetDropdowns();
         })
         .on("broadcast", { event: "prank_sound" }, ({ payload }) => {
-          if (payload && currentUser && (payload.target === "ALL" || payload.target === currentUser.email)) playSynthSound(payload.sound);
+          if (payload && currentUser && (payload.target === "ALL" || payload.target === currentUser.email)) playPrankAudio(payload.sound);
         })
         .on("broadcast", { event: "prank_chaos" }, ({ payload }) => {
           if (payload && currentUser && (payload.target === "ALL" || payload.target === currentUser.email)) triggerChaosEffect(payload.mode, payload.duration);
@@ -848,7 +855,7 @@
       if (!isAdmin() || !realtimeChannel) return;
       const target = document.getElementById("prankTargetSelect").value || "ALL";
       await realtimeChannel.send({ type: "broadcast", event: "prank_sound", payload: { target, sound: soundName } });
-      if (target === "ALL" || target === currentUser.email) playSynthSound(soundName);
+      if (target === "ALL" || target === currentUser.email) playPrankAudio(soundName);
     };
 
     window.sendPrankChaos = async function(mode) {
@@ -913,21 +920,18 @@
       const prof = getDisplayUser(cleanEmail);
 
       const allDefs = [
-        // Uploader Tiers
         { unlocked: uploadCount >= 1, name: "Novice Uploader", icon: "🥉", desc: "Nahraj 1. zápis nebo test", progress: `${Math.min(uploadCount, 1)}/1 upload`, color: "bg-amber-900/40 border-amber-700/50 text-amber-300" },
         { unlocked: uploadCount >= 5, name: "Apprentice Uploader", icon: "🥈", desc: "Nahraj 5 zápisů nebo testů", progress: `${Math.min(uploadCount, 5)}/5 uploadů`, color: "bg-slate-800 border-slate-600 text-slate-200" },
         { unlocked: uploadCount >= 10, name: "Experienced Uploader", icon: "🥇", desc: "Nahraj 10 zápisů nebo testů", progress: `${Math.min(uploadCount, 10)}/10 uploadů`, color: "bg-yellow-900/40 border-yellow-600/60 text-yellow-300" },
         { unlocked: uploadCount >= 20, name: "Veteran Uploader", icon: "🎖️", desc: "Nahraj 20 zápisů nebo testů", progress: `${Math.min(uploadCount, 20)}/20 uploadů`, color: "bg-orange-900/40 border-orange-500/60 text-orange-300" },
         { unlocked: uploadCount >= 50, name: "Master Archivist", icon: "📚", desc: "Nahraj 50 zápisů nebo testů", progress: `${Math.min(uploadCount, 50)}/50 uploadů`, color: "bg-purple-900/40 border-purple-500/60 text-purple-300" },
         { unlocked: uploadCount >= 100, name: "Study Legend", icon: "👑", desc: "Nahraj 100 zápisů nebo testů", progress: `${Math.min(uploadCount, 100)}/100 uploadů`, color: "bg-red-900/50 border-red-500 text-red-200" },
-        // Helper Tiers
         { unlocked: totalLikesReceived >= 1, name: "Helpful Hand", icon: "🤝", desc: "Získej 1. lajk na svých zápisech", progress: `${Math.min(totalLikesReceived, 1)}/1 lajk`, color: "bg-emerald-950/60 border-emerald-700/50 text-emerald-300" },
         { unlocked: totalLikesReceived >= 5, name: "Study Buddy", icon: "⭐", desc: "Získej 5 lajků od spolužáků", progress: `${Math.min(totalLikesReceived, 5)}/5 lajků`, color: "bg-teal-950/60 border-teal-600/60 text-teal-300" },
         { unlocked: totalLikesReceived >= 10, name: "Class Lifesaver", icon: "🛟", desc: "Získej 10 lajků od spolužáků", progress: `${Math.min(totalLikesReceived, 10)}/10 lajků`, color: "bg-cyan-950/60 border-cyan-500/60 text-cyan-300" },
         { unlocked: totalLikesReceived >= 20, name: "Exam Savior", icon: "🛡️", desc: "Získej 20 lajků od spolužáků", progress: `${Math.min(totalLikesReceived, 20)}/20 lajků`, color: "bg-blue-950/60 border-blue-500/60 text-blue-300" },
         { unlocked: totalLikesReceived >= 50, name: "Academic Hero", icon: "🦸", desc: "Získej 50 lajků od spolužáků", progress: `${Math.min(totalLikesReceived, 50)}/50 lajků`, color: "bg-indigo-950/60 border-indigo-500/60 text-indigo-300" },
         { unlocked: totalLikesReceived >= 100, name: "Patron Saint of Passing", icon: "😇", desc: "Získej 100 lajků od spolužáků", progress: `${Math.min(totalLikesReceived, 100)}/100 lajků`, color: "bg-pink-950/60 border-pink-500 text-pink-200" },
-        // Time-Based Specials
         { unlocked: prof.specialBadges.includes("night_owl"), name: "Night Owl", icon: "🦉", desc: "Přihlášení nebo nahrání zápisu po 2:00 ráno", progress: "Speciální (2:00–5:00)", color: "bg-violet-950/70 border-violet-500 text-violet-200" },
         { unlocked: prof.specialBadges.includes("first_blood"), name: "First Blood", icon: "🩸", desc: "Jako první nahraj test v pondělí ráno", progress: "Speciální (Pondělí dopoledne)", color: "bg-red-950/80 border-red-600 text-red-300" }
       ];
@@ -1308,7 +1312,7 @@
     });
 
     // ============================================================================
-    // BAKALÁŘI ALERTY & KOMPAKTNÍ QUICK DASHBOARD (BEZ DATABÁZE T2A)
+    // BAKALÁŘI ALERTY & KOMPAKTNÍ QUICK DASHBOARD
     // ============================================================================
     function getExamUrgency(dateStr) {
       const today = new Date();
@@ -1373,7 +1377,6 @@
 
       const grid = document.getElementById("quickDashboardGrid");
 
-      // Levý sloupec: Kompaktní seznam dnešních / zítřejších písemek
       const urgentHtml = `
         <div class="space-y-2">
           ${urgentExams.length ? urgentExams.map(e => `
@@ -1399,7 +1402,6 @@
         </div>
       `;
 
-      // Pravý sloupec: Všechny testy v příštích 7 dnech
       const weekHtml = `
         <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-3">
           <div class="text-xs font-bold text-amber-400 mb-2">⏳ Všechny testy v příštích 7 dnech (${weekExams.length})</div>
@@ -1560,7 +1562,7 @@
     }
 
     // ============================================================================
-    // LAJKOVÁNÍ ZÁPISŮ (S HLÁŠENÍM CHYB)
+    // LAJKOVÁNÍ ZÁPISŮ
     // ============================================================================
     window.toggleNoteLike = async function(noteId) {
       if (!currentUser || !sb) return;
@@ -1572,14 +1574,14 @@
         : await sb.from("note_likes").insert([{ note_id: noteId, user_email: myEmail }]);
 
       if (res.error) {
-        alert("Chyba lajkování: " + res.error.message + "\n(Ujisti se, že jsi v Supabase SQL Editoru spustil skript pro vytvoření tabulek.)");
+        alert("Chyba lajkování: " + res.error.message);
         return;
       }
       await window.loadAllFromSupabase();
     };
 
     // ============================================================================
-    // PROFILOVÉ OKNO (ODZNAKY S POPISY + ZAMČENÉ ODZNAKY + ULOŽENÍ S HLÁŠKOU)
+    // PROFILOVÉ OKNO
     // ============================================================================
     window.openProfileModal = function(targetEmail) {
       if (!currentUser) return;
@@ -1633,7 +1635,6 @@
         editForm.classList.add("hidden");
       }
 
-      // Odemčené odznaky (s popisem, za co přesně jsou)
       document.getElementById("profileBadgesGrid").innerHTML = stats.unlockedBadges.length ? stats.unlockedBadges.map(b => `
         <div class="flex items-center gap-2.5 p-2.5 rounded-xl border ${b.color}">
           <span class="text-xl shrink-0">${b.icon}</span>
@@ -1644,7 +1645,6 @@
         </div>
       `).join("") : `<p class="text-xs text-gray-500 col-span-2">Zatím žádné odemčené odznaky. Podívej se níže, jak je získat!</p>`;
 
-      // Zamčené odznaky (s návodem a živým progresem)
       document.getElementById("lockedBadgesGrid").innerHTML = stats.lockedBadges.length ? stats.lockedBadges.map(b => `
         <div class="flex items-center gap-2.5 p-2.5 rounded-xl border border-gray-800 bg-gray-900/50 text-gray-400 opacity-75">
           <span class="text-lg grayscale shrink-0">${b.icon}</span>
@@ -1658,7 +1658,6 @@
         </div>
       `).join("") : `<p class="text-xs text-emerald-400 col-span-2">🎉 Všechny odznaky jsou odemčené!</p>`;
 
-      // Nahrané materiály
       document.getElementById("profileUploadsList").innerHTML = stats.userNotes.length ? stats.userNotes.map(n => {
         const likesCount = state.likes.filter(l => l.note_id === n.id).length;
         return `
@@ -1706,7 +1705,7 @@
         btn.disabled = false;
 
         if (error) {
-          msgEl.textContent = "❌ Chyba uložení: " + error.message + " (Spustil jsi SQL v Supabase?)";
+          msgEl.textContent = "❌ Chyba uložení: " + error.message;
           msgEl.className = "text-xs text-red-400";
           msgEl.classList.remove("hidden");
           return;
@@ -1729,7 +1728,7 @@
     });
 
     // ============================================================================
-    // NÁVRHY (SUGGESTIONS TAB S HLÁŠENÍM CHYB)
+    // NÁVRHY (SUGGESTIONS TAB)
     // ============================================================================
     window.openSuggestionsModal = function() {
       const m = document.getElementById("suggestionsModal");
@@ -1796,7 +1795,7 @@
       btn.textContent = "+ Odeslat návrh";
 
       if (error) {
-        errEl.textContent = "❌ Chyba: " + error.message + " (Spustil jsi SQL skript v Supabase?)";
+        errEl.textContent = "❌ Chyba: " + error.message;
         errEl.classList.remove("hidden");
         return;
       }
@@ -1829,7 +1828,7 @@
     };
 
     // ============================================================================
-    // BAKALÁŘI MODAL & PROXY SYNC (OČIŠTĚNÍ URL + BEZPEČNÉ ČTENÍ JSON)
+    // BAKALÁŘI MODAL & SYNC PŘES NETLIFY ENVIRONMENT VARIABLES
     // ============================================================================
     window.openBakalariModal = function() {
       const m = document.getElementById("bakalariModal");
@@ -1850,7 +1849,7 @@
         lesson_info: document.getElementById("alertInfo").value.trim(),
         author_email: currentUser.email
       }]);
-      if (error) return alert("Chyba ukládání alertu: " + error.message + " (Spustil jsi SQL v Supabase?)");
+      if (error) return alert("Chyba ukládání alertu: " + error.message);
       e.target.reset();
       window.toggleModal("bakalariModal");
       await window.loadAllFromSupabase();
@@ -1863,53 +1862,46 @@
     };
 
     window.syncFromBakalariProxy = async function() {
-      const rawUrl = document.getElementById("bakaUrl").value.trim();
-      const url = rawUrl.replace(/\/(Timetable|login|next).*$/i, "").replace(/\/+$/, "");
-      const username = document.getElementById("bakaUser").value.trim();
-      const password = document.getElementById("bakaPass").value;
       const statusEl = document.getElementById("bakaSyncStatus");
       const btn = document.getElementById("bakaSyncBtn");
 
-      if (!url || !username || !password) {
-        statusEl.textContent = "⚠️ Vyplň URL Bakalářů, login a heslo.";
-        statusEl.classList.remove("hidden");
-        return;
-      }
-
       btn.disabled = true;
-      btn.textContent = "⏳ Připojuji se k Bakalářům...";
+      btn.textContent = "⏳ Stahuji z Bakalářů...";
       statusEl.classList.remove("hidden");
-      statusEl.textContent = "Připojuji se na " + url + " ...";
+      statusEl.textContent = "Kontroluji rozvrh na tento a příští týden...";
 
       try {
-        const res = await fetch("/.netlify/functions/bakalari", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url, username, password })
-        });
+        const res = await fetch("/.netlify/functions/bakalari", { method: "POST" });
         const text = await res.text();
         let data;
-        try {
-          data = JSON.parse(text);
-        } catch {
-          throw new Error(`Netlify funkce /.netlify/functions/bakalari vrátila HTML (HTTP ${res.status}). Zkontroluj v Netlify → Cloud compute → Functions, že je funkce bakalari nasazená.`);
+        try { data = JSON.parse(text); } catch {
+          throw new Error(`Funkce vrátila chybu (HTTP ${res.status}). Zkontroluj Netlify Functions.`);
         }
-        if (!res.ok || data.error) throw new Error(data.error || "Chyba při komunikaci s Bakaláři.");
+        if (!res.ok || data.error) throw new Error(data.error || "Chyba komunikace s Bakaláři.");
 
+        let added = 0;
         if (Array.isArray(data.changes) && data.changes.length > 0) {
           for (const ch of data.changes) {
-            await sb.from("schedule_alerts").insert([{
-              alert_type: ch.type || "suplovani",
-              subject: ch.subject || "T2A",
-              alert_date: ch.date || new Date().toISOString().split("T")[0],
-              lesson_info: ch.info,
-              author_email: currentUser.email
-            }]);
+            const exists = state.alerts.some(a =>
+              a.alert_date === ch.date && a.subject === ch.subject && a.lesson_info === ch.info
+            );
+            if (!exists) {
+              await sb.from("schedule_alerts").insert([{
+                alert_type: ch.type || "suplovani",
+                subject: ch.subject || "T2A",
+                alert_date: ch.date || new Date().toISOString().split("T")[0],
+                lesson_info: ch.info,
+                author_email: currentUser.email
+              }]);
+              added++;
+            }
           }
-          statusEl.textContent = `✅ Načteno ${data.changes.length} změn z Bakalářů!`;
+          statusEl.textContent = added > 0
+            ? `✅ Přidáno ${added} nových změn z Bakalářů!`
+            : `✅ Připojeno k Bakalářům, všechny změny už jsou na webu.`;
           await window.loadAllFromSupabase();
         } else {
-          statusEl.textContent = "✅ Připojeno k Bakalářům, v aktuálním rozvrhu nejsou žádné nové změny.";
+          statusEl.textContent = "✅ Připojeno k Bakalářům, v tomto ani příštím týdnu nejsou žádné změny.";
         }
       } catch (err) {
         statusEl.textContent = "❌ " + err.message;
@@ -1919,7 +1911,7 @@
     };
 
     // ============================================================================
-    // ADMIN PANEL (PRANKS, NICKNAMES PRO VŠECHNY, CONTENT)
+    // ADMIN PANEL
     // ============================================================================
     window.switchAdminTab = function(tab) {
       ["Pranks", "Nicknames", "Content"].forEach(name => {
@@ -1937,8 +1929,8 @@
       modal.classList.remove("hidden");
       modal.classList.add("flex");
       updateAdminTargetDropdowns();
+      renderSoundboardButtons();
 
-      // Všichni známí studenti (z profilů, chatu, zápisů, testů i online)
       const emails = getAllKnownStudentEmails();
       document.getElementById("adminNicknamesList").innerHTML = emails.length ? emails.map((em, idx) => {
         const u = getDisplayUser(em);
@@ -2036,14 +2028,32 @@
     };
 
     // ============================================================================
-    // NAHRÁVÁNÍ ZÁPISŮ, TESTŮ A DOTAZŮ
+    // NAHRÁVÁNÍ ZÁPISŮ, TESTŮ A DOTAZŮ + OCHRANA PROTI CANVAS FINGERPRINTINGU
     // ============================================================================
     window.toggleForm = function(id) { document.getElementById(id).classList.toggle("hidden"); };
+
+    function isCanvasPoisoned() {
+      try {
+        const c = document.createElement("canvas");
+        c.width = 2; c.height = 2;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#ff0000";
+        ctx.fillRect(0, 0, 2, 2);
+        const d = ctx.getImageData(0, 0, 1, 1).data;
+        return d[0] !== 255 || d[1] !== 0 || d[2] !== 0;
+      } catch (e) {
+        return true;
+      }
+    }
 
     function compressImageFile(file, maxDim = 1280, quality = 0.80) {
       return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = (event) => {
+          if (file.size <= 450 * 1024 || isCanvasPoisoned()) {
+            resolve(event.target.result);
+            return;
+          }
           const img = new Image();
           img.onload = () => {
             let w = img.width, h = img.height;
