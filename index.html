@@ -595,6 +595,40 @@
         <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-3">
           <h4 class="text-xs font-bold uppercase text-red-400">🔊 Live Soundboard (Vlastní MP3)</h4>
           <div id="soundboardButtons" class="grid grid-cols-2 gap-2"></div>
+
+          <div class="pt-3 mt-2 border-t border-gray-800 space-y-2.5">
+            <div class="text-[11px] font-bold uppercase text-amber-400">☁️ Custom Supabase MP3 (Type Name)</div>
+
+            <!-- Play by typing the filename -->
+            <div class="flex gap-1.5">
+              <input id="customSoundNameInput" list="supabaseSoundsDatalist" type="text"
+                placeholder="Type sound name (e.g. bruh)"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();window.sendCustomSupabaseSound();}"
+                class="flex-1 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500" />
+              <datalist id="supabaseSoundsDatalist"></datalist>
+              <button type="button" onclick="window.sendCustomSupabaseSound()"
+                class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-3 py-1.5 rounded-lg text-xs shrink-0 cursor-pointer">
+                ▶ Play
+              </button>
+            </div>
+
+            <!-- Quick upload directly to Supabase Storage -->
+            <div class="bg-darkbg/80 border border-gray-800 rounded-lg p-2 space-y-1.5">
+              <div class="flex gap-1.5">
+                <input id="customSoundUploadName" type="text" placeholder="Short name (optional)"
+                  class="w-36 bg-gray-900 border border-gray-700 rounded px-2 py-1 text-[11px] text-white" />
+                <input id="customSoundFile" type="file" accept="audio/mpeg,audio/mp3,audio/*"
+                  class="flex-1 text-[10px] text-gray-300" />
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span id="customSoundStatus" class="text-[10px] text-gray-400 truncate"></span>
+                <button type="button" id="customSoundUploadBtn" onclick="window.uploadCustomSoundToSupabase()"
+                  class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 text-[11px] font-semibold px-2.5 py-1 rounded cursor-pointer shrink-0">
+                  ⬆ Upload MP3
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-3">
@@ -771,7 +805,7 @@
     document.addEventListener("click", ensureAudioContext, { once: true });
 
     // ============================================================================
-    // LIVE SOUNDBOARD, EMINEM FLASHBANG & CSS CHAOS
+    // LIVE SOUNDBOARD, CUSTOM SUPABASE MP3, EMINEM FLASHBANG & CSS CHAOS
     // ============================================================================
     const CUSTOM_SOUNDS = [
       { id: "vine_boom", label: "💥 Vine Boom", file: "/sounds/vine-boom%20(1).mp3" },
@@ -795,15 +829,21 @@
     }
     renderSoundboardButtons();
 
-    function playPrankAudio(soundId) {
-      const found = CUSTOM_SOUNDS.find(s => s.id === soundId);
+    function playPrankAudio(soundIdOrUrl) {
+      if (typeof soundIdOrUrl === "string" && soundIdOrUrl.startsWith("http")) {
+        const audio = new Audio(soundIdOrUrl);
+        audio.volume = 0.85;
+        audio.play().catch(err => console.warn("Audio play blocked:", err));
+        return;
+      }
+      const found = CUSTOM_SOUNDS.find(s => s.id === soundIdOrUrl);
       if (found && found.file) {
         const audio = new Audio(found.file);
         audio.volume = 0.85;
-        audio.play().catch(() => playSynthSound(soundId));
+        audio.play().catch(() => playSynthSound(soundIdOrUrl));
         return;
       }
-      playSynthSound(soundId);
+      playSynthSound(soundIdOrUrl);
     }
 
     function playSynthSound(type) {
@@ -832,7 +872,7 @@
       }
     }
 
-// Preload flashbang MP3 immediately so it plays with zero delay
+    // Preload flashbang MP3 immediately so it plays with zero delay
     const flashbangAudio = new Audio("/sounds/flashbang.mp3");
     flashbangAudio.preload = "auto";
     flashbangAudio.volume = 0.9;
@@ -879,8 +919,8 @@
       if (!overlay || !white || !eminem) return;
 
       const holdDelayMs = 1000;    // How long Eminem stares before jumping
-      const jumpDurationMs = 250;  // Jump animation length
-      const soundStartMs = 0;    // When sound starts (lower = earlier; set to 0 if your MP3 has a throw intro)
+      const jumpDurationMs = 350;  // Jump animation length
+      const soundStartMs = 950;    // When sound starts (lower = earlier)
 
       flashbangTimers.forEach(t => clearTimeout(t));
       flashbangTimers = [];
@@ -926,6 +966,7 @@
         overlay.classList.remove("flex");
       }, holdDelayMs + jumpDurationMs + 5800));
     }
+
     let chaosTimer = null;
     function triggerChaosEffect(mode, durationSec) {
       const sec = Math.min(Math.max(Number(durationSec) || 8, 2), 30);
@@ -970,6 +1011,91 @@
       const target = document.getElementById("prankTargetSelect").value || "ALL";
       await realtimeChannel.send({ type: "broadcast", event: "prank_sound", payload: { target, sound: soundName } });
       if (target === "ALL" || target === currentUser.email) playPrankAudio(soundName);
+    };
+
+    window.refreshSupabaseSoundsList = async function() {
+      if (!sb || !isAdmin()) return;
+      const dl = document.getElementById("supabaseSoundsDatalist");
+      if (!dl) return;
+      const { data, error } = await sb.storage.from("sounds").list("", { limit: 100 });
+      if (error || !Array.isArray(data)) return;
+      dl.innerHTML = data
+        .filter(f => f.name && !f.name.startsWith("."))
+        .map(f => `<option value="${escapeHtml(f.name.replace(/\.mp3$/i, ""))}"></option>`)
+        .join("");
+    };
+
+    window.uploadCustomSoundToSupabase = async function() {
+      if (!sb || !isAdmin()) return;
+      const fileInput = document.getElementById("customSoundFile");
+      const nameInput = document.getElementById("customSoundUploadName");
+      const statusEl = document.getElementById("customSoundStatus");
+      const btn = document.getElementById("customSoundUploadBtn");
+      const file = fileInput.files[0];
+
+      if (!file) {
+        statusEl.textContent = "⚠️ Pick an MP3 file first.";
+        statusEl.className = "text-[10px] text-amber-400 truncate";
+        return;
+      }
+
+      let cleanName = (nameInput.value.trim() || file.name)
+        .replace(/\.mp3$/i, "")
+        .replace(/[^a-zA-Z0-9_-]/g, "_")
+        .toLowerCase();
+      if (!cleanName) cleanName = "sound_" + Date.now();
+      const fileName = cleanName + ".mp3";
+
+      btn.disabled = true;
+      btn.textContent = "Uploading...";
+      statusEl.textContent = "Uploading " + fileName + "...";
+      statusEl.className = "text-[10px] text-gray-400 truncate";
+
+      const { error } = await sb.storage.from("sounds").upload(fileName, file, {
+        upsert: true,
+        contentType: file.type || "audio/mpeg"
+      });
+
+      btn.disabled = false;
+      btn.textContent = "⬆ Upload MP3";
+
+      if (error) {
+        statusEl.textContent = "❌ " + error.message;
+        statusEl.className = "text-[10px] text-red-400 truncate";
+        return;
+      }
+
+      fileInput.value = "";
+      nameInput.value = "";
+      document.getElementById("customSoundNameInput").value = cleanName;
+      statusEl.textContent = "✅ Saved as: " + cleanName;
+      statusEl.className = "text-[10px] text-emerald-400 truncate";
+      window.refreshSupabaseSoundsList();
+    };
+
+    window.sendCustomSupabaseSound = async function() {
+      if (!sb || !isAdmin() || !realtimeChannel) return;
+      const input = document.getElementById("customSoundNameInput");
+      const statusEl = document.getElementById("customSoundStatus");
+      let rawName = input.value.trim();
+      if (!rawName) return;
+
+      const fileName = /\.[a-z0-9]+$/i.test(rawName) ? rawName : rawName + ".mp3";
+      const { data } = sb.storage.from("sounds").getPublicUrl(fileName);
+      if (!data?.publicUrl) return;
+
+      const target = document.getElementById("prankTargetSelect").value || "ALL";
+      await realtimeChannel.send({
+        type: "broadcast",
+        event: "prank_sound",
+        payload: { target, sound: data.publicUrl }
+      });
+
+      if (target === "ALL" || target === currentUser.email) {
+        playPrankAudio(data.publicUrl);
+      }
+      statusEl.textContent = "🔊 Played: " + fileName;
+      statusEl.className = "text-[10px] text-emerald-400 truncate";
     };
 
     window.sendPrankChaos = async function(mode) {
@@ -2051,6 +2177,7 @@
       modal.classList.add("flex");
       updateAdminTargetDropdowns();
       renderSoundboardButtons();
+      window.refreshSupabaseSoundsList();
 
       const emails = getAllKnownStudentEmails();
       document.getElementById("adminNicknamesList").innerHTML = emails.length ? emails.map((em, idx) => {
