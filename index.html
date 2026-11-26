@@ -118,7 +118,9 @@
   <div id="flashbangOverlay" class="fixed inset-0 z-[9999] hidden pointer-events-none items-center justify-center overflow-hidden">
     <div id="flashbangWhite" class="fixed inset-0 bg-white opacity-0"></div>
     <img id="flashbangEminem" src="/eminem.png" alt="Eminem Flashbang" class="relative z-10 max-h-[85vh] max-w-[90vw] object-contain opacity-0" />
+    <img id="yarisBounceGif" src="/yaris.gif" alt="Toyota Yaris" class="fixed top-0 left-0 z-[9998] hidden pointer-events-none w-44 max-w-[40vw] h-auto select-none drop-shadow-2xl" />
   </div>
+  
 
   <!-- ================= LOGIN & REGISTER MODAL ================= -->
   <div id="authModal" class="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -643,6 +645,9 @@
             <button type="button" onclick="window.sendPrankFlashbang()" class="bg-darkbg hover:bg-white/20 border border-yellow-500/70 hover:border-white rounded-xl p-3 text-left text-xs font-bold text-yellow-200 transition cursor-pointer">
               💥 Eminem Flashbang (Obrázek + Zvuk + Bílé oslepení)
             </button>
+            <button type="button" onclick="window.sendPrankYaris()" class="bg-darkbg hover:bg-emerald-600/20 border border-emerald-500/70 hover:border-emerald-400 rounded-xl p-3 text-left text-xs font-bold text-emerald-300 transition cursor-pointer">
+              🚗 Toyota Yaris (Zvuk + Skákající GIF po 3s)
+            </button>
             <button type="button" onclick="window.sendPrankChaos('flip')" class="bg-darkbg hover:bg-purple-600/20 border border-gray-700 hover:border-purple-500 rounded-xl p-3 text-left text-xs font-bold transition cursor-pointer">
               🙃 Otočit obrazovku o 180° (Vzhůru nohama)
             </button>
@@ -966,7 +971,67 @@
         overlay.classList.remove("flex");
       }, holdDelayMs + jumpDurationMs + 5800));
     }
+// Preload Toyota Yaris audio
+    const yarisAudio = new Audio("/sounds/yaris.mp3");
+    yarisAudio.preload = "auto";
+    yarisAudio.volume = 0.9;
 
+    let yarisDelayTimer = null;
+    let yarisStopTimer = null;
+    let yarisAnimFrame = null;
+
+    function stopYarisPrank() {
+      if (yarisDelayTimer) { clearTimeout(yarisDelayTimer); yarisDelayTimer = null; }
+      if (yarisStopTimer) { clearTimeout(yarisStopTimer); yarisStopTimer = null; }
+      if (yarisAnimFrame) { cancelAnimationFrame(yarisAnimFrame); yarisAnimFrame = null; }
+      const gif = document.getElementById("yarisBounceGif");
+      if (gif) gif.classList.add("hidden");
+    }
+
+    function triggerYarisPrank() {
+      const gif = document.getElementById("yarisBounceGif");
+      if (!gif) return;
+
+      stopYarisPrank();
+
+      // 1. Play sound immediately
+      yarisAudio.currentTime = 0;
+      yarisAudio.onended = () => stopYarisPrank();
+      yarisAudio.play().catch(err => console.warn("Yaris audio blocked:", err));
+
+      // 2. Start bouncing GIF 3 seconds after sound starts
+      yarisDelayTimer = setTimeout(() => {
+        gif.classList.remove("hidden");
+
+        let x = Math.random() * Math.max(20, window.innerWidth - 200);
+        let y = Math.random() * Math.max(20, window.innerHeight - 150);
+        let vx = (Math.random() < 0.5 ? 1 : -1) * 4.5;
+        let vy = (Math.random() < 0.5 ? 1 : -1) * 3.8;
+
+        function step() {
+          const w = gif.offsetWidth || 176;
+          const h = gif.offsetHeight || 120;
+          x += vx;
+          y += vy;
+
+          if (x <= 0) { x = 0; vx = Math.abs(vx); }
+          else if (x + w >= window.innerWidth) { x = Math.max(0, window.innerWidth - w); vx = -Math.abs(vx); }
+
+          if (y <= 0) { y = 0; vy = Math.abs(vy); }
+          else if (y + h >= window.innerHeight) { y = Math.max(0, window.innerHeight - h); vy = -Math.abs(vy); }
+
+          gif.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+          yarisAnimFrame = requestAnimationFrame(step);
+        }
+        yarisAnimFrame = requestAnimationFrame(step);
+
+        // Fallback auto-hide after 15s if audio is missing or doesn't fire onended
+        yarisStopTimer = setTimeout(() => {
+          if (yarisAudio.paused || yarisAudio.ended) stopYarisPrank();
+        }, 15000);
+      }, 3000);
+    }
+    
     let chaosTimer = null;
     function triggerChaosEffect(mode, durationSec) {
       const sec = Math.min(Math.max(Number(durationSec) || 8, 2), 30);
@@ -998,6 +1063,9 @@
         })
         .on("broadcast", { event: "prank_flashbang" }, ({ payload }) => {
           if (payload && currentUser && (payload.target === "ALL" || payload.target === currentUser.email)) triggerEminemFlashbang();
+        })
+        .on("broadcast", { event: "prank_yaris" }, ({ payload }) => {
+          if (payload && currentUser && (payload.target === "ALL" || payload.target === currentUser.email)) triggerYarisPrank();
         })
         .subscribe(async (status) => {
           if (status === "SUBSCRIBED") {
@@ -1111,6 +1179,13 @@
       const target = document.getElementById("prankTargetSelect").value || "ALL";
       await realtimeChannel.send({ type: "broadcast", event: "prank_flashbang", payload: { target } });
       if (target === "ALL" || target === currentUser.email) triggerEminemFlashbang();
+    };
+
+    window.sendPrankYaris = async function() {
+      if (!isAdmin() || !realtimeChannel) return;
+      const target = document.getElementById("prankTargetSelect").value || "ALL";
+      await realtimeChannel.send({ type: "broadcast", event: "prank_yaris", payload: { target } });
+      if (target === "ALL" || target === currentUser.email) triggerYarisPrank();
     };
 
     // ============================================================================
