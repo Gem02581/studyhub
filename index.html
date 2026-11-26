@@ -33,12 +33,11 @@
     body.chaos-shake { animation: chaosShake 0.18s infinite; }
 
     @keyframes eminemThrow {
-      0% { opacity: 0; transform: scale(0.45) rotate(-8deg); }
-      25% { opacity: 1; transform: scale(1.0) rotate(0deg); }
-      100% { opacity: 1; transform: scale(1.38) rotate(5deg); }
+      0% { opacity: 1; transform: scale(0.85) rotate(0deg); }
+      100% { opacity: 1; transform: scale(1.6) rotate(6deg); }
     }
     .animate-eminem-throw {
-      animation: eminemThrow 0.62s ease-in forwards;
+      animation: eminemThrow 0.35s ease-in forwards;
     }
 
     .ai-formatted-output h1,
@@ -871,46 +870,55 @@
       });
     }
 
-    let flashbangTimers = [];
+  let flashbangTimers = [];
     function triggerEminemFlashbang() {
       const overlay = document.getElementById("flashbangOverlay");
       const white = document.getElementById("flashbangWhite");
       const eminem = document.getElementById("flashbangEminem");
       if (!overlay || !white || !eminem) return;
 
+      const holdDelayMs = 1000; // <--- How long Eminem stays still before jumping (ms)
+      const jumpDurationMs = 350;
+
       flashbangTimers.forEach(t => clearTimeout(t));
       flashbangTimers = [];
 
-      // Reset do výchozího stavu
+      // 1. Show Eminem standing still on screen
       overlay.classList.remove("hidden");
       overlay.classList.add("flex");
       white.style.transition = "none";
       white.style.opacity = "0";
       eminem.classList.remove("animate-eminem-throw");
-      void eminem.offsetWidth; // vynutí restart animace
-      eminem.style.opacity = "";
-      eminem.classList.add("animate-eminem-throw");
+      eminem.style.opacity = "1";
+      eminem.style.transform = "scale(0.85)";
+      void eminem.offsetWidth;
 
-      // 1. V momentě hodu (600 ms): Zvuk flashbangu + okamžité oslepení bílou
+      // 2. After the delay, he lunges at the screen
+      flashbangTimers.push(setTimeout(() => {
+        eminem.style.transform = "";
+        eminem.classList.add("animate-eminem-throw");
+      }, holdDelayMs));
+
+      // 3. Right as the lunge finishes: flashbang sound + full white screen
       flashbangTimers.push(setTimeout(() => {
         playFlashbangSound();
         eminem.classList.remove("animate-eminem-throw");
         eminem.style.opacity = "0";
         white.style.transition = "opacity 0.08s ease-out";
         white.style.opacity = "1";
-      }, 600));
+      }, holdDelayMs + jumpDurationMs));
 
-      // 2. Po 1.6 s čistě bílé začne obrazovka pomalu průhlednit (4 sekundy)
+      // 4. Slowly fade white screen back to transparent over 4 seconds
       flashbangTimers.push(setTimeout(() => {
         white.style.transition = "opacity 4s ease-out";
         white.style.opacity = "0";
-      }, 2200));
+      }, holdDelayMs + jumpDurationMs + 1600));
 
-      // 3. Úklid overlaye po odeznění
+      // 5. Clean up overlay
       flashbangTimers.push(setTimeout(() => {
         overlay.classList.add("hidden");
         overlay.classList.remove("flex");
-      }, 6400));
+      }, holdDelayMs + jumpDurationMs + 5800));
     }
 
     let chaosTimer = null;
