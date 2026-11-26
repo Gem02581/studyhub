@@ -119,9 +119,9 @@
     <div id="flashbangWhite" class="fixed inset-0 bg-white opacity-0"></div>
     <img id="flashbangEminem" src="/eminem.png" alt="Eminem Flashbang" class="relative z-10 max-h-[85vh] max-w-[90vw] object-contain opacity-0" />
   </div>
+
   <!-- ================= TOYOTA YARIS BOUNCING GIF ================= -->
   <img id="yarisBounceGif" src="/yaris.gif" alt="Toyota Yaris" class="fixed top-0 left-0 z-[9998] hidden pointer-events-none w-44 max-w-[40vw] h-auto select-none drop-shadow-2xl" />
-  
 
   <!-- ================= LOGIN & REGISTER MODAL ================= -->
   <div id="authModal" class="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -636,7 +636,7 @@
 
         <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <h4 class="text-xs font-bold uppercase text-purple-400">🌀 CSS Chaos & Flashbang</h4>
+            <h4 class="text-xs font-bold uppercase text-purple-400">🌀 CSS Chaos & Special Pranks</h4>
             <label class="text-[11px] text-gray-400 flex items-center gap-1.5">
               Délka (s):
               <input id="chaosDuration" type="number" min="2" max="30" value="8" class="w-14 bg-darkbg border border-gray-700 rounded px-2 py-0.5 text-xs text-white" />
@@ -811,7 +811,7 @@
     document.addEventListener("click", ensureAudioContext, { once: true });
 
     // ============================================================================
-    // LIVE SOUNDBOARD, CUSTOM SUPABASE MP3, EMINEM FLASHBANG & CSS CHAOS
+    // LIVE SOUNDBOARD, CUSTOM SUPABASE MP3, EMINEM FLASHBANG, YARIS & CSS CHAOS
     // ============================================================================
     const CUSTOM_SOUNDS = [
       { id: "vine_boom", label: "💥 Vine Boom", file: "/sounds/vine-boom%20(1).mp3" },
@@ -972,7 +972,8 @@
         overlay.classList.remove("flex");
       }, holdDelayMs + jumpDurationMs + 5800));
     }
-// Preload Toyota Yaris audio
+
+    // Preload Toyota Yaris audio
     const yarisAudio = new Audio("/sounds/yaris.mp3");
     yarisAudio.preload = "auto";
     yarisAudio.volume = 0.9;
@@ -1032,7 +1033,7 @@
         }, 15000);
       }, 3000);
     }
-    
+
     let chaosTimer = null;
     function triggerChaosEffect(mode, durationSec) {
       const sec = Math.min(Math.max(Number(durationSec) || 8, 2), 30);
