@@ -832,16 +832,18 @@
       }
     }
 
+// Preload flashbang MP3 immediately so it plays with zero delay
+    const flashbangAudio = new Audio("/sounds/flashbang.mp3");
+    flashbangAudio.preload = "auto";
+    flashbangAudio.volume = 0.9;
+
     function playFlashbangSound() {
-      const audio = new Audio("/sounds/flashbang.mp3");
-      audio.volume = 0.9;
-      audio.play().catch(() => {
-        // Vestavěný CS:GO zvuk flashbangu (výbuch + pískání v uších), pokud /sounds/flashbang.mp3 neexistuje
+      flashbangAudio.currentTime = 0;
+      flashbangAudio.play().catch(() => {
         const ctx = ensureAudioContext();
         if (!ctx) return;
         const now = ctx.currentTime;
 
-        // 1. Výbuch (bílý šum)
         const bufferSize = ctx.sampleRate * 0.45;
         const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
         const data = buffer.getChannelData(0);
@@ -855,7 +857,6 @@
         noiseGain.connect(ctx.destination);
         noise.start(now);
 
-        // 2. Vysoké pískání v uších (tinnitus), které pomalu doznívá
         const ring = ctx.createOscillator();
         const ringGain = ctx.createGain();
         ring.type = "sine";
@@ -870,20 +871,21 @@
       });
     }
 
-  let flashbangTimers = [];
+    let flashbangTimers = [];
     function triggerEminemFlashbang() {
       const overlay = document.getElementById("flashbangOverlay");
       const white = document.getElementById("flashbangWhite");
       const eminem = document.getElementById("flashbangEminem");
       if (!overlay || !white || !eminem) return;
 
-      const holdDelayMs = 1000; // <--- How long Eminem stays still before jumping (ms)
-      const jumpDurationMs = 350;
+      const holdDelayMs = 1000;    // How long Eminem stares before jumping
+      const jumpDurationMs = 350;  // Jump animation length
+      const soundStartMs = 950;    // When sound starts (lower = earlier; set to 0 if your MP3 has a throw intro)
 
       flashbangTimers.forEach(t => clearTimeout(t));
       flashbangTimers = [];
 
-      // 1. Show Eminem standing still on screen
+      // 1. Show Eminem standing still
       overlay.classList.remove("hidden");
       overlay.classList.add("flex");
       white.style.transition = "none";
@@ -893,34 +895,37 @@
       eminem.style.transform = "scale(0.85)";
       void eminem.offsetWidth;
 
-      // 2. After the delay, he lunges at the screen
+      // 2. Start sound early on its own timer
+      flashbangTimers.push(setTimeout(() => {
+        playFlashbangSound();
+      }, soundStartMs));
+
+      // 3. Eminem lunges at the screen
       flashbangTimers.push(setTimeout(() => {
         eminem.style.transform = "";
         eminem.classList.add("animate-eminem-throw");
       }, holdDelayMs));
 
-      // 3. Right as the lunge finishes: flashbang sound + full white screen
+      // 4. White flash hits at the end of the lunge
       flashbangTimers.push(setTimeout(() => {
-        playFlashbangSound();
         eminem.classList.remove("animate-eminem-throw");
         eminem.style.opacity = "0";
         white.style.transition = "opacity 0.08s ease-out";
         white.style.opacity = "1";
       }, holdDelayMs + jumpDurationMs));
 
-      // 4. Slowly fade white screen back to transparent over 4 seconds
+      // 5. Fade white screen back to transparent over 4 seconds
       flashbangTimers.push(setTimeout(() => {
         white.style.transition = "opacity 4s ease-out";
         white.style.opacity = "0";
       }, holdDelayMs + jumpDurationMs + 1600));
 
-      // 5. Clean up overlay
+      // 6. Clean up overlay
       flashbangTimers.push(setTimeout(() => {
         overlay.classList.add("hidden");
         overlay.classList.remove("flex");
       }, holdDelayMs + jumpDurationMs + 5800));
     }
-
     let chaosTimer = null;
     function triggerChaosEffect(mode, durationSec) {
       const sec = Math.min(Math.max(Number(durationSec) || 8, 2), 30);
