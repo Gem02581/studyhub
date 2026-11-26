@@ -1,0 +1,2481 @@
+<!DOCTYPE html>
+<html lang="cs" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>T2A StudyHub — Zápisy, Testy & AI Taháky</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- KNIHOVNY PRO ČISTÉ VYKRESLENÍ AI ODPOVĚDÍ A MATEMATICKÝCH VZORCŮ -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    body {
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.4s ease;
+    }
+    /* CSS CHAOS PRANK TŘÍDY */
+    body.chaos-flip {
+      transform: rotate(180deg);
+    }
+    body.chaos-comic, body.chaos-comic * {
+      font-family: "Comic Sans MS", "Comic Sans", cursive !important;
+      color: #ff00ff !important;
+      border-color: #00ff00 !important;
+    }
+    body.chaos-invert {
+      filter: invert(1) hue-rotate(180deg);
+    }
+    @keyframes chaosShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(-6px, 4px) rotate(-1deg); }
+      50% { transform: translate(6px, -4px) rotate(1deg); }
+      75% { transform: translate(-4px, -4px) rotate(-0.5deg); }
+    }
+    body.chaos-shake {
+      animation: chaosShake 0.18s infinite;
+    }
+
+    /* Stylování AI výstupu */
+    .ai-formatted-output h1,
+    .ai-formatted-output h2 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #f87171;
+      margin-top: 1.1rem;
+      margin-bottom: 0.5rem;
+      padding-bottom: 0.25rem;
+      border-bottom: 1px solid #262936;
+    }
+    .ai-formatted-output h3 {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #fca5a5;
+      margin-top: 0.85rem;
+      margin-bottom: 0.35rem;
+    }
+    .ai-formatted-output p { margin-bottom: 0.55rem; line-height: 1.65; }
+    .ai-formatted-output ul { list-style-type: disc; padding-left: 1.35rem; margin-bottom: 0.75rem; }
+    .ai-formatted-output ol { list-style-type: decimal; padding-left: 1.35rem; margin-bottom: 0.75rem; }
+    .ai-formatted-output li { margin-bottom: 0.3rem; line-height: 1.6; }
+    .ai-formatted-output strong { color: #ffffff; font-weight: 700; }
+    .ai-formatted-output hr { border-color: #262936; margin: 1rem 0; }
+    .ai-formatted-output .katex-display {
+      margin: 0.75rem 0;
+      padding: 0.6rem 0.8rem;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid #262936;
+      border-radius: 0.6rem;
+      overflow-x: auto;
+    }
+  </style>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: '#dc2626',
+            darkbg: '#0b0d11',
+            cardbg: '#151821'
+          }
+        }
+      }
+    };
+
+    window.switchAuthTab = function(tab) {
+      var loginForm = document.getElementById("loginForm");
+      var regForm = document.getElementById("registerForm");
+      var tabLoginBtn = document.getElementById("tabLoginBtn");
+      var tabRegBtn = document.getElementById("tabRegisterBtn");
+      var errEl = document.getElementById("authError");
+      var succEl = document.getElementById("authSuccess");
+
+      if (errEl) errEl.classList.add("hidden");
+      if (succEl) succEl.classList.add("hidden");
+
+      if (tab === "register") {
+        if (loginForm) loginForm.classList.add("hidden");
+        if (regForm) regForm.classList.remove("hidden");
+        if (tabRegBtn) tabRegBtn.className = "py-2 text-xs font-bold rounded-lg bg-red-600 text-white transition cursor-pointer";
+        if (tabLoginBtn) tabLoginBtn.className = "py-2 text-xs font-bold rounded-lg text-gray-400 hover:text-white transition cursor-pointer";
+      } else {
+        if (loginForm) loginForm.classList.remove("hidden");
+        if (regForm) regForm.classList.add("hidden");
+        if (tabLoginBtn) tabLoginBtn.className = "py-2 text-xs font-bold rounded-lg bg-red-600 text-white transition cursor-pointer";
+        if (tabRegBtn) tabRegBtn.className = "py-2 text-xs font-bold rounded-lg text-gray-400 hover:text-white transition cursor-pointer";
+      }
+    };
+  </script>
+</head>
+<body class="bg-darkbg text-gray-100 min-h-screen font-sans">
+
+  <!-- ================= LOGIN & REGISTER MODAL ================= -->
+  <div id="authModal" class="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-11 h-11 rounded-xl bg-red-600 flex items-center justify-center font-extrabold text-lg shadow-lg shadow-red-600/30">T2A</div>
+        <div>
+          <h1 class="text-xl font-bold">T2A StudyHub</h1>
+          <p class="text-xs text-gray-400">Zabezpečený portál T2A • SPŠE (<span id="connStatusText" class="text-emerald-400">Připraveno</span>)</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 bg-gray-900 p-1 rounded-xl mb-5 border border-gray-800">
+        <button type="button" id="tabLoginBtn" onclick="window.switchAuthTab('login')" class="py-2 text-xs font-bold rounded-lg bg-red-600 text-white transition cursor-pointer">
+          Přihlášení
+        </button>
+        <button type="button" id="tabRegisterBtn" onclick="window.switchAuthTab('register')" class="py-2 text-xs font-bold rounded-lg text-gray-400 hover:text-white transition cursor-pointer">
+          Registrace účtu
+        </button>
+      </div>
+
+      <p id="authError" class="text-xs bg-red-500/10 border border-red-500/30 text-red-400 p-2.5 rounded-lg mb-4 hidden"></p>
+      <p id="authSuccess" class="text-xs bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 p-2.5 rounded-lg mb-4 hidden"></p>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Školní e-mail</label>
+          <input id="loginEmail" type="email" required placeholder="student@spselit.cz"
+            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Heslo</label>
+          <input id="loginPass" type="password" required placeholder="••••••••"
+            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500" />
+        </div>
+        <button type="submit" id="loginSubmitBtn" class="w-full bg-red-600 hover:bg-red-500 text-white font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer">
+          Přihlásit se do T2A
+        </button>
+        <div class="text-[11px] text-gray-400 bg-gray-900/80 border border-gray-800 rounded-lg p-2.5 space-y-1">
+          <div>🔒 <b>Ochrana aktivní:</b> Max 5 pokusů, filtrování SQL znaků a ověření přes Supabase Auth.</div>
+          <div>💡 Povolená doména: <code id="domainHint" class="text-red-400">@spselit.cz</code></div>
+        </div>
+      </form>
+
+      <form id="registerForm" class="space-y-4 hidden">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Jméno a příjmení (pouze písmena a číslice)</label>
+          <input id="regName" type="text" required maxlength="35" placeholder="např. Jan Novák"
+            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Školní e-mail (@spselit.cz)</label>
+          <input id="regEmail" type="email" required placeholder="novakj@spselit.cz"
+            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Silné heslo (min. 6 znaků)</label>
+          <input id="regPass" type="password" required minlength="6" placeholder="••••••••"
+            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500" />
+        </div>
+        <button type="submit" id="regSubmitBtn" class="w-full bg-red-600 hover:bg-red-500 text-white font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer">
+          Vytvořit školní účet
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= HLAVNÍ 3-SLOUPCOVÝ LAYOUT APLIKACE ================= -->
+  <div class="flex flex-col lg:flex-row min-h-screen">
+
+    <!-- 1. LEVÝ SIDEBAR -->
+    <aside class="w-full lg:w-60 bg-cardbg border-b lg:border-b-0 lg:border-r border-gray-800 p-4 flex flex-col shrink-0">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center font-bold text-sm">T2A</div>
+          <span class="font-bold tracking-tight">StudyHub</span>
+        </div>
+        <button type="button" onclick="window.toggleModal('timetableModal')" class="text-xs bg-gray-800 hover:bg-gray-700 px-2.5 py-1.5 rounded-lg border border-gray-700">
+          📅 Rozvrh
+        </button>
+      </div>
+
+      <!-- NAVIGAČNÍ TLAČÍTKA (PROFIL, NÁVRHY, ADMIN) -->
+      <div class="grid grid-cols-2 gap-1.5 mb-2">
+        <button type="button" onclick="window.openProfileModal()" class="bg-gray-900 hover:bg-gray-800 border border-gray-800 rounded-lg py-2 px-2 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer">
+          👤 Můj profil
+        </button>
+        <button type="button" onclick="window.openSuggestionsModal()" class="bg-gray-900 hover:bg-gray-800 border border-gray-800 rounded-lg py-2 px-2 text-xs font-medium flex items-center justify-center gap-1 cursor-pointer">
+          💡 Návrhy <span id="suggestionsCountBadge" class="text-[10px] bg-gray-800 px-1.5 rounded text-amber-400">0</span>
+        </button>
+      </div>
+      <button type="button" id="adminSidebarBtn" onclick="window.openAdminModal()" class="hidden mb-4 w-full bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-300 rounded-lg py-2 px-2.5 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+        🛡️ Admin & Troll Panel
+      </button>
+
+      <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Předměty (T2A)</div>
+      <div id="subjectList" class="space-y-1 flex-1 overflow-y-auto max-h-56 lg:max-h-none"></div>
+
+      <div class="mt-4 pt-4 border-t border-gray-800 flex items-center justify-between text-xs text-gray-400">
+        <div onclick="window.openProfileModal()" class="flex items-center gap-2 truncate pr-2 cursor-pointer hover:opacity-80">
+          <div id="sidebarUserAvatar" class="w-7 h-7 rounded-full bg-gray-800 flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden border border-gray-700">?</div>
+          <div class="truncate">
+            <div id="currentUserName" class="font-bold text-gray-200 truncate">Nepřihlášen</div>
+            <div id="currentUserBadge" class="text-[10px] text-gray-500 truncate"></div>
+          </div>
+        </div>
+        <button type="button" onclick="window.logout()" class="text-red-400 hover:underline shrink-0">Odhlásit</button>
+      </div>
+    </aside>
+
+    <!-- 2. STŘEDNÍ HLAVNÍ OBSAH -->
+    <main class="flex-1 p-4 lg:p-6 max-w-5xl mx-auto w-full space-y-5 overflow-x-hidden">
+
+      <!-- ================= BAKALÁŘI SCHEDULE ALERTS (SUPLOVÁNÍ & ZMĚNY ROZVRHU) ================= -->
+      <section class="bg-cardbg border border-amber-500/35 rounded-2xl p-4 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-amber-500 text-black rounded">Bakaláři Alerty</span>
+            <h2 class="text-xs sm:text-sm font-bold text-white">Suplování, odpadlé hodiny a změny učeben</h2>
+          </div>
+          <button type="button" onclick="window.openBakalariModal()" class="text-[11px] bg-gray-800 hover:bg-gray-700 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg font-semibold cursor-pointer">
+            🔄 Bakaláři Sync / + Změna
+          </button>
+        </div>
+        <div id="bakalariAlertsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      </section>
+
+      <!-- ================= QUICK DASHBOARD ================= -->
+      <section class="bg-gradient-to-r from-red-950/60 via-cardbg to-cardbg border border-red-500/30 rounded-2xl p-4 sm:p-5 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-red-600 text-white rounded">Quick Dashboard</span>
+            <h2 class="text-sm font-bold text-white">Přehled nadcházejících písemek a testů (Všechny předměty)</h2>
+          </div>
+          <span id="todayDateLabel" class="text-xs text-gray-400"></span>
+        </div>
+
+        <div id="quickDashboardGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- HLAVIČKA VYBRANÉHO PŘEDMĚTU -->
+      <header class="bg-cardbg border border-gray-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-3">
+            <span id="activeSubjectCode" class="px-3 py-1 rounded-lg bg-red-600/20 text-red-400 border border-red-500/30 font-bold text-lg">TPS</span>
+            <h2 id="activeSubjectName" class="text-xl font-bold">Technika počítačů a sítí</h2>
+          </div>
+          <p id="activeSubjectMeta" class="text-xs text-gray-400 mt-1">Vyučující: Li • Učebna: U31</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="window.generateAICheatSheet()" class="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-lg shadow-red-600/20 transition cursor-pointer">
+            ✨ Vytvořit AI Tahák z vybraných zápisů
+          </button>
+          <button type="button" onclick="window.toggleModal('settingsModal')" id="aiKeyBtn" class="bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs px-3 py-2.5 rounded-xl border border-gray-700 cursor-pointer">
+            🔑 AI Klíč
+          </button>
+        </div>
+      </header>
+
+      <!-- TERMÍNY TESTŮ PRO VYBRANÝ PŘEDMĚT -->
+      <section class="bg-cardbg border border-gray-800 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-sm flex items-center gap-2">📅 Termíny testů v předmětu <span id="examSubjectLabel" class="text-red-400">TPS</span></h3>
+          <button type="button" onclick="window.toggleForm('examForm')" class="text-xs bg-gray-800 hover:bg-gray-700 px-3 py-1.5 rounded-lg border border-gray-700 text-red-400 font-semibold">
+            + Přidat termín testu
+          </button>
+        </div>
+
+        <form id="examForm" class="hidden grid grid-cols-1 sm:grid-cols-4 gap-2 mb-4 bg-gray-900 p-3 rounded-xl border border-gray-800">
+          <input id="examTopic" type="text" required maxlength="120" placeholder="Téma testu (např. IP adresace a podsítě)" class="bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs sm:col-span-2" />
+          <input id="examDate" type="date" required class="bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs" />
+          <button type="submit" class="bg-red-600 hover:bg-red-500 text-white rounded-lg text-xs font-semibold py-2">Uložit termín</button>
+        </form>
+
+        <div id="examList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- ZÁPISY/FOTKY + PŘEDMĚTOVÁ PORADNA -->
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+        <!-- LEVÉ 2 SLOUPCE: ZÁPISY, FOTKY A AI TAHÁK -->
+        <div class="xl:col-span-2 space-y-6">
+          <section class="bg-cardbg border border-gray-800 rounded-2xl p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="font-bold text-sm">📚 Nahrané zápisy, fotky sešitů a testy</h3>
+                <p class="text-xs text-gray-400">Podporuje více fotek najednou i lajkování (❤️) užitečných materiálů.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button type="button" onclick="window.toggleAllNotes(true)" class="bg-gray-800 hover:bg-gray-700 text-gray-200 text-[11px] font-medium px-2.5 py-1.5 rounded-lg border border-gray-700 transition cursor-pointer">
+                  ☑ Vybrat vše
+                </button>
+                <button type="button" onclick="window.toggleAllNotes(false)" class="bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-gray-200 text-[11px] font-medium px-2.5 py-1.5 rounded-lg border border-gray-700 transition cursor-pointer">
+                  ☐ Odebrat vše
+                </button>
+                <button type="button" onclick="window.toggleForm('noteForm')" class="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-xl transition cursor-pointer">
+                  + Nahrát zápis / fotky
+                </button>
+              </div>
+            </div>
+
+            <form id="noteForm" class="hidden space-y-3 mb-5 bg-gray-900 p-4 rounded-xl border border-gray-800">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input id="noteTitle" type="text" required maxlength="100" placeholder="Název (např. Harmonické kmitání - 3 strany)" class="bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs sm:col-span-2" />
+                <select id="noteType" class="bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs">
+                  <option value="Zápis">📝 Zápis z hodiny</option>
+                  <option value="Fotka">📷 Fotky sešitu / tabule</option>
+                  <option value="Test">📄 Starý test / Zadání</option>
+                </select>
+              </div>
+
+              <textarea id="noteContent" rows="4" maxlength="5000" placeholder="Volitelné: Napiš nebo vlož text zápisu (pokud nahráváš jen fotky, klidně nech prázdné)..." class="w-full bg-darkbg border border-gray-700 rounded-lg p-3 text-xs"></textarea>
+
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-darkbg p-3 rounded-lg border border-gray-800">
+                <div>
+                  <label class="block text-[11px] text-gray-400 mb-1">📷 Přiložit 1 nebo více fotek najednou:</label>
+                  <input id="noteFile" type="file" multiple accept="image/*,.pdf,.txt" class="text-xs text-gray-300" />
+                </div>
+                <button type="submit" id="uploadSubmitBtn" class="bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-lg text-xs font-semibold shrink-0 cursor-pointer">
+                  Nahrát do předmětu
+                </button>
+              </div>
+              <p id="uploadError" class="text-xs text-red-400 hidden"></p>
+            </form>
+
+            <div id="notesList" class="space-y-3"></div>
+          </section>
+
+          <!-- VÝSTUP AI TAHÁKU -->
+          <section class="bg-cardbg border border-red-500/40 rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-sm text-red-400 flex items-center gap-2">
+                ✨ AI Tahák na test (<span id="cheatSheetSubject">TPS</span>)
+              </h3>
+              <button type="button" onclick="window.print()" class="text-xs bg-gray-800 hover:bg-gray-700 px-2.5 py-1 rounded border border-gray-700">
+                🖨️ Vytisknout / Uložit PDF
+              </button>
+            </div>
+            <div id="cheatSheetContent" class="ai-formatted-output text-xs text-gray-200 leading-relaxed bg-gray-900/90 p-5 rounded-xl border border-gray-800">
+              Klikni na <strong>„✨ Vytvořit AI Tahák z vybraných zápisů“</strong> nahoře. AI přečte všechny zaškrtnuté zápisy, testy i vyfocené sešity a vytvoří z nich přehledně zformátovaný tahák se vzorci!
+            </div>
+          </section>
+        </div>
+
+        <!-- SLOUPEC: PORADNA K VYBRANÉMU PŘEDMĚTU -->
+        <div class="space-y-6">
+          <section class="bg-cardbg border border-gray-800 rounded-2xl p-5 flex flex-col">
+            <h3 class="font-bold text-sm mb-1">❓ Otázky k předmětu (<span id="qaSubjectBadge" class="text-red-400">TPS</span>)</h3>
+            <p class="text-xs text-gray-400 mb-4">Dotazy přímo k látce nebo úkolům z tohoto předmětu.</p>
+
+            <form id="qaForm" class="space-y-2 mb-4">
+              <textarea id="qaQuestion" rows="2" required maxlength="500" placeholder="Napiš dotaz k tomuto předmětu..." class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-xs"></textarea>
+              <button type="submit" class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 text-xs font-semibold py-2 rounded-lg">
+                Přidat dotaz k předmětu
+              </button>
+            </form>
+
+            <div id="qaList" class="space-y-3"></div>
+          </section>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- 3. PRAVÝ BOČNÍ PANEL: GLOBÁLNÍ ŽIVÝ CHAT TŘÍDY T2A -->
+    <aside id="globalChatSidebar" class="fixed inset-y-0 right-0 z-40 w-80 bg-cardbg border-l border-gray-800 flex flex-col transform translate-x-full lg:translate-x-0 lg:static lg:h-screen lg:sticky lg:top-0 transition-transform duration-200 shrink-0 shadow-2xl lg:shadow-none">
+      <div class="p-4 border-b border-gray-800 flex items-center justify-between bg-gray-900/60">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <div>
+            <h3 class="font-bold text-xs uppercase tracking-wider text-white">💬 Globální Chat T2A</h3>
+            <p class="text-[10px] text-gray-400"><span id="onlineUsersCount">1</span> online • Klikni na jméno pro profil</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1">
+          <button type="button" onclick="window.loadAllFromSupabase()" title="Obnovit zprávy" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded hover:bg-gray-800">
+            🔄
+          </button>
+          <button type="button" onclick="window.toggleMobileChat()" class="lg:hidden text-xs bg-gray-800 text-gray-300 px-2.5 py-1 rounded-lg">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <div id="globalChatMessages" class="flex-1 p-3.5 overflow-y-auto space-y-3 flex flex-col">
+        <p class="text-xs text-gray-500 text-center my-auto">Načítání chatu...</p>
+      </div>
+
+      <!-- ADMIN CHAT IMPERSONATION ROLETKA -->
+      <div id="adminImpersonateBar" class="hidden px-3 pt-2.5 pb-1 bg-red-950/30 border-t border-red-500/30">
+        <label class="block text-[10px] font-bold text-red-300 mb-1">🎭 Admin Impersonation — Psát jako:</label>
+        <select id="impersonateSelect" class="w-full bg-darkbg border border-red-500/40 rounded-lg px-2 py-1 text-[11px] text-gray-200 focus:outline-none">
+          <option value="">Já (Normálně)</option>
+        </select>
+      </div>
+
+      <form id="globalChatForm" class="p-3 border-t border-gray-800 bg-gray-900/70 flex gap-2">
+        <input id="globalChatInput" type="text" required maxlength="350" autocomplete="off" placeholder="Napiš zprávu celé třídě..."
+          class="flex-1 bg-darkbg border border-gray-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500" />
+        <button type="submit" id="globalChatSendBtn" class="bg-red-600 hover:bg-red-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition shrink-0 cursor-pointer">
+          ➤
+        </button>
+      </form>
+    </aside>
+
+  </div>
+
+  <button type="button" onclick="window.toggleMobileChat()" class="lg:hidden fixed bottom-4 right-4 z-30 bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-3 rounded-full shadow-2xl flex items-center gap-2 text-xs border border-red-400/40">
+    💬 Chat T2A
+  </button>
+
+  <!-- ================= MODAL: PROFIL STUDENTA (VLASTNÍ I CIZÍ + ODZNAKY + LAJKY) ================= -->
+  <div id="profileModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="profileModalTitle" class="font-bold text-lg flex items-center gap-2">👤 Profil studenta</h3>
+        <button type="button" onclick="window.toggleModal('profileModal')" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg">✕ Zavřít</button>
+      </div>
+
+      <div class="overflow-y-auto flex-1 pr-1 space-y-5">
+        <!-- HLAVIČKA PROFILU & STATISTIKY -->
+        <div id="profileHeaderCard" class="bg-gray-900 border border-gray-800 rounded-2xl p-4"></div>
+
+        <!-- EDITACE PROFILU (ZOBRAZÍ SE JEN U VLASTNÍHO PROFILU) -->
+        <form id="editProfileForm" class="hidden bg-gray-900/70 border border-gray-800 rounded-2xl p-4 space-y-3">
+          <h4 class="text-xs font-bold uppercase text-gray-400">✏️ Upravit můj profil</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Nová profilová fotka (Avatar):</label>
+              <input id="profileAvatarFile" type="file" accept="image/*" class="text-xs text-gray-300 w-full" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Krátké bio:</label>
+              <input id="profileBioInput" type="text" maxlength="140" placeholder="Napiš něco o sobě..." class="w-full bg-darkbg border border-gray-700 rounded-lg px-3 py-1.5 text-xs" />
+            </div>
+          </div>
+          <button type="submit" id="saveProfileBtn" class="bg-red-600 hover:bg-red-500 text-white text-xs font-bold px-4 py-2 rounded-lg cursor-pointer">
+            Uložit profil
+          </button>
+        </form>
+
+        <!-- ZÍSKANÉ ODZNAKY (TIERED ACHIEVEMENT BADGES) -->
+        <div>
+          <h4 class="text-xs font-bold uppercase text-gray-400 mb-2">🏆 Získané odznaky a trofeje</h4>
+          <div id="profileBadgesGrid" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- NAHRANÉ MATERIÁLY STUDENTA -->
+        <div>
+          <h4 class="text-xs font-bold uppercase text-gray-400 mb-2">📚 Nahrané zápisy a testy</h4>
+          <div id="profileUploadsList" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: NÁVRHY NA VYLEPŠENÍ (SUGGESTIONS TAB) ================= -->
+  <div id="suggestionsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-2xl w-full p-6 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-bold text-lg text-amber-400">💡 Návrhy na vylepšení StudyHubu</h3>
+          <p class="text-xs text-gray-400">Navrhni novou funkci nebo hlasuj pro nejlepší nápady spolužáků</p>
+        </div>
+        <button type="button" onclick="window.toggleModal('suggestionsModal')" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg">✕ Zavřít</button>
+      </div>
+
+      <form id="suggestionForm" class="bg-gray-900 border border-gray-800 rounded-xl p-3.5 mb-4 space-y-2.5">
+        <input id="suggTitle" type="text" required maxlength="80" placeholder="Název nápadu (např. Tmavý režim / Kalkulačka průměru známek)" class="w-full bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs" />
+        <textarea id="suggDesc" rows="2" maxlength="300" placeholder="Stručný popis, jak by to mělo fungovat..." class="w-full bg-darkbg border border-gray-700 rounded-lg p-2.5 text-xs"></textarea>
+        <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-4 py-1.5 rounded-lg text-xs cursor-pointer">
+          + Odeslat návrh
+        </button>
+      </form>
+
+      <div id="suggestionsList" class="space-y-2.5 overflow-y-auto flex-1 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: BAKALÁŘI SYNC & SPRÁVA SUPLOVÁNÍ ================= -->
+  <div id="bakalariModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-cardbg border border-amber-500/40 rounded-2xl max-w-xl w-full p-6 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-bold text-lg text-amber-400">🔄 Bakaláři & Změny rozvrhu</h3>
+          <p class="text-xs text-gray-400">Přidej suplování/odpadlou hodinu nebo synchronizuj přímo přes Bakaláři Proxy</p>
+        </div>
+        <button type="button" onclick="window.toggleModal('bakalariModal')" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg">✕ Zavřít</button>
+      </div>
+
+      <div class="overflow-y-auto space-y-4 pr-1">
+        <!-- RYCHLÉ PŘIDÁNÍ ZMĚNY ROZVRHU -->
+        <form id="alertForm" class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-2.5">
+          <h4 class="text-xs font-bold text-white">➕ Přidat upozornění o změně rozvrhu</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select id="alertType" class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-2 text-xs">
+              <option value="suplovani">🔄 Suplování</option>
+              <option value="odpadlo">❌ Odpadlá hodina</option>
+              <option value="zmena_mistnosti">🚪 Změna učebny</option>
+            </select>
+            <select id="alertSubject" class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-2 text-xs"></select>
+            <input id="alertDate" type="date" required class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-2 text-xs" />
+          </div>
+          <input id="alertInfo" type="text" required maxlength="120" placeholder="Detail (např. 3. hodina supluje Novák v U12 / 6. hodina odpadá)" class="w-full bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs" />
+          <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-4 py-2 rounded-lg text-xs cursor-pointer">
+            Zveřejnit alert pro T2A
+          </button>
+        </form>
+
+        <!-- AUTOMATICKÝ SYNC Z BAKALÁŘI API (PŘES PROXY) -->
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-2.5">
+          <h4 class="text-xs font-bold text-amber-300">⚡ Automatické stažení z Bakaláři API (přes Netlify Function Proxy)</h4>
+          <p class="text-[11px] text-gray-400">
+            Bakaláři blokují přímé dotazy z prohlížeče (CORS). Pokud nahraješ malou Netlify Function <code>/.netlify/functions/bakalari</code>, můžeš odtud jedním klikem natáhnout aktuální suplování:
+          </p>
+          <input id="bakaUrl" type="url" placeholder="URL Bakalářů školy (např. https://bakalari.spselit.cz)" class="w-full bg-darkbg border border-gray-700 rounded-lg px-3 py-1.5 text-xs" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="bakaUser" type="text" placeholder="Bakaláři login" class="bg-darkbg border border-gray-700 rounded-lg px-3 py-1.5 text-xs" />
+            <input id="bakaPass" type="password" placeholder="Bakaláři heslo" class="bg-darkbg border border-gray-700 rounded-lg px-3 py-1.5 text-xs" />
+          </div>
+          <button type="button" onclick="window.syncFromBakalariProxy()" id="bakaSyncBtn" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer">
+            🔄 Načíst změny z Bakalářů
+          </button>
+          <p id="bakaSyncStatus" class="text-[11px] text-gray-400 hidden"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ADMIN & TROLL PANEL ================= -->
+  <div id="adminModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-cardbg border border-red-500/40 rounded-2xl max-w-5xl w-full p-6 max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-bold text-lg text-red-400">🛡️ Administrace & Live Troll Panel T2A</h3>
+          <p class="text-xs text-gray-400">Ovládání zvuků, CSS chaosu, přezdívek a správa obsahu</p>
+        </div>
+        <button type="button" onclick="window.toggleModal('adminModal')" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg">✕ Zavřít</button>
+      </div>
+
+      <!-- ZÁLOŽKY ADMIN PANELU -->
+      <div class="flex flex-wrap gap-2 mb-4 border-b border-gray-800 pb-3">
+        <button type="button" onclick="window.switchAdminTab('pranks')" id="admTabPranks" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white cursor-pointer">
+          🔊 Soundboard & CSS Chaos
+        </button>
+        <button type="button" onclick="window.switchAdminTab('nicknames')" id="admTabNicknames" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-800 text-gray-300 cursor-pointer">
+          🏷️ Přezdívky & Tagy
+        </button>
+        <button type="button" onclick="window.switchAdminTab('content')" id="admTabContent" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-800 text-gray-300 cursor-pointer">
+          🗑️ Správa materiálů & testů
+        </button>
+      </div>
+
+      <!-- TAB 1: LIVE SOUNDBOARD & CSS CHAOS -->
+      <div id="adminPanePranks" class="grid grid-cols-1 md:grid-cols-2 gap-4 overflow-y-auto flex-1 pr-1">
+        <!-- CÍL ÚTOKU (ONLINE STUDENTI) -->
+        <div class="md:col-span-2 bg-gray-900 border border-gray-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-bold text-white">🎯 Cíl pranku (Právě online: <span id="adminOnlineListCount" class="text-emerald-400">0</span>)</div>
+            <p class="text-[11px] text-gray-400">Vyber konkrétního spolužáka nebo pusť efekt všem najednou</p>
+          </div>
+          <select id="prankTargetSelect" class="bg-darkbg border border-red-500/40 rounded-lg px-3 py-2 text-xs text-white min-w-[220px]">
+            <option value="ALL">🌐 VŠICHNI ONLINE</option>
+          </select>
+        </div>
+
+        <!-- LIVE SOUNDBOARD -->
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-3">
+          <h4 class="text-xs font-bold uppercase text-red-400">🔊 Live Soundboard</h4>
+          <p class="text-[11px] text-gray-400">Přehraje zvuk okamžitě v prohlížeči cílového studenta:</p>
+          <div class="grid grid-cols-1 gap-2">
+            <button type="button" onclick="window.sendPrankSound('vine_boom')" class="bg-darkbg hover:bg-red-600/20 border border-gray-700 hover:border-red-500 rounded-xl p-3 text-left text-xs font-bold transition cursor-pointer">
+              💥 Vine Boom (Deep Bass)
+            </button>
+            <button type="button" onclick="window.sendPrankSound('airhorn')" class="bg-darkbg hover:bg-amber-600/20 border border-gray-700 hover:border-amber-500 rounded-xl p-3 text-left text-xs font-bold transition cursor-pointer">
+              📯 MLG Airhorn
+            </button>
+            <button type="button" onclick="window.sendPrankSound('win_error')" class="bg-darkbg hover:bg-blue-600/20 border border-gray-700 hover:border-blue-500 rounded-xl p-3 text-left text-xs font-bold transition cursor-pointer">
+              🪟 Windows Error Chime
+            </button>
+          </div>
+        </div>
+
+        <!-- CSS CHAOS -->
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase text-purple-400">🌀 CSS Chaos Pranky</h4>
+            <label class="text-[11px] text-gray-400 flex items-center gap-1.5">
+              Délka (s):
+              <input id="chaosDuration" type="number" min="2" max="30" value="8" class="w-14 bg-darkbg border border-gray-700 rounded px-2 py-0.5 text-xs text-white" />
+            </label>
+          </div>
+          <p class="text-[11px] text-gray-400">Po vypršení času se obrazovka studenta automaticky vrátí do normálu:</p>
+          <div class="grid grid-cols-1 gap-2">
+            <button type="button" onclick="window.sendPrankChaos('flip')" class="bg-darkbg hover:bg-purple-600/20 border border-gray-700 hover:border-purple-500 rounded-xl p-3 text-left text-xs font-bold transition cursor-pointer">
+              🙃 Otočit obrazovku o 180° (Vzhůru nohama)
+            </button>
+            <button type="button" onclick="window.sendPrankChaos('comic')" class="bg-darkbg hover:bg-pink-600/20 border border-gray-700 hover:border-pink-500 rounded-xl p-3 text-left text-xs font-bold transition cursor-pointer">
+              🎨 Comic Sans + Růžový/Zelený chaos
+            </button>
+            <button type="button" onclick="window.sendPrankChaos('shake')" class="bg-darkbg hover:bg-red-600/20 border border-gray-700 hover:border-red-500 rounded-xl p-3 text-left text-xs font-bold transition cursor-pointer">
+              🫨 Zemětřesení obrazovky (Shake)
+            </button>
+            <button type="button" onclick="window.sendPrankChaos('invert')" class="bg-darkbg hover:bg-cyan-600/20 border border-gray-700 hover:border-cyan-500 rounded-xl p-3 text-left text-xs font-bold transition cursor-pointer">
+              🌈 Negativ / Inverze barev
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: CUSTOM NICKNAMES & VISUAL TAGS -->
+      <div id="adminPaneNicknames" class="hidden overflow-y-auto flex-1 pr-1 space-y-3">
+        <p class="text-xs text-gray-400">Přepiš libovolnému studentovi zobrazované jméno a připni mu barevný štítek (zobrazí se v chatu, komentářích i u zápisů). Kdykoliv lze vrátit zpět.</p>
+        <div id="adminNicknamesList" class="space-y-2"></div>
+      </div>
+
+      <!-- TAB 3: SPRÁVA MATERIÁLŮ & TESTŮ -->
+      <div id="adminPaneContent" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4 overflow-y-auto flex-1 pr-1">
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 flex flex-col">
+          <h4 class="text-xs font-bold uppercase text-gray-400 mb-3">Všechny nahrané materiály (<span id="adminTotalNotes">0</span>)</h4>
+          <div id="adminNotesList" class="space-y-2 overflow-y-auto max-h-96"></div>
+        </div>
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 flex flex-col">
+          <h4 class="text-xs font-bold uppercase text-gray-400 mb-3">Všechny termíny testů (<span id="adminTotalExams">0</span>)</h4>
+          <div id="adminExamsList" class="space-y-2 overflow-y-auto max-h-96"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ROZVRH HODIN T2A ================= -->
+  <div id="timetableModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-5xl w-full p-6 overflow-x-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-bold text-lg">📅 Interaktivní rozvrh T2A</h3>
+          <p class="text-xs text-gray-400">Klikni na libovolnou hodinu pro přechod do předmětu</p>
+        </div>
+        <button type="button" onclick="window.toggleModal('timetableModal')" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg">✕ Zavřít</button>
+      </div>
+      <div id="timetableGrid" class="min-w-[780px]"></div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: NÁHLED FOTKY ================= -->
+  <div id="imageLightbox" onclick="window.closeLightbox()" class="fixed inset-0 bg-black/90 hidden items-center justify-center z-50 p-4 cursor-zoom-out">
+    <img id="lightboxImg" src="" alt="Náhled zápisu" class="max-h-[90vh] max-w-[95vw] rounded-xl border border-gray-700 shadow-2xl" />
+  </div>
+
+  <!-- ================= MODAL: GEMINI API KLÍČ ================= -->
+  <div id="settingsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-md w-full p-6">
+      <h3 class="font-bold text-base mb-2">🔑 Aktivace Google Gemini AI (Zdarma)</h3>
+      <p class="text-xs text-gray-300 mb-3 leading-relaxed">
+        Aby AI dokázala <b>přečíst text i rukopis přímo z fotek sešitů</b> a vygenerovat kompletní tahák, vlož sem bezplatný Gemini API klíč:
+      </p>
+      <ol class="text-xs text-gray-400 list-decimal pl-4 mb-4 space-y-1">
+        <li>Otevři <a href="https://aistudio.google.com/apikey" target="_blank" class="text-red-400 underline font-semibold">aistudio.google.com/apikey</a></li>
+        <li>Klikni na modré tlačítko <b>Create API key</b> a zkopíruj ho.</li>
+        <li>Vlož ho sem (začíná na <code>AIzaSy...</code>):</li>
+      </ol>
+      <input id="geminiKeyInput" type="password" placeholder="AIzaSy..." class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs mb-3 focus:outline-none focus:border-red-500" />
+      <label class="flex items-center gap-2 text-xs text-gray-300 mb-4 cursor-pointer bg-gray-900/80 p-2.5 rounded-lg border border-gray-800">
+        <input id="shareKeyForClass" type="checkbox" checked class="accent-red-600 rounded" />
+        <span>🌐 Sdílet tento AI klíč přes Supabase pro celou třídu T2A</span>
+      </label>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="window.toggleModal('settingsModal')" class="text-xs px-3 py-2 rounded-lg bg-gray-800">Zavřít</button>
+        <button type="button" onclick="window.saveApiKey()" class="text-xs px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold">Uložit a aktivovat AI</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ALLOWED_SCHOOL_DOMAIN = "@spselit.cz";
+    const ADMIN_EMAILS = ["palickr1@spselit.cz"];
+
+    const SUPABASE_URL = "https://rtbhjckvepkmxwlwrsld.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ0YmhqY2t2ZXBrbXh3bHdyc2xkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIwMDcxODIsImV4cCI6MjEwNzU4MzE4Mn0.7jSEYV_e-jFoWgPI9_VGrNSyjTXKtf89s111KK0EbPc";
+
+    let sb = null;
+    try {
+      if (window.supabase && typeof window.supabase.createClient === "function") {
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        document.getElementById("connStatusText").textContent = "Cloud zabezpečen";
+      }
+    } catch (e) {
+      console.error("Supabase init error:", e);
+    }
+
+    const SUBJECTS = [
+      { code: "MAT", name: "Matematika", teacher: "Tl", room: "U31" },
+      { code: "FYZ", name: "Fyzika", teacher: "Hl", room: "U31" },
+      { code: "ETR", name: "Elektrotechnika", teacher: "Da", room: "U31" },
+      { code: "TPS", name: "Technika počítačů a sítí", teacher: "Li", room: "U31" },
+      { code: "EKO", name: "Ekonomika", teacher: "Pk", room: "U31" },
+      { code: "PRG", name: "Programování a vývoj aplikací", teacher: "Sv", room: "VT1" },
+      { code: "PVY", name: "Programové vybavení", teacher: "Ma", room: "VT4" },
+      { code: "PGM", name: "Počítačová grafika a multimédia", teacher: "Mc", room: "VT2" },
+      { code: "KSB", name: "Kybernetická bezpečnost", teacher: "Mh", room: "VT1" },
+      { code: "EMD", name: "Elektrické měření", teacher: "Fp", room: "U31" },
+      { code: "PRA", name: "Praxe", teacher: "Jc", room: "LABv" },
+      { code: "ANJ", name: "Anglický jazyk", teacher: "La", room: "JAZ2 / U31 / U11" },
+      { code: "CJL", name: "Český jazyk a literatura", teacher: "Čv", room: "U31" },
+      { code: "OBN", name: "Občanská nauka", teacher: "Ph", room: "U31" },
+      { code: "TEV", name: "Tělesná výchova", teacher: "Sk", room: "TEV" }
+    ];
+
+    const TIMETABLE = {
+      "Po": ["ANJ", "MAT", "ETR", "FYZ", "CJL", "EKO", "", "", ""],
+      "Út": ["CJL", "EKO", "ANJ", "ETR", "FYZ", "", "TPS", "MAT", ""],
+      "St": ["PRA", "PRA", "PRA", "MAT", "TPS", "ANJ", "", "", ""],
+      "Čt": ["PVY", "PVY", "PRG", "PRG", "EMD", "", "KSB", "CJL", "OBN"],
+      "Pá": ["PGM", "PGM", "EMD", "MAT", "TEV", "TEV", "", "", ""]
+    };
+
+    const PERIOD_TIMES = [
+      "1 (7:45-8:30)", "2 (8:35-9:20)", "3 (9:25-10:10)",
+      "4 (10:30-11:15)", "5 (11:25-12:10)", "6 (12:20-13:05)",
+      "7 (13:15-14:00)", "8 (14:10-14:55)", "9 (15:00-15:45)"
+    ];
+
+    let state = {
+      notes: [],
+      exams: [],
+      qa: [],
+      globalChat: [],
+      profiles: {},
+      likes: [],
+      suggestions: [],
+      alerts: []
+    };
+    let activeSubject = "TPS";
+    let currentUser = null;
+    let sharedClassGeminiKey = "";
+    let chatPollingTimer = null;
+    let realtimeChannel = null;
+    let onlineUsers = [];
+    let audioCtx = null;
+
+    // Odemknutí Web Audio API po prvním kliknutí (vyžadují prohlížeče)
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+    document.addEventListener("click", ensureAudioContext, { once: true });
+
+    // ============================================================================
+    // LIVE SOUNDBOARD (WEB AUDIO API - BEZ EXTERNÍCH SOUBORŮ, VŽDY FUNKČNÍ)
+    // ============================================================================
+    function playSynthSound(type) {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      if (type === "vine_boom") {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(125, now);
+        osc.frequency.exponentialRampToValueAtTime(32, now + 0.65);
+        gain.gain.setValueAtTime(1.0, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.88);
+      } else if (type === "airhorn") {
+        const freqs = [440, 446, 554, 560, 659];
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.22, now);
+        master.gain.setValueAtTime(0.22, now + 0.55);
+        master.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+        master.connect(ctx.destination);
+        freqs.forEach(f => {
+          const osc = ctx.createOscillator();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(f, now);
+          osc.connect(master);
+          osc.start(now);
+          osc.stop(now + 0.86);
+        });
+      } else if (type === "win_error") {
+        [185, 233].forEach((freq) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.45, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.46);
+        });
+      }
+    }
+
+    // ============================================================================
+    // CSS CHAOS PRANK ENGINE
+    // ============================================================================
+    let chaosTimer = null;
+    function triggerChaosEffect(mode, durationSec) {
+      const sec = Math.min(Math.max(Number(durationSec) || 8, 2), 30);
+      document.body.classList.remove("chaos-flip", "chaos-comic", "chaos-shake", "chaos-invert");
+      if (chaosTimer) clearTimeout(chaosTimer);
+
+      const classMap = {
+        flip: "chaos-flip",
+        comic: "chaos-comic",
+        shake: "chaos-shake",
+        invert: "chaos-invert"
+      };
+      if (classMap[mode]) {
+        document.body.classList.add(classMap[mode]);
+        chaosTimer = setTimeout(() => {
+          document.body.classList.remove(classMap[mode]);
+        }, sec * 1000);
+      }
+    }
+
+    // ============================================================================
+    // SUPABASE REALTIME (ONLINE PRESENCE + LIVE PRANK BROADCAST)
+    // ============================================================================
+    function initRealtimeChannel() {
+      if (!sb || !currentUser) return;
+      if (realtimeChannel) {
+        try { sb.removeChannel(realtimeChannel); } catch (e) {}
+      }
+
+      realtimeChannel = sb.channel("t2a-live-room", {
+        config: { presence: { key: currentUser.email } }
+      });
+
+      realtimeChannel
+        .on("presence", { event: "sync" }, () => {
+          const presenceState = realtimeChannel.presenceState();
+          onlineUsers = Object.keys(presenceState);
+          const countEl = document.getElementById("onlineUsersCount");
+          if (countEl) countEl.textContent = String(Math.max(1, onlineUsers.length));
+          updateAdminTargetDropdowns();
+        })
+        .on("broadcast", { event: "prank_sound" }, ({ payload }) => {
+          if (!payload || !currentUser) return;
+          if (payload.target === "ALL" || payload.target === currentUser.email) {
+            playSynthSound(payload.sound);
+          }
+        })
+        .on("broadcast", { event: "prank_chaos" }, ({ payload }) => {
+          if (!payload || !currentUser) return;
+          if (payload.target === "ALL" || payload.target === currentUser.email) {
+            triggerChaosEffect(payload.mode, payload.duration);
+          }
+        })
+        .subscribe(async (status) => {
+          if (status === "SUBSCRIBED") {
+            await realtimeChannel.track({
+              email: currentUser.email,
+              name: currentUser.name,
+              online_at: new Date().toISOString()
+            });
+          }
+        });
+    }
+
+    window.sendPrankSound = async function(soundName) {
+      if (!isAdmin() || !realtimeChannel) return;
+      const target = document.getElementById("prankTargetSelect").value || "ALL";
+      await realtimeChannel.send({
+        type: "broadcast",
+        event: "prank_sound",
+        payload: { target, sound: soundName }
+      });
+      if (target === "ALL" || target === currentUser.email) {
+        playSynthSound(soundName);
+      }
+    };
+
+    window.sendPrankChaos = async function(mode) {
+      if (!isAdmin() || !realtimeChannel) return;
+      const target = document.getElementById("prankTargetSelect").value || "ALL";
+      const duration = Number(document.getElementById("chaosDuration").value) || 8;
+      await realtimeChannel.send({
+        type: "broadcast",
+        event: "prank_chaos",
+        payload: { target, mode, duration }
+      });
+      if (target === "ALL" || target === currentUser.email) {
+        triggerChaosEffect(mode, duration);
+      }
+    };
+
+    // ============================================================================
+    // PROFILY, PŘEZDÍVKY, ODZNAKY (BADGES) A STATISTIKY
+    // ============================================================================
+    function getDisplayUser(email) {
+      const cleanEmail = String(email || "").toLowerCase();
+      const prof = state.profiles[cleanEmail] || null;
+      const realName = (prof && prof.display_name) ? prof.display_name : (cleanEmail.split("@")[0] || "Student");
+      const shownName = (prof && prof.custom_nickname) ? prof.custom_nickname : realName;
+      const tag = (prof && prof.custom_tag) ? prof.custom_tag : "";
+      const avatar = (prof && prof.avatar_url) ? prof.avatar_url : "";
+      const bio = (prof && prof.bio) ? prof.bio : "";
+      const specialBadges = (prof && Array.isArray(prof.special_badges)) ? prof.special_badges : [];
+      const userIsAdmin = ADMIN_EMAILS.includes(cleanEmail);
+      return { email: cleanEmail, name: shownName, realName, tag, avatar, bio, specialBadges, isAdmin: userIsAdmin };
+    }
+
+    function renderAvatarCircle(userObj, sizeClass = "w-6 h-6 text-[10px]") {
+      if (userObj.avatar) {
+        return `<img src="${userObj.avatar}" alt="" class="${sizeClass} rounded-full object-cover border border-gray-700 shrink-0" />`;
+      }
+      const initial = escapeHtml((userObj.name || "?").charAt(0).toUpperCase());
+      return `<span class="${sizeClass} rounded-full bg-gray-800 border border-gray-700 inline-flex items-center justify-center font-bold text-gray-200 shrink-0">${initial}</span>`;
+    }
+
+    function renderUserInlineBadge(email, clickable = true) {
+      const u = getDisplayUser(email);
+      const tagHtml = u.tag ? `<span class="ml-1 px-1.5 py-0.5 text-[9px] font-bold rounded bg-purple-600/30 text-purple-300 border border-purple-500/40">${escapeHtml(u.tag)}</span>` : "";
+      const adminShield = u.isAdmin ? " 🛡️" : "";
+      const clickAttr = clickable ? `onclick="window.openProfileModal('${escapeHtml(u.email)}')" class="inline-flex items-center gap-1 hover:underline cursor-pointer"` : `class="inline-flex items-center gap-1"`;
+      return `<span ${clickAttr}>${renderAvatarCircle(u, "w-4 h-4 text-[9px]")}<span class="font-semibold ${u.isAdmin ? 'text-red-300' : 'text-gray-300'}">${escapeHtml(u.name)}${adminShield}</span>${tagHtml}</span>`;
+    }
+
+    function getUserStatsAndBadges(email) {
+      const cleanEmail = String(email || "").toLowerCase();
+      const userNotes = state.notes.filter(n => String(n.author).toLowerCase() === cleanEmail);
+      const uploadCount = userNotes.length;
+      const userNoteIds = new Set(userNotes.map(n => n.id));
+      const totalLikesReceived = state.likes.filter(l => userNoteIds.has(l.note_id)).length;
+      const prof = getDisplayUser(cleanEmail);
+
+      const badges = [];
+
+      // Uploader Tiers
+      const uploaderTiers = [
+        { min: 1, name: "Novice Uploader", icon: "🥉", color: "bg-amber-900/40 border-amber-700/50 text-amber-300" },
+        { min: 5, name: "Apprentice Uploader", icon: "🥈", color: "bg-slate-800 border-slate-600 text-slate-200" },
+        { min: 10, name: "Experienced Uploader", icon: "🥇", color: "bg-yellow-900/40 border-yellow-600/60 text-yellow-300" },
+        { min: 20, name: "Veteran Uploader", icon: "🎖️", color: "bg-orange-900/40 border-orange-500/60 text-orange-300" },
+        { min: 50, name: "Master Archivist", icon: "📚", color: "bg-purple-900/40 border-purple-500/60 text-purple-300" },
+        { min: 100, name: "Study Legend", icon: "👑", color: "bg-red-900/50 border-red-500 text-red-200" }
+      ];
+      uploaderTiers.forEach(t => { if (uploadCount >= t.min) badges.push(t); });
+
+      // Helper Tiers (Total Likes Received)
+      const helperTiers = [
+        { min: 1, name: "Helpful Hand", icon: "🤝", color: "bg-emerald-950/60 border-emerald-700/50 text-emerald-300" },
+        { min: 5, name: "Study Buddy", icon: "⭐", color: "bg-teal-950/60 border-teal-600/60 text-teal-300" },
+        { min: 10, name: "Class Lifesaver", icon: "🛟", color: "bg-cyan-950/60 border-cyan-500/60 text-cyan-300" },
+        { min: 20, name: "Exam Savior", icon: "🛡️", color: "bg-blue-950/60 border-blue-500/60 text-blue-300" },
+        { min: 50, name: "Academic Hero", icon: "🦸", color: "bg-indigo-950/60 border-indigo-500/60 text-indigo-300" },
+        { min: 100, name: "Patron Saint of Passing", icon: "😇", color: "bg-pink-950/60 border-pink-500 text-pink-200" }
+      ];
+      helperTiers.forEach(t => { if (totalLikesReceived >= t.min) badges.push(t); });
+
+      // Time-Based Specials
+      if (prof.specialBadges.includes("night_owl")) {
+        badges.push({ name: "Night Owl", icon: "🦉", color: "bg-violet-950/70 border-violet-500 text-violet-200" });
+      }
+      if (prof.specialBadges.includes("first_blood")) {
+        badges.push({ name: "First Blood", icon: "🩸", color: "bg-red-950/80 border-red-600 text-red-300" });
+      }
+
+      return { uploadCount, totalLikesReceived, badges, userNotes };
+    }
+
+    async function ensureMyProfileAndCheckTimeBadges(isTestUpload = false) {
+      if (!sb || !currentUser) return;
+      const email = currentUser.email.toLowerCase();
+      const existing = state.profiles[email];
+      let special = (existing && Array.isArray(existing.special_badges)) ? [...existing.special_badges] : [];
+
+      const now = new Date();
+      const hour = now.getHours();
+      const day = now.getDay(); // 1 = Pondělí
+
+      // Night Owl: přihlášení nebo upload po 2:00 ráno (2:00 - 4:59)
+      if (hour >= 2 && hour < 5 && !special.includes("night_owl")) {
+        special.push("night_owl");
+      }
+
+      // First Blood: první nahraný test v pondělí ráno (do 12:00)
+      if (isTestUpload && day === 1 && hour < 12 && !special.includes("first_blood")) {
+        const todayStr = now.toISOString().split("T")[0];
+        const earlierTestToday = state.notes.some(n => n.type === "Test" && n.createdAt && n.createdAt.startsWith(todayStr));
+        if (!earlierTestToday) {
+          special.push("first_blood");
+        }
+      }
+
+      try {
+        if (!existing) {
+          await sb.from("profiles").upsert([{
+            email,
+            display_name: currentUser.name,
+            special_badges: special
+          }], { onConflict: "email" });
+        } else if (special.length !== (existing.special_badges || []).length) {
+          await sb.from("profiles").update({ special_badges: special }).eq("email", email);
+        }
+      } catch (e) {}
+    }
+
+    // ============================================================================
+    // ZÁKLADNÍ POMOCNÉ FUNKCE (OBRÁZKY, MARKDOWN, SECURITY)
+    // ============================================================================
+    window.toggleMobileChat = function() {
+      const panel = document.getElementById("globalChatSidebar");
+      if (panel) panel.classList.toggle("translate-x-full");
+    };
+
+    function parseNoteImages(rawImageData) {
+      if (!rawImageData) return [];
+      const str = String(rawImageData).trim();
+      if (str.startsWith("[")) {
+        try {
+          const parsed = JSON.parse(str);
+          return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
+        } catch (e) { return []; }
+      }
+      return str.startsWith("data:image/") ? [str] : [];
+    }
+
+    function renderFormattedAIOutput(rawMarkdown) {
+      const container = document.getElementById("cheatSheetContent");
+      if (!container) return;
+
+      const mathBlocks = [];
+      let protectedText = String(rawMarkdown || "")
+        .replace(/\$\$([\s\S]+?)\$\$/g, (match) => {
+          mathBlocks.push(match);
+          return `@@MATH_BLOCK_${mathBlocks.length - 1}@@`;
+        })
+        .replace(/\$([^\$\n]+?)\$/g, (match) => {
+          mathBlocks.push(match);
+          return `@@MATH_BLOCK_${mathBlocks.length - 1}@@`;
+        });
+
+      let html = (window.marked && typeof window.marked.parse === "function")
+        ? window.marked.parse(protectedText)
+        : escapeHtml(protectedText).replace(/\n/g, "<br>");
+
+      html = html.replace(/@@MATH_BLOCK_(\d+)@@/g, (_, idx) => mathBlocks[Number(idx)] || "");
+      container.innerHTML = html;
+
+      if (window.renderMathInElement) {
+        try {
+          window.renderMathInElement(container, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+              { left: "\\(", right: "\\)", display: false },
+              { left: "\\[", right: "\\]", display: true }
+            ],
+            throwOnError: false
+          });
+        } catch (e) {}
+      }
+    }
+
+    window.toggleAllNotes = function(selectAll) {
+      document.querySelectorAll(".note-checkbox").forEach(cb => { cb.checked = Boolean(selectAll); });
+    };
+
+    let lastRequestTime = 0;
+    function checkRateLimit() {
+      const now = Date.now();
+      const lockUntil = Number(localStorage.getItem("t2a_lock_until") || 0);
+      if (now < lockUntil) {
+        showAuthError("🛑 Příliš mnoho neúspěšných pokusů! Počkej ještě " + Math.ceil((lockUntil - now) / 1000) + " s.");
+        return false;
+      }
+      if (now - lastRequestTime < 2000) {
+        showAuthError("⏳ Posíláš požadavky moc rychle! Počkej 2 vteřiny.");
+        return false;
+      }
+      lastRequestTime = now;
+      return true;
+    }
+
+    function recordFailedAttempt() {
+      let attempts = Number(localStorage.getItem("t2a_failed_attempts") || 0) + 1;
+      localStorage.setItem("t2a_failed_attempts", String(attempts));
+      if (attempts >= 5) {
+        localStorage.setItem("t2a_lock_until", String(Date.now() + 60000));
+        localStorage.setItem("t2a_failed_attempts", "0");
+        showAuthError("🛑 5 neúspěšných pokusů! Formulář je uzamčen na 60 sekund.");
+      }
+    }
+
+    function resetFailedAttempts() {
+      localStorage.removeItem("t2a_failed_attempts");
+      localStorage.removeItem("t2a_lock_until");
+    }
+
+    function hasForbiddenSqlChars(text) {
+      const s = String(text || "").toLowerCase();
+      if (s.includes(";") || s.includes("--") || s.includes("/*") || s.includes("*/") || s.includes("'") || s.includes('"') || s.includes("<") || s.includes(">")) return true;
+      return ["select ", "union ", "drop ", "delete ", "insert ", "update ", "or 1=1"].some(w => s.includes(w));
+    }
+
+    function isAdmin() {
+      return Boolean(currentUser && currentUser.email && ADMIN_EMAILS.includes(currentUser.email.toLowerCase()));
+    }
+
+    function showAuthError(msg) {
+      const err = document.getElementById("authError");
+      err.textContent = msg;
+      err.classList.remove("hidden");
+      document.getElementById("authSuccess").classList.add("hidden");
+    }
+
+    function showAuthSuccess(msg) {
+      const s = document.getElementById("authSuccess");
+      s.textContent = msg;
+      s.classList.remove("hidden");
+      document.getElementById("authError").classList.add("hidden");
+    }
+
+    // ============================================================================
+    // REGISTRACE & PŘIHLÁŠENÍ
+    // ============================================================================
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!checkRateLimit()) return;
+      const name = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const password = document.getElementById("regPass").value;
+      const btn = document.getElementById("regSubmitBtn");
+
+      if (hasForbiddenSqlChars(name) || hasForbiddenSqlChars(email)) {
+        recordFailedAttempt();
+        showAuthError("🚨 Zablokováno! Jméno nebo e-mail obsahuje nepovolené znaky.");
+        return;
+      }
+      if (!email.endsWith(ALLOWED_SCHOOL_DOMAIN)) {
+        recordFailedAttempt();
+        showAuthError("Registrace zamítnuta! Použij školní e-mail končící na " + ALLOWED_SCHOOL_DOMAIN);
+        return;
+      }
+      if (!sb) return showAuthError("Chyba: Supabase klient není načten.");
+
+      btn.textContent = "Ověřuji na serveru...";
+      btn.disabled = true;
+      try {
+        const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name } } });
+        btn.textContent = "Vytvořit školní účet";
+        btn.disabled = false;
+        if (error) { recordFailedAttempt(); showAuthError("Registrace zamítnuta: " + error.message); return; }
+        if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          recordFailedAttempt();
+          showAuthError("🚨 Tento školní e-mail je již zaregistrovaný! Přepni na Přihlášení.");
+          return;
+        }
+        resetFailedAttempts();
+        if (data?.session) await verifyAndSetSession(data.session);
+        else showAuthSuccess("✅ Účet vytvořen! Zkontroluj svůj školní e-mail (@spselit.cz).");
+      } catch (err) {
+        btn.textContent = "Vytvořit školní účet";
+        btn.disabled = false;
+        showAuthError("Chyba spojení se serverem.");
+      }
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!checkRateLimit()) return;
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const password = document.getElementById("loginPass").value;
+      const btn = document.getElementById("loginSubmitBtn");
+
+      if (hasForbiddenSqlChars(email) || !email.endsWith(ALLOWED_SCHOOL_DOMAIN)) {
+        recordFailedAttempt();
+        showAuthError("Použij platný školní e-mail končící na " + ALLOWED_SCHOOL_DOMAIN);
+        return;
+      }
+      if (!sb) return showAuthError("Chyba spojení se serverem Supabase.");
+
+      btn.textContent = "Ověřuji heslo...";
+      btn.disabled = true;
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        btn.textContent = "Přihlásit se do T2A";
+        btn.disabled = false;
+        if (error || !data?.session) {
+          recordFailedAttempt();
+          showAuthError("❌ Nesprávný e-mail nebo heslo.");
+          return;
+        }
+        resetFailedAttempts();
+        await verifyAndSetSession(data.session);
+      } catch (err) {
+        btn.textContent = "Přihlásit se do T2A";
+        btn.disabled = false;
+        recordFailedAttempt();
+        showAuthError("Chyba při komunikaci se serverem.");
+      }
+    });
+
+    async function verifyAndSetSession(session) {
+      if (!sb || !session?.access_token) return;
+      const { data, error } = await sb.auth.getUser();
+      if (error || !data?.user) {
+        currentUser = null;
+        document.getElementById("authModal").classList.remove("hidden");
+        return;
+      }
+      const rawName = data.user.user_metadata?.full_name || data.user.email.split("@")[0];
+      const cleanName = String(rawName).replace(/[;\-'"<>\\]/g, "").trim() || data.user.email.split("@")[0];
+      currentUser = { id: data.user.id, email: data.user.email.toLowerCase(), name: cleanName };
+
+      document.getElementById("authModal").classList.add("hidden");
+      document.getElementById("adminSidebarBtn").classList.toggle("hidden", !isAdmin());
+      document.getElementById("adminImpersonateBar").classList.toggle("hidden", !isAdmin());
+
+      await window.loadAllFromSupabase();
+      await ensureMyProfileAndCheckTimeBadges(false);
+      await window.loadAllFromSupabase();
+      initRealtimeChannel();
+
+      if (chatPollingTimer) clearInterval(chatPollingTimer);
+      chatPollingTimer = setInterval(refreshGlobalChatOnly, 6000);
+    }
+
+    async function initAuthSession() {
+      if (!sb) return;
+      const { data } = await sb.auth.getSession();
+      if (data?.session) await verifyAndSetSession(data.session);
+    }
+
+    window.logout = async function() {
+      if (chatPollingTimer) clearInterval(chatPollingTimer);
+      if (realtimeChannel && sb) { try { sb.removeChannel(realtimeChannel); } catch (e) {} }
+      if (sb) { try { await sb.auth.signOut(); } catch (e) {} }
+      currentUser = null;
+      document.getElementById("authModal").classList.remove("hidden");
+    };
+
+    // ============================================================================
+    // NAČÍTÁNÍ VŠECH DAT ZE SUPABASE
+    // ============================================================================
+    window.loadAllFromSupabase = async function() {
+      if (!sb || !currentUser) return;
+      try {
+        const [notesRes, examsRes, qaRes, profRes, likesRes, suggRes, alertsRes] = await Promise.all([
+          sb.from("notes").select("*").order("created_at", { ascending: false }),
+          sb.from("exams").select("*").order("exam_date", { ascending: true }),
+          sb.from("qa").select("*").order("created_at", { ascending: false }),
+          sb.from("profiles").select("*"),
+          sb.from("note_likes").select("*"),
+          sb.from("suggestions").select("*").order("created_at", { ascending: false }),
+          sb.from("schedule_alerts").select("*").order("alert_date", { ascending: true })
+        ]);
+
+        if (!profRes.error && profRes.data) {
+          const map = {};
+          profRes.data.forEach(p => { map[String(p.email).toLowerCase()] = p; });
+          state.profiles = map;
+        }
+
+        if (!likesRes.error && likesRes.data) {
+          state.likes = likesRes.data;
+        }
+
+        if (!suggRes.error && suggRes.data) {
+          state.suggestions = suggRes.data;
+        }
+
+        if (!alertsRes.error && alertsRes.data) {
+          state.alerts = alertsRes.data;
+        }
+
+        if (!notesRes.error && notesRes.data) {
+          const configRow = notesRes.data.find(n => n.subject === "__CONFIG__" && n.title === "GEMINI_KEY");
+          if (configRow && configRow.content) sharedClassGeminiKey = configRow.content.trim();
+
+          state.notes = notesRes.data
+            .filter(n => n.subject !== "__CONFIG__")
+            .map(n => ({
+              id: n.id,
+              subject: n.subject,
+              type: n.type,
+              title: n.title,
+              content: n.content || "",
+              imageData: n.image_data || "",
+              images: parseNoteImages(n.image_data),
+              fileName: n.file_name || "",
+              author: n.author_email,
+              createdAt: n.created_at
+            }));
+        }
+
+        if (!examsRes.error && examsRes.data) {
+          state.exams = examsRes.data.map(e => ({
+            id: e.id,
+            subject: e.subject,
+            topic: e.topic,
+            date: e.exam_date,
+            author: e.author_email
+          }));
+        }
+
+        if (!qaRes.error && qaRes.data) {
+          state.globalChat = qaRes.data
+            .filter(q => q.subject === "__GLOBAL_CHAT__")
+            .map(q => ({
+              id: q.id,
+              message: q.question,
+              author: q.author_email,
+              createdAt: q.created_at
+            }))
+            .reverse();
+
+          state.qa = qaRes.data
+            .filter(q => q.subject !== "__GLOBAL_CHAT__")
+            .map(q => ({
+              id: q.id,
+              subject: q.subject,
+              question: q.question,
+              replies: Array.isArray(q.replies) ? q.replies : [],
+              author: q.author_email
+            }));
+        }
+
+        updateSidebarCurrentUser();
+        updateAdminTargetDropdowns();
+        updateAiKeyButtonBadge();
+        renderAll();
+        renderGlobalChat();
+      } catch (e) {
+        console.warn("Chyba načítání dat:", e);
+      }
+    };
+
+    function updateSidebarCurrentUser() {
+      if (!currentUser) return;
+      const u = getDisplayUser(currentUser.email);
+      document.getElementById("currentUserName").textContent = u.name + (u.isAdmin ? " 🛡️" : "");
+      document.getElementById("currentUserBadge").textContent = u.email;
+      const av = document.getElementById("sidebarUserAvatar");
+      if (u.avatar) {
+        av.innerHTML = `<img src="${u.avatar}" class="w-full h-full object-cover" />`;
+      } else {
+        av.textContent = (u.name || "?").charAt(0).toUpperCase();
+      }
+    }
+
+    function updateAdminTargetDropdowns() {
+      if (!isAdmin()) return;
+      const allEmails = new Set([
+        ...Object.keys(state.profiles),
+        ...onlineUsers,
+        ...state.notes.map(n => String(n.author).toLowerCase()),
+        ...state.globalChat.map(c => String(c.author).toLowerCase())
+      ]);
+      const sortedEmails = Array.from(allEmails).filter(Boolean).sort();
+
+      // 1. Impersonation dropdown v chatu
+      const impSel = document.getElementById("impersonateSelect");
+      if (impSel) {
+        const prev = impSel.value;
+        impSel.innerHTML = `<option value="">Já (Normálně)</option>` + sortedEmails.map(em => {
+          const u = getDisplayUser(em);
+          return `<option value="${escapeHtml(em)}">${escapeHtml(u.name)} (${escapeHtml(em)})</option>`;
+        }).join("");
+        impSel.value = prev;
+      }
+
+      // 2. Prank target dropdown v Admin Panelu
+      const prankSel = document.getElementById("prankTargetSelect");
+      const onlineCountEl = document.getElementById("adminOnlineListCount");
+      if (onlineCountEl) onlineCountEl.textContent = String(onlineUsers.length);
+      if (prankSel) {
+        const prev = prankSel.value || "ALL";
+        prankSel.innerHTML = `<option value="ALL">🌐 VŠICHNI ONLINE (${onlineUsers.length})</option>` + onlineUsers.map(em => {
+          const u = getDisplayUser(em);
+          return `<option value="${escapeHtml(em)}">🟢 ${escapeHtml(u.name)} (${escapeHtml(em)})</option>`;
+        }).join("");
+        prankSel.value = prev;
+      }
+    }
+
+    async function refreshGlobalChatOnly() {
+      if (!sb || !currentUser) return;
+      try {
+        const { data, error } = await sb
+          .from("qa")
+          .select("*")
+          .eq("subject", "__GLOBAL_CHAT__")
+          .order("created_at", { ascending: false })
+          .limit(80);
+        if (!error && data) {
+          const oldLastId = state.globalChat.length ? state.globalChat[state.globalChat.length - 1].id : 0;
+          state.globalChat = data.map(q => ({
+            id: q.id,
+            message: q.question,
+            author: q.author_email,
+            createdAt: q.created_at
+          })).reverse();
+          const newLastId = state.globalChat.length ? state.globalChat[state.globalChat.length - 1].id : 0;
+          if (newLastId !== oldLastId) renderGlobalChat();
+        }
+      } catch (e) {}
+    }
+
+    function getActiveGeminiKey() {
+      return localStorage.getItem("t2a_gemini_key") || sharedClassGeminiKey || "";
+    }
+
+    function updateAiKeyButtonBadge() {
+      const btn = document.getElementById("aiKeyBtn");
+      if (!btn) return;
+      if (getActiveGeminiKey()) {
+        btn.innerHTML = "🟢 AI Aktivní";
+        btn.className = "bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 text-xs px-3 py-2.5 rounded-xl border border-emerald-500/40 cursor-pointer";
+      } else {
+        btn.innerHTML = "🔑 Nastavit AI Klíč";
+        btn.className = "bg-amber-950/60 hover:bg-amber-900/60 text-amber-300 text-xs px-3 py-2.5 rounded-xl border border-amber-500/40 cursor-pointer animate-pulse";
+      }
+    }
+
+    // ============================================================================
+    // GLOBÁLNÍ CHAT (S AVATARY, PROFILY A ADMIN IMPERSONATION)
+    // ============================================================================
+    function formatChatTime(isoString) {
+      if (!isoString) return "";
+      try { return new Date(isoString).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" }); }
+      catch (e) { return ""; }
+    }
+
+    function renderGlobalChat() {
+      const box = document.getElementById("globalChatMessages");
+      if (!box) return;
+      if (!state.globalChat.length) {
+        box.innerHTML = `<p class="text-xs text-gray-500 text-center my-auto">Zatím žádné zprávy. Napiš do třídního chatu první!</p>`;
+        return;
+      }
+
+      box.innerHTML = state.globalChat.map(msg => {
+        const u = getDisplayUser(msg.author);
+        const isMe = currentUser && u.email === currentUser.email.toLowerCase();
+        const tagHtml = u.tag ? `<span class="px-1 py-0.2 text-[9px] font-bold rounded bg-purple-600/30 text-purple-300 border border-purple-500/40">${escapeHtml(u.tag)}</span>` : "";
+        return `
+          <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+            <div class="flex items-center gap-1.5 mb-1 px-1">
+              <button type="button" onclick="window.openProfileModal('${escapeHtml(u.email)}')" class="flex items-center gap-1.5 hover:underline cursor-pointer">
+                ${renderAvatarCircle(u, "w-5 h-5 text-[9px]")}
+                <span class="text-[10px] font-bold ${u.isAdmin ? 'text-red-400' : 'text-gray-300'}">${escapeHtml(u.name)}${u.isAdmin ? ' 🛡️' : ''}</span>
+              </button>
+              ${tagHtml}
+              <span class="text-[9px] text-gray-600">${formatChatTime(msg.createdAt)}</span>
+              ${canManageItem(msg.author) ? `<button type="button" onclick="window.deleteQa(${msg.id})" title="Smazat zprávu" class="text-[10px] text-gray-500 hover:text-red-400 ml-0.5">×</button>` : ''}
+            </div>
+            <div class="max-w-[90%] rounded-2xl px-3 py-2 text-xs leading-relaxed break-words ${
+              isMe ? 'bg-red-600 text-white rounded-br-none' : 'bg-gray-900 border border-gray-800 text-gray-200 rounded-bl-none'
+            }">
+              ${escapeHtml(msg.message)}
+            </div>
+          </div>
+        `;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    let lastChatSentTime = 0;
+    document.getElementById("globalChatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser || !sb) return;
+      const now = Date.now();
+      if (now - lastChatSentTime < 1000) return;
+      lastChatSentTime = now;
+
+      const input = document.getElementById("globalChatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+
+      // Admin Impersonation kontrola
+      let targetEmail = currentUser.email;
+      if (isAdmin()) {
+        const impVal = document.getElementById("impersonateSelect")?.value;
+        if (impVal) targetEmail = impVal;
+      }
+      const targetUser = getDisplayUser(targetEmail);
+
+      const { error } = await sb.from("qa").insert([{
+        subject: "__GLOBAL_CHAT__",
+        question: text,
+        replies: [targetUser.name],
+        author_email: targetEmail
+      }]);
+
+      if (error) {
+        alert("Chyba odeslání zprávy: " + error.message);
+        return;
+      }
+      await refreshGlobalChatOnly();
+      renderGlobalChat();
+    });
+
+    // ============================================================================
+    // BAKALÁŘI ALERTY & QUICK DASHBOARD
+    // ============================================================================
+    function getExamUrgency(dateStr) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(dateStr + "T00:00:00");
+      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function formatDaysDiffLabel(diffDays) {
+      if (diffDays === 0) return "DNES!";
+      if (diffDays === 1) return "ZÍTRA!";
+      if (diffDays >= 2 && diffDays <= 4) return "za " + diffDays + " dny";
+      return "za " + diffDays + " dní";
+    }
+
+    function renderBakalariAlerts() {
+      const box = document.getElementById("bakalariAlertsList");
+      if (!box) return;
+      const upcoming = state.alerts.filter(a => getExamUrgency(a.alert_date) >= 0);
+
+      if (!upcoming.length) {
+        box.innerHTML = `<p class="text-xs text-gray-500 col-span-2">✅ Žádné nahlášené suplování, odpadlé hodiny ani změny učeben. Rozvrh platí normálně.</p>`;
+        return;
+      }
+
+      const typeStyles = {
+        suplovani: { label: "🔄 SUPLOVÁNÍ", cls: "bg-amber-500/15 border-amber-500/50 text-amber-300" },
+        odpadlo: { label: "❌ ODPADÁ", cls: "bg-red-500/15 border-red-500/50 text-red-300" },
+        zmena_mistnosti: { label: "🚪 ZMĚNA UČEBNY", cls: "bg-blue-500/15 border-blue-500/50 text-blue-300" }
+      };
+
+      box.innerHTML = upcoming.map(a => {
+        const st = typeStyles[a.alert_type] || typeStyles.suplovani;
+        const diff = getExamUrgency(a.alert_date);
+        return `
+          <div class="border ${st.cls} rounded-xl p-3 flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 text-[10px] font-extrabold uppercase">
+                <span>${st.label}</span>
+                <span class="px-1.5 py-0.5 rounded bg-black/40 text-white">${escapeHtml(a.subject)}</span>
+                <span class="opacity-80">${a.alert_date} (${formatDaysDiffLabel(diff)})</span>
+              </div>
+              <p class="text-xs text-white font-medium mt-1">${escapeHtml(a.lesson_info)}</p>
+            </div>
+            ${canManageItem(a.author_email) ? `<button type="button" onclick="window.deleteAlert(${a.id})" class="text-[11px] opacity-70 hover:opacity-100">🗑️</button>` : ''}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderQuickDashboard() {
+      const today = new Date();
+      document.getElementById("todayDateLabel").textContent = "Dnes je " + today.toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+      const sortedExams = [...state.exams]
+        .map(e => ({ ...e, diffDays: getExamUrgency(e.date) }))
+        .filter(e => e.diffDays >= 0)
+        .sort((a, b) => a.diffDays - b.diffDays);
+
+      const tomorrowExams = sortedExams.filter(e => e.diffDays === 0 || e.diffDays === 1);
+      const weekExams = sortedExams.filter(e => e.diffDays >= 0 && e.diffDays <= 7);
+
+      const grid = document.getElementById("quickDashboardGrid");
+
+      const tomorrowHtml = tomorrowExams.length ? tomorrowExams.map(e => `
+        <div class="bg-red-500/20 border border-red-500 rounded-xl p-3.5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-red-600 text-white animate-pulse">
+                🚨 ${e.diffDays === 0 ? 'DNES PÍSEMKA!' : 'ZÍTRA PÍSEMKA!'}
+              </span>
+              <span class="text-xs font-bold text-red-300">${e.subject}</span>
+            </div>
+            <p class="text-sm font-bold text-white mt-2">${escapeHtml(e.topic)}</p>
+          </div>
+          <button type="button" onclick="window.jumpToSubjectAndCheatSheet('${e.subject}')" class="mt-3 w-full bg-red-600 hover:bg-red-500 text-white text-xs font-bold py-1.5 rounded-lg transition cursor-pointer">
+            ⚡ Otevřít ${e.subject} & Tahák
+          </button>
+        </div>
+      `).join("") : `
+        <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3.5 flex flex-col justify-center">
+          <span class="text-xs font-bold text-emerald-400">✅ Zítra žádný nahlášený test!</span>
+          <p class="text-[11px] text-gray-400 mt-1">Na zítřek ani dnešek zatím nikdo nezapsal žádnou písemku.</p>
+        </div>
+      `;
+
+      const weekHtml = `
+        <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-3.5 flex flex-col justify-between">
+          <div>
+            <div class="text-xs font-bold text-amber-400 mb-2">⏳ Všechny testy v příštích 7 dnech (${weekExams.length})</div>
+            <div class="space-y-1.5 max-h-32 overflow-y-auto pr-1">
+              ${weekExams.length ? weekExams.map(e => `
+                <div onclick="window.selectSubject('${e.subject}')" class="flex items-center justify-between text-xs bg-darkbg px-2.5 py-1.5 rounded-lg border ${e.diffDays <= 1 ? 'border-red-500/60' : 'border-gray-800'} cursor-pointer hover:border-amber-500/50">
+                  <span class="truncate pr-2"><b>${e.subject}:</b> ${escapeHtml(e.topic)}</span>
+                  <span class="text-[10px] font-bold ${e.diffDays <= 1 ? 'text-red-400' : 'text-amber-300'} shrink-0">${formatDaysDiffLabel(e.diffDays)}</span>
+                </div>
+              `).join("") : `<p class="text-xs text-gray-500">Žádné testy v následujících 7 dnech.</p>`}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const statsHtml = `
+        <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-3.5 flex flex-col justify-between">
+          <div class="text-xs font-bold text-gray-300 mb-2">📊 Databáze T2A</div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-darkbg p-2 rounded-lg border border-gray-800">
+              <div class="text-base font-extrabold text-white">${state.notes.length}</div>
+              <div class="text-[10px] text-gray-400">Zápisů/Fotek</div>
+            </div>
+            <div class="bg-darkbg p-2 rounded-lg border border-gray-800">
+              <div class="text-base font-extrabold text-red-400">${state.likes.length}</div>
+              <div class="text-[10px] text-gray-400">❤️ Lajků</div>
+            </div>
+            <div class="bg-darkbg p-2 rounded-lg border border-gray-800">
+              <div class="text-base font-extrabold ${getActiveGeminiKey() ? 'text-emerald-400' : 'text-amber-400'}">${getActiveGeminiKey() ? 'AI ZAP' : 'AI KLÍČ'}</div>
+              <div class="text-[10px] text-gray-400">Stav AI</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      grid.innerHTML = tomorrowHtml + weekHtml + statsHtml;
+    }
+
+    // ============================================================================
+    // HLAVNÍ VYKRESLENÍ STRÁNKY (VČETNĚ LAJKŮ A KLIKACÍCH PROFILŮ)
+    // ============================================================================
+    window.jumpToSubjectAndCheatSheet = function(code) {
+      window.selectSubject(code);
+      window.generateAICheatSheet();
+      document.getElementById("cheatSheetContent").scrollIntoView({ behavior: "smooth" });
+    };
+
+    window.selectSubject = function(code) {
+      activeSubject = code;
+      renderAll();
+      document.getElementById("timetableModal").classList.add("hidden");
+      document.getElementById("timetableModal").classList.remove("flex");
+    };
+
+    function canManageItem(authorEmail) {
+      if (!currentUser) return false;
+      return isAdmin() || currentUser.email.toLowerCase() === String(authorEmail).toLowerCase();
+    }
+
+    function renderAll() {
+      renderBakalariAlerts();
+      renderQuickDashboard();
+      updateAiKeyButtonBadge();
+
+      const suggBadge = document.getElementById("suggestionsCountBadge");
+      if (suggBadge) suggBadge.textContent = String(state.suggestions.length);
+
+      const subList = document.getElementById("subjectList");
+      subList.innerHTML = SUBJECTS.map(s => {
+        const count = state.notes.filter(n => n.subject === s.code).length;
+        const hasTomorrowExam = state.exams.some(e => e.subject === s.code && (getExamUrgency(e.date) === 0 || getExamUrgency(e.date) === 1));
+        const isActive = s.code === activeSubject;
+        return `
+          <button type="button" onclick="window.selectSubject('${s.code}')"
+            class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition ${
+              isActive ? 'bg-red-600 text-white' : 'text-gray-300 hover:bg-gray-800/70'
+            }">
+            <div class="flex items-center gap-2 truncate">
+              <span class="font-bold w-9 text-left">${s.code}</span>
+              <span class="truncate max-w-[100px] opacity-85">${s.name}</span>
+            </div>
+            <div class="flex items-center gap-1">
+              ${hasTomorrowExam ? `<span title="Zítra test!" class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>` : ''}
+              <span class="text-[10px] px-1.5 py-0.5 rounded ${isActive ? 'bg-black/30' : 'bg-gray-800 text-gray-400'}">${count}</span>
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      const subj = SUBJECTS.find(s => s.code === activeSubject);
+      document.getElementById("activeSubjectCode").textContent = subj.code;
+      document.getElementById("activeSubjectName").textContent = subj.name;
+      document.getElementById("activeSubjectMeta").textContent = "Vyučující: " + subj.teacher + " • Učebna: " + subj.room + " • Třída: T2A";
+      document.getElementById("examSubjectLabel").textContent = subj.code;
+      document.getElementById("cheatSheetSubject").textContent = subj.code;
+      const qaBadge = document.getElementById("qaSubjectBadge");
+      if (qaBadge) qaBadge.textContent = subj.code;
+
+      // Termíny testů
+      const exams = state.exams.filter(e => e.subject === activeSubject);
+      const examList = document.getElementById("examList");
+      examList.innerHTML = exams.length ? exams.map(e => {
+        const diff = getExamUrgency(e.date);
+        const badge = diff < 0 ? "Proběhlo" : formatDaysDiffLabel(diff);
+        return `
+          <div class="bg-gray-900 border ${diff === 1 || diff === 0 ? 'border-red-500' : 'border-gray-800'} rounded-xl p-3 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] text-red-400 font-bold uppercase">${e.date} (${badge})</span>
+                ${canManageItem(e.author) ? `<button type="button" onclick="window.deleteExam(${e.id})" class="text-[10px] text-gray-500 hover:text-red-400">🗑️ Smazat</button>` : ''}
+              </div>
+              <p class="text-xs font-semibold mt-1">${escapeHtml(e.topic)}</p>
+            </div>
+            <div class="text-[10px] text-gray-500 mt-2">Přidal: ${renderUserInlineBadge(e.author)}</div>
+          </div>
+        `;
+      }).join("") : `<p class="text-xs text-gray-500 col-span-3">Pro předmět ${subj.code} zatím není zapsaný žádný test.</p>`;
+
+      // Zápisy a fotky + LAJKY
+      const notes = state.notes.filter(n => n.subject === activeSubject);
+      const notesList = document.getElementById("notesList");
+      notesList.innerHTML = notes.length ? notes.map(n => {
+        const imgs = n.images && n.images.length ? n.images : parseNoteImages(n.imageData);
+        const noteLikes = state.likes.filter(l => l.note_id === n.id);
+        const iLiked = currentUser && noteLikes.some(l => String(l.user_email).toLowerCase() === currentUser.email.toLowerCase());
+        return `
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-2.5">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked data-note-id="${n.id}" class="note-checkbox accent-red-600 rounded" />
+              <span class="text-[10px] px-2 py-0.5 rounded font-semibold ${
+                n.type === 'Test' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
+                n.type === 'Fotka' ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' :
+                'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+              }">${escapeHtml(n.type)}${imgs.length > 1 ? ` (${imgs.length}×)` : ''}</span>
+              <span class="text-xs font-bold">${escapeHtml(n.title)}</span>
+            </label>
+            <div class="flex items-center gap-2 text-[11px]">
+              ${renderUserInlineBadge(n.author)}
+              <button type="button" onclick="window.toggleNoteLike(${n.id})"
+                class="flex items-center gap-1 px-2 py-0.5 rounded-lg border transition cursor-pointer ${
+                  iLiked ? 'bg-red-600/25 border-red-500 text-red-300 font-bold' : 'bg-gray-800 border-gray-700 text-gray-300 hover:border-red-500/60'
+                }">
+                ${iLiked ? '❤️' : '🤍'} <span>${noteLikes.length}</span>
+              </button>
+              ${canManageItem(n.author) ? `
+                <button type="button" onclick="window.deleteNote(${n.id})" class="text-[11px] bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 px-2 py-0.5 rounded cursor-pointer">
+                  🗑️
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          ${n.content ? `<p class="text-xs text-gray-300 whitespace-pre-wrap pl-6">${escapeHtml(n.content)}</p>` : ''}
+
+          ${imgs.length ? `
+            <div class="pl-6 pt-1">
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                ${imgs.map((imgSrc, idx) => `
+                  <div class="relative group">
+                    <img src="${imgSrc}" onclick="window.openLightbox('${imgSrc}')" alt="Fotka zápisu ${idx + 1}"
+                      class="h-44 w-full object-cover rounded-xl border border-gray-700 cursor-zoom-in hover:opacity-90 transition" />
+                    <span class="absolute bottom-1.5 right-1.5 bg-black/75 text-[10px] text-gray-200 px-1.5 py-0.5 rounded">#${idx + 1}</span>
+                  </div>
+                `).join("")}
+              </div>
+              <span class="text-[10px] text-gray-500 block mt-1.5">🔍 Klikni na fotku pro zvětšení (${imgs.length} ${imgs.length === 1 ? 'fotka' : 'fotky/fotek'})</span>
+            </div>
+          ` : (n.fileName ? `
+            <div class="pl-6"><span class="inline-block text-[10px] bg-gray-800 border border-gray-700 px-2 py-1 rounded text-gray-300">📎 ${escapeHtml(n.fileName)}</span></div>
+          ` : '')}
+        </div>
+      `}).join("") : `<p class="text-xs text-gray-500">Zatím žádné zápisy ani fotky pro ${subj.code}. Nahraj první!</p>`;
+
+      // Q&A k předmětu
+      const qas = state.qa.filter(q => q.subject === activeSubject);
+      const qaList = document.getElementById("qaList");
+      qaList.innerHTML = qas.length ? qas.map(q => `
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-3 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <p class="text-xs font-semibold">${escapeHtml(q.question)}</p>
+            ${canManageItem(q.author) ? `<button type="button" onclick="window.deleteQa(${q.id})" class="text-[10px] text-gray-500 hover:text-red-400 shrink-0">🗑️</button>` : ''}
+          </div>
+          <div class="text-[10px] text-gray-500">Zeptal se: ${renderUserInlineBadge(q.author)}</div>
+          <div class="space-y-1 pl-2 border-l-2 border-gray-800">
+            ${q.replies.map(r => `<p class="text-xs text-gray-300">↳ ${escapeHtml(r)}</p>`).join("")}
+          </div>
+          <div class="flex gap-1 pt-1">
+            <input id="reply-${q.id}" type="text" maxlength="300" placeholder="Napiš odpověď..." class="flex-1 bg-darkbg border border-gray-700 rounded px-2 py-1 text-[11px]" />
+            <button type="button" onclick="window.addReply(${q.id})" class="bg-red-600 text-white px-2.5 py-1 rounded text-[11px] font-semibold">Odpovědět</button>
+          </div>
+        </div>
+      `).join("") : `<p class="text-xs text-gray-500">Zatím žádné dotazy v předmětu ${subj.code}.</p>`;
+    }
+
+    // ============================================================================
+    // LAJKOVÁNÍ ZÁPISŮ
+    // ============================================================================
+    window.toggleNoteLike = async function(noteId) {
+      if (!currentUser || !sb) return;
+      const myEmail = currentUser.email.toLowerCase();
+      const existing = state.likes.find(l => l.note_id === noteId && String(l.user_email).toLowerCase() === myEmail);
+
+      if (existing) {
+        await sb.from("note_likes").delete().eq("id", existing.id);
+      } else {
+        await sb.from("note_likes").insert([{ note_id: noteId, user_email: myEmail }]);
+      }
+      await window.loadAllFromSupabase();
+    };
+
+    // ============================================================================
+    // PROFILOVÉ OKNO (VLASTNÍ I CIZÍ + UPLOAD AVATARU + BIO + ODZNAKY)
+    // ============================================================================
+    window.openProfileModal = function(targetEmail) {
+      if (!currentUser) return;
+      const email = (targetEmail || currentUser.email).toLowerCase();
+      const isMe = email === currentUser.email.toLowerCase();
+      const u = getDisplayUser(email);
+      const stats = getUserStatsAndBadges(email);
+
+      const modal = document.getElementById("profileModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+
+      document.getElementById("profileModalTitle").textContent = isMe ? "👤 Můj profil T2A" : "👤 Profil spolužáka";
+
+      const tagHtml = u.tag ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded bg-purple-600/30 text-purple-300 border border-purple-500/40">${escapeHtml(u.tag)}</span>` : "";
+
+      document.getElementById("profileHeaderCard").innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            ${renderAvatarCircle(u, "w-16 h-16 text-2xl")}
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-base font-extrabold text-white">${escapeHtml(u.name)}</span>
+                ${u.isAdmin ? '<span class="px-2 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold">🛡️ Admin</span>' : ''}
+                ${tagHtml}
+              </div>
+              <div class="text-xs text-gray-400">${escapeHtml(u.email)}</div>
+              <p class="text-xs text-gray-300 mt-1.5 italic">${u.bio ? escapeHtml(u.bio) : "Zatím bez popisku (bio)."}</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-center shrink-0">
+            <div class="bg-darkbg border border-gray-800 rounded-xl px-3.5 py-2">
+              <div class="text-lg font-extrabold text-white">${stats.uploadCount}</div>
+              <div class="text-[10px] text-gray-400">Uploadů</div>
+            </div>
+            <div class="bg-darkbg border border-gray-800 rounded-xl px-3.5 py-2">
+              <div class="text-lg font-extrabold text-red-400">❤️ ${stats.totalLikesReceived}</div>
+              <div class="text-[10px] text-gray-400">Získaných lajků</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Formulář pro úpravu vlastního profilu
+      const editForm = document.getElementById("editProfileForm");
+      if (isMe) {
+        editForm.classList.remove("hidden");
+        document.getElementById("profileBioInput").value = u.bio || "";
+      } else {
+        editForm.classList.add("hidden");
+      }
+
+      // Odznaky
+      const badgesGrid = document.getElementById("profileBadgesGrid");
+      badgesGrid.innerHTML = stats.badges.length ? stats.badges.map(b => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-bold ${b.color}">
+          <span>${b.icon}</span> <span>${escapeHtml(b.name)}</span>
+        </span>
+      `).join("") : `<p class="text-xs text-gray-500">Zatím žádné odemčené odznaky. Nahraj první zápis nebo získej lajk!</p>`;
+
+      // Nahrané materiály
+      const uploadsList = document.getElementById("profileUploadsList");
+      uploadsList.innerHTML = stats.userNotes.length ? stats.userNotes.map(n => {
+        const likesCount = state.likes.filter(l => l.note_id === n.id).length;
+        return `
+          <div class="bg-gray-900 border border-gray-800 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="truncate">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-red-600/20 text-red-400 mr-1.5">${n.subject}</span>
+              <span class="text-xs font-semibold text-white">${escapeHtml(n.title)}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 text-xs">
+              <span class="text-red-300 font-semibold">❤️ ${likesCount}</span>
+              ${canManageItem(n.author) ? `<button type="button" onclick="window.deleteNote(${n.id})" class="text-red-400 hover:underline">🗑️</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join("") : `<p class="text-xs text-gray-500">Zatím žádné nahrané zápisy ani fotky.</p>`;
+    };
+
+    document.getElementById("editProfileForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser || !sb) return;
+      const btn = document.getElementById("saveProfileBtn");
+      const bio = document.getElementById("profileBioInput").value.trim();
+      const file = document.getElementById("profileAvatarFile").files[0];
+
+      btn.textContent = "Ukládám...";
+      btn.disabled = true;
+
+      let avatarUrl = (state.profiles[currentUser.email]?.avatar_url) || "";
+      if (file && file.type.startsWith("image/")) {
+        avatarUrl = await compressImageFile(file, 220, 0.8);
+      }
+
+      await sb.from("profiles").upsert([{
+        email: currentUser.email,
+        display_name: currentUser.name,
+        bio,
+        avatar_url: avatarUrl,
+        updated_at: new Date().toISOString()
+      }], { onConflict: "email" });
+
+      btn.textContent = "Uložit profil";
+      btn.disabled = false;
+      document.getElementById("profileAvatarFile").value = "";
+      await window.loadAllFromSupabase();
+      window.openProfileModal(currentUser.email);
+    });
+
+    // ============================================================================
+    // NÁVRHY (SUGGESTIONS TAB)
+    // ============================================================================
+    window.openSuggestionsModal = function() {
+      const m = document.getElementById("suggestionsModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      renderSuggestionsList();
+    };
+
+    function renderSuggestionsList() {
+      const box = document.getElementById("suggestionsList");
+      if (!box) return;
+      const sorted = [...state.suggestions].sort((a, b) => (b.votes?.length || 0) - (a.votes?.length || 0));
+
+      if (!sorted.length) {
+        box.innerHTML = `<p class="text-xs text-gray-500 text-center py-6">Zatím žádné návrhy. Přidej první nápad nahoře!</p>`;
+        return;
+      }
+
+      box.innerHTML = sorted.map(s => {
+        const votes = Array.isArray(s.votes) ? s.votes : [];
+        const iVoted = currentUser && votes.includes(currentUser.email.toLowerCase());
+        return `
+          <div class="bg-gray-900 border border-gray-800 rounded-xl p-3.5 flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <div class="text-xs font-bold text-white">${escapeHtml(s.title)}</div>
+              ${s.description ? `<p class="text-xs text-gray-300">${escapeHtml(s.description)}</p>` : ''}
+              <div class="text-[10px] text-gray-500 pt-1">Navrhl: ${renderUserInlineBadge(s.author_email)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="window.toggleSuggestionVote(${s.id})"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                  iVoted ? 'bg-amber-500/25 border-amber-400 text-amber-300' : 'bg-darkbg border-gray-700 text-gray-300 hover:border-amber-500/50'
+                }">
+                👍 ${votes.length}
+              </button>
+              ${canManageItem(s.author_email) ? `<button type="button" onclick="window.deleteSuggestion(${s.id})" class="text-xs text-gray-500 hover:text-red-400 px-1">🗑️</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("suggestionForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser || !sb) return;
+      const title = document.getElementById("suggTitle").value.trim();
+      const description = document.getElementById("suggDesc").value.trim();
+      await sb.from("suggestions").insert([{
+        title,
+        description,
+        author_email: currentUser.email,
+        votes: [currentUser.email]
+      }]);
+      e.target.reset();
+      await window.loadAllFromSupabase();
+      renderSuggestionsList();
+    });
+
+    window.toggleSuggestionVote = async function(suggId) {
+      if (!currentUser || !sb) return;
+      const target = state.suggestions.find(s => s.id === suggId);
+      if (!target) return;
+      const em = currentUser.email.toLowerCase();
+      let votes = Array.isArray(target.votes) ? [...target.votes] : [];
+      if (votes.includes(em)) votes = votes.filter(v => v !== em);
+      else votes.push(em);
+
+      await sb.from("suggestions").update({ votes }).eq("id", suggId);
+      await window.loadAllFromSupabase();
+      renderSuggestionsList();
+    };
+
+    window.deleteSuggestion = async function(suggId) {
+      if (!currentUser || !sb) return;
+      await sb.from("suggestions").delete().eq("id", suggId);
+      await window.loadAllFromSupabase();
+      renderSuggestionsList();
+    };
+
+    // ============================================================================
+    // BAKALÁŘI MODAL & PROXY SYNC
+    // ============================================================================
+    window.openBakalariModal = function() {
+      const m = document.getElementById("bakalariModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      const sel = document.getElementById("alertSubject");
+      sel.innerHTML = SUBJECTS.map(s => `<option value="${s.code}">${s.code} - ${s.name}</option>`).join("");
+      document.getElementById("alertDate").value = new Date().toISOString().split("T")[0];
+    };
+
+    document.getElementById("alertForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser || !sb) return;
+      await sb.from("schedule_alerts").insert([{
+        alert_type: document.getElementById("alertType").value,
+        subject: document.getElementById("alertSubject").value,
+        alert_date: document.getElementById("alertDate").value,
+        lesson_info: document.getElementById("alertInfo").value.trim(),
+        author_email: currentUser.email
+      }]);
+      e.target.reset();
+      window.toggleModal("bakalariModal");
+      await window.loadAllFromSupabase();
+    });
+
+    window.deleteAlert = async function(alertId) {
+      if (!currentUser || !sb) return;
+      await sb.from("schedule_alerts").delete().eq("id", alertId);
+      await window.loadAllFromSupabase();
+    };
+
+    window.syncFromBakalariProxy = async function() {
+      const url = document.getElementById("bakaUrl").value.trim();
+      const username = document.getElementById("bakaUser").value.trim();
+      const password = document.getElementById("bakaPass").value;
+      const statusEl = document.getElementById("bakaSyncStatus");
+      const btn = document.getElementById("bakaSyncBtn");
+
+      if (!url || !username || !password) {
+        statusEl.textContent = "⚠️ Vyplň URL Bakalářů, login a heslo.";
+        statusEl.classList.remove("hidden");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "⏳ Připojuji se k Bakalářům...";
+      statusEl.classList.remove("hidden");
+      statusEl.textContent = "Volám proxy /.netlify/functions/bakalari ...";
+
+      try {
+        const res = await fetch("/.netlify/functions/bakalari", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, username, password })
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error || "Proxy není na Netlify nahrána.");
+
+        if (Array.isArray(data.changes) && data.changes.length > 0) {
+          for (const ch of data.changes) {
+            await sb.from("schedule_alerts").insert([{
+              alert_type: ch.type || "suplovani",
+              subject: ch.subject || "T2A",
+              alert_date: ch.date || new Date().toISOString().split("T")[0],
+              lesson_info: ch.info,
+              author_email: currentUser.email
+            }]);
+          }
+          statusEl.textContent = `✅ Načteno ${data.changes.length} změn z Bakalářů!`;
+          await window.loadAllFromSupabase();
+        } else {
+          statusEl.textContent = "✅ Připojeno k Bakalářům, v rozvrhu nejsou žádné nové změny.";
+        }
+      } catch (err) {
+        statusEl.textContent = "❌ " + err.message + " (Pro přímý sync přidej soubor netlify/functions/bakalari.js, nebo zadávej změny formulářem výše).";
+      }
+      btn.disabled = false;
+      btn.textContent = "🔄 Načíst změny z Bakalářů";
+    };
+
+    // ============================================================================
+    // ADMIN PANEL (PRANKS, NICKNAMES, CONTENT)
+    // ============================================================================
+    window.switchAdminTab = function(tab) {
+      ["Pranks", "Nicknames", "Content"].forEach(name => {
+        const lower = name.toLowerCase();
+        document.getElementById("adminPane" + name).classList.toggle("hidden", lower !== tab);
+        document.getElementById("admTab" + name).className = lower === tab
+          ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white cursor-pointer"
+          : "px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-800 text-gray-300 cursor-pointer";
+      });
+    };
+
+    window.openAdminModal = function() {
+      if (!isAdmin()) return;
+      const modal = document.getElementById("adminModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      updateAdminTargetDropdowns();
+
+      // Nicknames list
+      const emails = Array.from(new Set([...Object.keys(state.profiles), ...onlineUsers])).sort();
+      document.getElementById("adminNicknamesList").innerHTML = emails.length ? emails.map((em, idx) => {
+        const u = getDisplayUser(em);
+        const origNick = state.profiles[em]?.custom_nickname || "";
+        const origTag = state.profiles[em]?.custom_tag || "";
+        return `
+          <div class="bg-gray-900 border border-gray-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center gap-2">
+            <div class="min-w-[160px] truncate">
+              <div class="text-xs font-bold text-white">${escapeHtml(u.realName)}</div>
+              <div class="text-[10px] text-gray-500">${escapeHtml(em)}</div>
+            </div>
+            <input id="nick-in-${idx}" type="text" value="${escapeHtml(origNick)}" placeholder="Vtipná přezdívka..." class="flex-1 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
+            <input id="tag-in-${idx}" type="text" value="${escapeHtml(origTag)}" placeholder="Tag (např. 🤡)" class="w-full sm:w-32 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
+            <div class="flex gap-1.5 shrink-0">
+              <button type="button" onclick="window.saveCustomNickname('${escapeHtml(em)}', ${idx})" class="bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg cursor-pointer">Uložit</button>
+              <button type="button" onclick="window.resetCustomNickname('${escapeHtml(em)}')" class="bg-gray-800 hover:bg-gray-700 text-gray-300 text-[11px] px-2.5 py-1.5 rounded-lg cursor-pointer">Reset</button>
+            </div>
+          </div>
+        `;
+      }).join("") : `<p class="text-xs text-gray-500">Zatím žádné načtené profily.</p>`;
+
+      // Content lists
+      document.getElementById("adminTotalNotes").textContent = state.notes.length;
+      document.getElementById("adminTotalExams").textContent = state.exams.length;
+
+      document.getElementById("adminNotesList").innerHTML = state.notes.length ? state.notes.map(n => `
+        <div class="bg-darkbg border border-gray-800 rounded-lg p-2.5 flex items-center justify-between gap-2 text-xs">
+          <div class="truncate">
+            <span class="font-bold text-red-400">[${n.subject}]</span>
+            <span class="font-semibold ml-1">${escapeHtml(n.title)}</span>
+            <div class="text-[10px] text-gray-500">Autor: ${escapeHtml(n.author)}</div>
+          </div>
+          <button type="button" onclick="window.deleteNote(${n.id})" class="bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white px-2.5 py-1 rounded text-[11px] font-semibold shrink-0 cursor-pointer">Smazat</button>
+        </div>
+      `).join("") : `<p class="text-xs text-gray-500">Žádné nahrané materiály.</p>`;
+
+      document.getElementById("adminExamsList").innerHTML = state.exams.length ? state.exams.map(e => `
+        <div class="bg-darkbg border border-gray-800 rounded-lg p-2.5 flex items-center justify-between gap-2 text-xs">
+          <div class="truncate">
+            <span class="font-bold text-red-400">[${e.subject}]</span>
+            <span class="font-semibold ml-1">${escapeHtml(e.topic)}</span>
+            <div class="text-[10px] text-gray-500">Datum: ${e.date} • Autor: ${escapeHtml(e.author)}</div>
+          </div>
+          <button type="button" onclick="window.deleteExam(${e.id})" class="bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white px-2.5 py-1 rounded text-[11px] font-semibold shrink-0 cursor-pointer">Smazat</button>
+        </div>
+      `).join("") : `<p class="text-xs text-gray-500">Žádné termíny testů.</p>`;
+    };
+
+    window.saveCustomNickname = async function(email, idx) {
+      if (!isAdmin() || !sb) return;
+      const nick = document.getElementById("nick-in-" + idx).value.trim();
+      const tag = document.getElementById("tag-in-" + idx).value.trim();
+      const existingName = state.profiles[email]?.display_name || email.split("@")[0];
+
+      await sb.from("profiles").upsert([{
+        email,
+        display_name: existingName,
+        custom_nickname: nick,
+        custom_tag: tag,
+        updated_at: new Date().toISOString()
+      }], { onConflict: "email" });
+
+      await window.loadAllFromSupabase();
+      window.openAdminModal();
+    };
+
+    window.resetCustomNickname = async function(email) {
+      if (!isAdmin() || !sb) return;
+      await sb.from("profiles").update({ custom_nickname: "", custom_tag: "" }).eq("email", email);
+      await window.loadAllFromSupabase();
+      window.openAdminModal();
+    };
+
+    // ============================================================================
+    // NAHRÁVÁNÍ ZÁPISŮ, TESTŮ A DOTAZŮ
+    // ============================================================================
+    window.toggleForm = function(id) {
+      document.getElementById(id).classList.toggle("hidden");
+    };
+
+    function compressImageFile(file, maxDim = 1280, quality = 0.80) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+              else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = () => resolve(event.target.result);
+          img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("noteForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser || !sb) return;
+
+      const title = document.getElementById("noteTitle").value.trim();
+      const type = document.getElementById("noteType").value;
+      const content = document.getElementById("noteContent").value.trim();
+      const files = Array.from(document.getElementById("noteFile").files || []);
+      const errEl = document.getElementById("uploadError");
+      const btn = document.getElementById("uploadSubmitBtn");
+
+      if (!content && files.length === 0) {
+        errEl.textContent = "⚠️ Napiš prosím text zápisu, nebo vyber alespoň jednu fotku.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      errEl.classList.add("hidden");
+      btn.textContent = files.length > 1 ? `Zpracovávám ${files.length} fotek...` : "Ukládám...";
+      btn.disabled = true;
+
+      const imageFiles = files.filter(f => f.type.startsWith("image/"));
+      const compressedImages = [];
+      for (const imgFile of imageFiles) compressedImages.push(await compressImageFile(imgFile));
+
+      let serializedImageData = "";
+      if (compressedImages.length === 1) serializedImageData = compressedImages[0];
+      else if (compressedImages.length > 1) serializedImageData = JSON.stringify(compressedImages);
+
+      const finalType = imageFiles.length > 0 && !content ? "Fotka" : type;
+
+      // Zkontrolujeme Night Owl / First Blood odznaky ještě před vložením
+      await ensureMyProfileAndCheckTimeBadges(finalType === "Test");
+
+      const { error } = await sb.from("notes").insert([{
+        subject: activeSubject,
+        type: finalType,
+        title,
+        content,
+        file_name: files.map(f => f.name).join(", "),
+        image_data: serializedImageData,
+        author_email: currentUser.email
+      }]);
+
+      btn.textContent = "Nahrát do předmětu";
+      btn.disabled = false;
+      if (error) return alert("Chyba ukládání: " + error.message);
+
+      e.target.reset();
+      window.toggleForm("noteForm");
+      await window.loadAllFromSupabase();
+    });
+
+    document.getElementById("examForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser || !sb) return;
+      const { error } = await sb.from("exams").insert([{
+        subject: activeSubject,
+        topic: document.getElementById("examTopic").value.trim(),
+        exam_date: document.getElementById("examDate").value,
+        author_email: currentUser.email
+      }]);
+      if (error) return alert("Chyba ukládání termínu: " + error.message);
+      e.target.reset();
+      window.toggleForm("examForm");
+      await window.loadAllFromSupabase();
+    });
+
+    document.getElementById("qaForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser || !sb) return;
+      const { error } = await sb.from("qa").insert([{
+        subject: activeSubject,
+        question: document.getElementById("qaQuestion").value.trim(),
+        replies: [],
+        author_email: currentUser.email
+      }]);
+      if (error) return alert("Chyba ukládání dotazu: " + error.message);
+      e.target.reset();
+      await window.loadAllFromSupabase();
+    });
+
+    window.addReply = async function(qaId) {
+      if (!currentUser || !sb) return;
+      const targetQa = state.qa.find(q => q.id === qaId);
+      const input = document.getElementById("reply-" + qaId);
+      if (!targetQa || !input.value.trim()) return;
+      const myDisplay = getDisplayUser(currentUser.email).name;
+      await sb.from("qa").update({ replies: [...targetQa.replies, input.value.trim() + " (" + myDisplay + ")"] }).eq("id", qaId);
+      await window.loadAllFromSupabase();
+    };
+
+    window.deleteNote = async function(noteId) {
+      if (!currentUser || !sb) return;
+      await sb.from("notes").delete().eq("id", noteId);
+      await window.loadAllFromSupabase();
+      if (!document.getElementById("profileModal").classList.contains("hidden")) window.openProfileModal();
+      if (!document.getElementById("adminModal").classList.contains("hidden")) window.openAdminModal();
+    };
+
+    window.deleteExam = async function(examId) {
+      if (!currentUser || !sb) return;
+      await sb.from("exams").delete().eq("id", examId);
+      await window.loadAllFromSupabase();
+      if (!document.getElementById("adminModal").classList.contains("hidden")) window.openAdminModal();
+    };
+
+    window.deleteQa = async function(qaId) {
+      if (!currentUser || !sb) return;
+      await sb.from("qa").delete().eq("id", qaId);
+      await window.loadAllFromSupabase();
+    };
+
+    // ============================================================================
+    // GEMINI AI TAHÁK GENERÁTOR
+    // ============================================================================
+    async function callGeminiWithFallback(apiKey, parts) {
+      let modelsToTry = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-flash-latest"];
+      try {
+        const listRes = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + apiKey);
+        const listData = await listRes.json();
+        if (listData.error) return { error: listData.error.message };
+        if (Array.isArray(listData.models)) {
+          const validModels = listData.models
+            .filter(m => m.supportedGenerationMethods?.includes("generateContent") && m.name.includes("gemini") && !/embedding|imagen|veo|tts|audio/.test(m.name))
+            .map(m => m.name.replace("models/", ""));
+          validModels.sort((a, b) => {
+            const score = n => (n.includes("flash") ? 20 : 0) + (n.includes("3") ? 15 : 0) + (n.includes("2.5") ? 10 : 0) + (n.includes("2.0") ? 5 : 0) - (n.includes("lite") ? 3 : 0);
+            return score(b) - score(a);
+          });
+          if (validModels.length) modelsToTry = validModels;
+        }
+      } catch (e) {}
+
+      let lastError = "";
+      for (const model of modelsToTry) {
+        try {
+          const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + apiKey, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts }] })
+          });
+          const data = await response.json();
+          if (data.candidates?.[0]?.content?.parts?.[0]?.text) return { text: data.candidates[0].content.parts[0].text };
+          if (data.error?.message) {
+            lastError = "[" + model + "]: " + data.error.message;
+            if (data.error.status === "INVALID_ARGUMENT" && data.error.message.includes("API key")) break;
+          }
+        } catch (err) { lastError = err.message; }
+      }
+      return { error: lastError || "Nepodařilo se spojit s Gemini API." };
+    }
+
+    window.generateAICheatSheet = async function() {
+      const out = document.getElementById("cheatSheetContent");
+      const checkedIds = Array.from(document.querySelectorAll(".note-checkbox:checked")).map(cb => Number(cb.dataset.noteId));
+      const selectedNotes = state.notes.filter(n => n.subject === activeSubject && checkedIds.includes(n.id));
+      if (!selectedNotes.length) {
+        out.innerHTML = "<p class='text-amber-400 font-semibold'>⚠️ Zaškrtni prosím alespoň jeden zápis nebo fotku výše.</p>";
+        return;
+      }
+      const apiKey = getActiveGeminiKey();
+      const subj = SUBJECTS.find(s => s.code === activeSubject);
+      if (!apiKey) {
+        window.toggleModal("settingsModal");
+        return;
+      }
+
+      out.innerHTML = `<div class="text-red-300 font-semibold animate-pulse">⏳ AI čte označené zápisy a fotky pro ${subj.code} (${subj.name})...</div>`;
+
+      const parts = [{
+        text: "Jsi studijní asistent pro třídu T2A, předmět " + subj.code + " - " + subj.name + ".\n" +
+              "Vytvoř přehledný TAHÁK NA PÍSEMKU ze všech přiložených zápisů a fotek sešitů.\n" +
+              "Matematické a fyzikální vzorce piš do LaTeX dolarů ($...$ a $$...$$). Ve fyzice používej g = 10 m/s².\n\n" +
+              "Rozděl tahák na:\n## 🎯 1. Nejdůležitější pojmy a teorie\n## 📐 2. Vzorce, schémata a pravidla\n## 📝 3. Typové příklady a postup řešení\n## 💡 4. Na co si dát u testu pozor"
+      }];
+
+      selectedNotes.forEach(n => {
+        const imgs = n.images && n.images.length ? n.images : parseNoteImages(n.imageData);
+        parts.push({ text: `\n--- Podklad: "${n.title}" (${n.type}) ---\n${n.content || "(Přiložené fotky níže)"}` });
+        imgs.forEach(imgDataUrl => {
+          if (imgDataUrl.startsWith("data:image/")) {
+            const [meta, base64Data] = imgDataUrl.split(",");
+            const mimeMatch = meta.match(/:(.*?);/);
+            parts.push({ inline_data: { mime_type: mimeMatch ? mimeMatch[1] : "image/jpeg", data: base64Data } });
+          }
+        });
+      });
+
+      const result = await callGeminiWithFallback(apiKey, parts);
+      if (result.text) renderFormattedAIOutput(result.text);
+      else out.innerHTML = `<p class="text-red-400 font-semibold">❌ Chyba Gemini AI: ${escapeHtml(result.error)}</p>`;
+    };
+
+    // ============================================================================
+    // ROZVRH, MODALY A UTILITY
+    // ============================================================================
+    function renderTimetable() {
+      const grid = document.getElementById("timetableGrid");
+      let html = `<table class="w-full border-collapse text-center text-xs"><thead><tr><th class="p-2 border border-gray-800 bg-gray-900">Den</th>`;
+      PERIOD_TIMES.forEach(p => { html += `<th class="p-2 border border-gray-800 bg-gray-900 text-[10px] text-gray-400">${p}</th>`; });
+      html += `</tr></thead><tbody>`;
+      Object.entries(TIMETABLE).forEach(([day, slots]) => {
+        html += `<tr><td class="p-2 border border-gray-800 font-bold bg-gray-900">${day}</td>`;
+        slots.forEach(code => {
+          if (!code) html += `<td class="p-2 border border-gray-800 bg-darkbg/40"></td>`;
+          else {
+            const subj = SUBJECTS.find(s => s.code === code);
+            html += `<td onclick="window.selectSubject('${code}')" class="p-2 border border-gray-800 bg-gray-800/70 hover:bg-red-600/30 hover:border-red-500 cursor-pointer transition"><div class="font-bold text-white">${code}</div><div class="text-[10px] text-gray-400">${subj ? subj.teacher : ''}</div></td>`;
+          }
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody></table>`;
+      grid.innerHTML = html;
+    }
+
+    window.toggleModal = function(id) {
+      const m = document.getElementById(id);
+      if (id === "settingsModal") document.getElementById("geminiKeyInput").value = getActiveGeminiKey();
+      m.classList.toggle("hidden");
+      m.classList.toggle("flex");
+    };
+
+    window.openLightbox = function(src) {
+      document.getElementById("lightboxImg").src = src;
+      document.getElementById("imageLightbox").classList.remove("hidden");
+      document.getElementById("imageLightbox").classList.add("flex");
+    };
+
+    window.closeLightbox = function() {
+      document.getElementById("imageLightbox").classList.add("hidden");
+      document.getElementById("imageLightbox").classList.remove("flex");
+    };
+
+    window.saveApiKey = async function() {
+      const key = document.getElementById("geminiKeyInput").value.trim();
+      const shareForClass = document.getElementById("shareKeyForClass").checked;
+      localStorage.setItem("t2a_gemini_key", key);
+      sharedClassGeminiKey = key;
+      if (sb && currentUser && shareForClass && key) {
+        try {
+          await sb.from("notes").delete().eq("subject", "__CONFIG__").eq("title", "GEMINI_KEY");
+          await sb.from("notes").insert([{ subject: "__CONFIG__", type: "Config", title: "GEMINI_KEY", content: key, author_email: currentUser.email }]);
+        } catch (e) {}
+      }
+      updateAiKeyButtonBadge();
+      renderQuickDashboard();
+      window.toggleModal("settingsModal");
+    };
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[m]));
+    }
+
+    renderTimetable();
+    renderAll();
+    initAuthSession();
+  </script>
+</body>
+</html>
