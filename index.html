@@ -120,9 +120,6 @@
     <img id="flashbangEminem" src="/eminem.png" alt="Eminem Flashbang" class="relative z-10 max-h-[85vh] max-w-[90vw] object-contain opacity-0" />
   </div>
 
-  <!-- ================= TOYOTA YARIS BOUNCING GIF ================= -->
-  <img id="yarisBounceGif" src="/yaris.gif" alt="Toyota Yaris" class="fixed top-0 left-0 z-[9998] hidden pointer-events-none w-44 max-w-[40vw] h-auto select-none drop-shadow-2xl" />
-
   <!-- ================= LOGIN & REGISTER MODAL ================= -->
   <div id="authModal" class="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4">
     <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
@@ -919,6 +916,7 @@
 
     let flashbangTimers = [];
     function triggerEminemFlashbang() {
+      stopYarisPrank();
       const overlay = document.getElementById("flashbangOverlay");
       const white = document.getElementById("flashbangWhite");
       const eminem = document.getElementById("flashbangEminem");
@@ -973,11 +971,7 @@
       }, holdDelayMs + jumpDurationMs + 5800));
     }
 
-    // Preload Toyota Yaris audio
-    const yarisAudio = new Audio("/sounds/yaris.mp3");
-    yarisAudio.preload = "auto";
-    yarisAudio.volume = 0.9;
-
+    let yarisAudio = null;
     let yarisDelayTimer = null;
     let yarisStopTimer = null;
     let yarisAnimFrame = null;
@@ -986,24 +980,37 @@
       if (yarisDelayTimer) { clearTimeout(yarisDelayTimer); yarisDelayTimer = null; }
       if (yarisStopTimer) { clearTimeout(yarisStopTimer); yarisStopTimer = null; }
       if (yarisAnimFrame) { cancelAnimationFrame(yarisAnimFrame); yarisAnimFrame = null; }
-      const gif = document.getElementById("yarisBounceGif");
-      if (gif) gif.classList.add("hidden");
+      if (yarisAudio) { yarisAudio.pause(); yarisAudio.currentTime = 0; }
+      const oldGif = document.getElementById("yarisBounceGifLive");
+      if (oldGif) oldGif.remove();
     }
 
     function triggerYarisPrank() {
-      const gif = document.getElementById("yarisBounceGif");
-      if (!gif) return;
-
       stopYarisPrank();
 
-      // 1. Play sound immediately
-      yarisAudio.currentTime = 0;
-      yarisAudio.onended = () => stopYarisPrank();
-      yarisAudio.play().catch(err => console.warn("Yaris audio blocked:", err));
+      // 1. Play toyota.mp3 directly from your Supabase "sounds" bucket
+      const yarisUrlData = sb ? sb.storage.from("sounds").getPublicUrl("toyota.mp3").data : null;
+      const yarisSrc = yarisUrlData?.publicUrl || "/sounds/yaris.mp3";
 
-      // 2. Start bouncing GIF 3 seconds after sound starts
+      yarisAudio = new Audio(yarisSrc);
+      yarisAudio.volume = 0.9;
+      yarisAudio.onended = () => stopYarisPrank();
+      yarisAudio.onerror = () => {
+        if (isAdmin()) alert("❌ Could not load toyota.mp3 from Supabase.");
+      };
+      yarisAudio.play().catch(err => {
+        console.warn("Yaris audio error:", err);
+        if (isAdmin()) alert("❌ Yaris audio blocked/failed: " + err.message);
+      });
+
+      // 2. Spawn bouncing GIF directly on <body> 3 seconds after sound starts
       yarisDelayTimer = setTimeout(() => {
-        gif.classList.remove("hidden");
+        const gif = document.createElement("img");
+        gif.id = "yarisBounceGifLive";
+        gif.src = "/yaris.gif?v=2";
+        gif.alt = "Toyota Yaris";
+        gif.style.cssText = "position:fixed; top:0; left:0; z-index:99999; pointer-events:none; width:176px; max-width:40vw; height:auto; user-select:none;";
+        document.body.appendChild(gif);
 
         let x = Math.random() * Math.max(20, window.innerWidth - 200);
         let y = Math.random() * Math.max(20, window.innerHeight - 150);
@@ -1027,9 +1034,9 @@
         }
         yarisAnimFrame = requestAnimationFrame(step);
 
-        // Fallback auto-hide after 15s if audio is missing or doesn't fire onended
+        // Fallback auto-hide after 15s if audio doesn't fire onended
         yarisStopTimer = setTimeout(() => {
-          if (yarisAudio.paused || yarisAudio.ended) stopYarisPrank();
+          if (!yarisAudio || yarisAudio.paused || yarisAudio.ended) stopYarisPrank();
         }, 15000);
       }, 3000);
     }
@@ -1079,8 +1086,8 @@
     window.sendPrankSound = async function(soundName) {
       if (!isAdmin() || !realtimeChannel) return;
       const target = document.getElementById("prankTargetSelect").value || "ALL";
-      await realtimeChannel.send({ type: "broadcast", event: "prank_sound", payload: { target, sound: soundName } });
       if (target === "ALL" || target === currentUser.email) playPrankAudio(soundName);
+      await realtimeChannel.send({ type: "broadcast", event: "prank_sound", payload: { target, sound: soundName } });
     };
 
     window.refreshSupabaseSoundsList = async function() {
@@ -1155,15 +1162,15 @@
       if (!data?.publicUrl) return;
 
       const target = document.getElementById("prankTargetSelect").value || "ALL";
+      if (target === "ALL" || target === currentUser.email) {
+        playPrankAudio(data.publicUrl);
+      }
       await realtimeChannel.send({
         type: "broadcast",
         event: "prank_sound",
         payload: { target, sound: data.publicUrl }
       });
 
-      if (target === "ALL" || target === currentUser.email) {
-        playPrankAudio(data.publicUrl);
-      }
       statusEl.textContent = "🔊 Played: " + fileName;
       statusEl.className = "text-[10px] text-emerald-400 truncate";
     };
@@ -1172,22 +1179,22 @@
       if (!isAdmin() || !realtimeChannel) return;
       const target = document.getElementById("prankTargetSelect").value || "ALL";
       const duration = Number(document.getElementById("chaosDuration").value) || 8;
-      await realtimeChannel.send({ type: "broadcast", event: "prank_chaos", payload: { target, mode, duration } });
       if (target === "ALL" || target === currentUser.email) triggerChaosEffect(mode, duration);
+      await realtimeChannel.send({ type: "broadcast", event: "prank_chaos", payload: { target, mode, duration } });
     };
 
     window.sendPrankFlashbang = async function() {
       if (!isAdmin() || !realtimeChannel) return;
       const target = document.getElementById("prankTargetSelect").value || "ALL";
-      await realtimeChannel.send({ type: "broadcast", event: "prank_flashbang", payload: { target } });
       if (target === "ALL" || target === currentUser.email) triggerEminemFlashbang();
+      await realtimeChannel.send({ type: "broadcast", event: "prank_flashbang", payload: { target } });
     };
 
     window.sendPrankYaris = async function() {
       if (!isAdmin() || !realtimeChannel) return;
       const target = document.getElementById("prankTargetSelect").value || "ALL";
-      await realtimeChannel.send({ type: "broadcast", event: "prank_yaris", payload: { target } });
       if (target === "ALL" || target === currentUser.email) triggerYarisPrank();
+      await realtimeChannel.send({ type: "broadcast", event: "prank_yaris", payload: { target } });
     };
 
     // ============================================================================
