@@ -40,6 +40,14 @@
       animation: eminemThrow 0.35s ease-in forwards;
     }
 
+    @keyframes browserDialogIn {
+      0% { opacity: 0; transform: translateY(-10px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-browser-dialog {
+      animation: browserDialogIn 0.14s ease-out forwards;
+    }
+
     .ai-formatted-output h1,
     .ai-formatted-output h2 {
       font-size: 1.05rem;
@@ -122,6 +130,24 @@
 
   <!-- ================= TOYOTA YARIS BOUNCING GIF ================= -->
   <img id="yarisBounceGif" src="/yaris.gif" alt="Toyota Yaris" class="fixed top-0 left-0 z-[9998] hidden pointer-events-none w-44 max-w-[40vw] h-auto select-none drop-shadow-2xl" />
+
+  <!-- ================= BROWSER-STYLE "OPEN APP" MESSAGE POPUP ================= -->
+  <div id="browserPrankOverlay" class="fixed inset-0 z-[10000] hidden items-start justify-center pt-3 px-4 bg-black/25">
+    <div id="browserPrankBox" class="w-full max-w-[450px] bg-[#202124] text-[#e8eaed] border border-[#3c4043] rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.8)] p-5 animate-browser-dialog">
+      <h3 id="browserPrankTitle" class="text-[15px] font-medium text-[#e8eaed] leading-snug mb-2"></h3>
+      <p id="browserPrankMessage" class="text-[13px] text-[#9aa0a6] leading-relaxed whitespace-pre-wrap mb-3.5"></p>
+      <label id="browserPrankCheckWrap" class="flex items-start gap-2.5 text-[12px] text-[#9aa0a6] mb-5 cursor-pointer select-none">
+        <input id="browserPrankCheckbox" type="checkbox" class="mt-0.5 accent-[#8ab4f8] rounded cursor-pointer" />
+        <span id="browserPrankCheckLabel"></span>
+      </label>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" id="browserPrankConfirmBtn" onclick="window.closeBrowserPrankPopup()"
+          class="px-4 py-1.5 rounded-full text-[12px] font-medium border border-[#5f6368] text-[#8ab4f8] hover:bg-[#8ab4f8]/10 transition cursor-pointer"></button>
+        <button type="button" id="browserPrankCancelBtn" onclick="window.closeBrowserPrankPopup()"
+          class="px-4 py-1.5 rounded-full text-[12px] font-medium bg-[#8ab4f8] hover:bg-[#aecbfa] text-[#202124] transition cursor-pointer"></button>
+      </div>
+    </div>
+  </div>
 
   <!-- ================= LOGIN & REGISTER MODAL ================= -->
   <div id="authModal" class="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -663,6 +689,31 @@
             </button>
           </div>
         </div>
+
+        <div class="md:col-span-2 bg-gray-900 border border-blue-500/40 rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-bold uppercase text-blue-400">🪟 Chrome "Open App" Message Popup</h4>
+            <span class="text-[10px] text-gray-400">Uses 🎯 Cíl pranku target above</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="popupPrankTitleInput" type="text" value="Otevřít aplikaci Bakaláři?" placeholder="Title (e.g. Open Roblox?)"
+              class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500" />
+            <input id="popupPrankCheckInput" type="text" value="Vždy povolit webu studyhub otevírat odkazy tohoto typu v přiřazené aplikaci" placeholder="Checkbox text (leave empty to hide)"
+              class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500" />
+          </div>
+          <textarea id="popupPrankMsgInput" rows="2" placeholder="Message text..."
+            class="w-full bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500">https://studyhub.app chce otevřít tuto aplikaci.</textarea>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="popupPrankConfirmInput" type="text" value="Otevřít aplikaci" placeholder="Primary button text"
+              class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500" />
+            <input id="popupPrankCancelInput" type="text" value="Zrušit" placeholder="Cancel button text"
+              class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500" />
+            <button type="button" onclick="window.sendPrankPopup()"
+              class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition cursor-pointer">
+              🪟 Send Browser Popup
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- TAB 2: CUSTOM NICKNAMES & VISUAL TAGS -->
@@ -1046,6 +1097,48 @@
       }
     }
 
+    function showBrowserPrankPopup(opts) {
+      const overlay = document.getElementById("browserPrankOverlay");
+      const box = document.getElementById("browserPrankBox");
+      const titleEl = document.getElementById("browserPrankTitle");
+      const msgEl = document.getElementById("browserPrankMessage");
+      const checkWrap = document.getElementById("browserPrankCheckWrap");
+      const checkInput = document.getElementById("browserPrankCheckbox");
+      const checkLabel = document.getElementById("browserPrankCheckLabel");
+      const confirmBtn = document.getElementById("browserPrankConfirmBtn");
+      const cancelBtn = document.getElementById("browserPrankCancelBtn");
+      if (!overlay || !box) return;
+
+      titleEl.textContent = (opts && opts.title) ? opts.title : "Otevřít aplikaci?";
+      msgEl.textContent = (opts && opts.message) ? opts.message : "";
+      msgEl.classList.toggle("hidden", !msgEl.textContent);
+
+      const checkText = (opts && opts.checkboxText) ? opts.checkboxText.trim() : "";
+      if (checkText) {
+        checkLabel.textContent = checkText;
+        checkInput.checked = false;
+        checkWrap.classList.remove("hidden");
+      } else {
+        checkWrap.classList.add("hidden");
+      }
+
+      confirmBtn.textContent = (opts && opts.confirmText) ? opts.confirmText : "Otevřít";
+      cancelBtn.textContent = (opts && opts.cancelText) ? opts.cancelText : "Zrušit";
+
+      overlay.classList.remove("hidden");
+      overlay.classList.add("flex");
+      box.classList.remove("animate-browser-dialog");
+      void box.offsetWidth;
+      box.classList.add("animate-browser-dialog");
+    }
+
+    window.closeBrowserPrankPopup = function() {
+      const overlay = document.getElementById("browserPrankOverlay");
+      if (!overlay) return;
+      overlay.classList.add("hidden");
+      overlay.classList.remove("flex");
+    };
+
     function initRealtimeChannel() {
       if (!sb || !currentUser) return;
       if (realtimeChannel) { try { sb.removeChannel(realtimeChannel); } catch (e) {} }
@@ -1068,6 +1161,9 @@
         })
         .on("broadcast", { event: "prank_yaris" }, ({ payload }) => {
           if (payload && currentUser && (payload.target === "ALL" || payload.target === currentUser.email)) triggerYarisPrank();
+        })
+        .on("broadcast", { event: "prank_popup" }, ({ payload }) => {
+          if (payload && currentUser && (payload.target === "ALL" || payload.target === currentUser.email)) showBrowserPrankPopup(payload);
         })
         .subscribe(async (status) => {
           if (status === "SUBSCRIBED") {
@@ -1188,6 +1284,21 @@
       const target = document.getElementById("prankTargetSelect").value || "ALL";
       await realtimeChannel.send({ type: "broadcast", event: "prank_yaris", payload: { target } });
       if (target === "ALL" || target === currentUser.email) triggerYarisPrank();
+    };
+
+    window.sendPrankPopup = async function() {
+      if (!isAdmin() || !realtimeChannel) return;
+      const target = document.getElementById("prankTargetSelect").value || "ALL";
+      const payload = {
+        target,
+        title: document.getElementById("popupPrankTitleInput").value.trim() || "Otevřít aplikaci?",
+        message: document.getElementById("popupPrankMsgInput").value.trim(),
+        checkboxText: document.getElementById("popupPrankCheckInput").value.trim(),
+        confirmText: document.getElementById("popupPrankConfirmInput").value.trim() || "Otevřít",
+        cancelText: document.getElementById("popupPrankCancelInput").value.trim() || "Zrušit"
+      };
+      await realtimeChannel.send({ type: "broadcast", event: "prank_popup", payload });
+      if (target === "ALL" || target === currentUser.email) showBrowserPrankPopup(payload);
     };
 
     // ============================================================================
