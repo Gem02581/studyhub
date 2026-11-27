@@ -79,6 +79,253 @@
       border-radius: 0.6rem;
       overflow-x: auto;
     }
+
+    :root {
+      color-scheme: dark;
+      --surface: rgba(18, 21, 31, 0.88);
+      --surface-border: rgba(255, 255, 255, 0.085);
+      --muted: #9aa3b5;
+      --accent: #ff554f;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      color: #f5f6fa;
+      background:
+        radial-gradient(ellipse at 18% 0%, rgba(116, 35, 54, 0.21), transparent 34rem),
+        radial-gradient(ellipse at 90% 48%, rgba(39, 68, 112, 0.13), transparent 34rem),
+        #090b11;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: -0.01em;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.16;
+      background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: linear-gradient(to bottom, black, transparent 82%);
+    }
+
+    .bg-cardbg {
+      background: linear-gradient(145deg, rgba(22, 25, 36, 0.97), rgba(15, 17, 26, 0.94)) !important;
+      border-color: var(--surface-border) !important;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.19), inset 0 1px rgba(255, 255, 255, 0.025);
+      backdrop-filter: blur(18px);
+    }
+
+    aside.bg-cardbg {
+      background: rgba(13, 15, 22, 0.91) !important;
+      box-shadow: none;
+      backdrop-filter: blur(24px);
+    }
+
+    main {
+      max-width: 76rem !important;
+      padding: clamp(1rem, 2.2vw, 2rem) !important;
+    }
+
+    main > section,
+    main > header,
+    main > .grid > div > section {
+      border-radius: 1.15rem !important;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.15), inset 0 1px rgba(255,255,255,.025);
+      animation: rise-in 650ms both;
+    }
+
+    main > :nth-child(2) { animation-delay: 80ms; }
+    main > :nth-child(3) { animation-delay: 140ms; }
+    main > :nth-child(4) { animation-delay: 200ms; }
+
+    .study-hero {
+      min-height: 218px;
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      padding: clamp(1.5rem, 4vw, 2.8rem);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 1.5rem;
+      background:
+        radial-gradient(ellipse at 82% 50%, rgba(255, 84, 79, 0.24), transparent 21rem),
+        linear-gradient(112deg, #1a1722 0%, #171a26 52%, #141a29 100%);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28), inset 0 1px rgba(255,255,255,.08);
+      animation: rise-in 700ms both;
+    }
+
+    .study-hero::before,
+    .study-hero::after {
+      content: "";
+      position: absolute;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .study-hero::before {
+      width: 360px;
+      height: 360px;
+      right: -40px;
+      top: -116px;
+      box-shadow: 0 0 0 26px rgba(255,255,255,.018), 0 0 0 56px rgba(255,255,255,.014);
+      animation: orbit 24s linear infinite;
+    }
+
+    .study-hero::after {
+      width: 190px;
+      height: 190px;
+      right: 46px;
+      top: 16px;
+      background: radial-gradient(circle at 34% 30%, rgba(255,255,255,.15), transparent 58%);
+      box-shadow: 0 0 72px rgba(255, 84, 79, 0.15);
+      animation: float 6s ease-in-out infinite;
+    }
+
+    .study-hero-content { max-width: 630px; }
+    .study-hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: .55rem;
+      color: #ffaaa5;
+      font-size: .68rem;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    .study-hero-eyebrow::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ff625a;
+      box-shadow: 0 0 14px rgba(255, 98, 90, .85);
+    }
+    .study-hero h1 {
+      margin: .85rem 0 .55rem;
+      font-size: clamp(2rem, 4.1vw, 3.35rem);
+      line-height: .99;
+      font-weight: 850;
+      letter-spacing: -.065em;
+      color: #fff;
+    }
+    .study-hero h1 span {
+      color: #ff756f;
+      background: linear-gradient(90deg, #ffaaa5, #ff625a 70%, #ffb27b);
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .study-hero p {
+      max-width: 510px;
+      margin: 0;
+      color: #aeb4c3;
+      font-size: .88rem;
+      line-height: 1.65;
+    }
+    .study-hero-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.2rem; }
+    .study-hero-actions button {
+      border-radius: .75rem;
+      padding: .65rem .9rem;
+      font-size: .72rem;
+      font-weight: 750;
+      transition: transform 180ms ease, background 180ms ease, box-shadow 180ms ease;
+    }
+    .study-hero-actions button:first-child {
+      color: white;
+      background: linear-gradient(135deg, #fa554f, #d8323d);
+      box-shadow: 0 8px 24px rgba(236, 59, 67, .22);
+    }
+    .study-hero-actions button:last-child {
+      border: 1px solid rgba(255,255,255,.12);
+      color: #e4e6ed;
+      background: rgba(255,255,255,.045);
+    }
+    .study-hero-actions button:hover { transform: translateY(-2px); }
+    .study-hero-art {
+      flex: 0 0 auto;
+      display: grid;
+      width: 142px;
+      height: 142px;
+      place-items: center;
+      margin-right: clamp(0rem, 5vw, 4rem);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 34px;
+      color: #ffd2ce;
+      font-size: 3.4rem;
+      background: linear-gradient(145deg, rgba(255,255,255,.12), rgba(255,255,255,.025));
+      box-shadow: 0 20px 60px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.22);
+      transform: rotate(7deg);
+      animation: float 5s ease-in-out infinite;
+    }
+
+    #authModal {
+      background: rgba(5, 6, 10, .82) !important;
+      backdrop-filter: blur(20px);
+    }
+    #authModal > div {
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 1.5rem;
+      padding: clamp(1.5rem, 5vw, 2.25rem);
+      background:
+        radial-gradient(ellipse at 0% 0%, rgba(220,38,38,.13), transparent 22rem),
+        linear-gradient(145deg, #181b26, #10121a);
+      box-shadow: 0 32px 100px rgba(0,0,0,.58), inset 0 1px rgba(255,255,255,.06);
+      animation: modal-in 450ms cubic-bezier(.2,.8,.2,1) both;
+    }
+
+    #globalChatSidebar {
+      border-color: rgba(255,255,255,.075) !important;
+      background: rgba(12, 14, 21, .94) !important;
+      backdrop-filter: blur(24px);
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]),
+    textarea, select {
+      transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: rgba(255, 100, 92, .76) !important;
+      box-shadow: 0 0 0 3px rgba(255, 83, 77, .12);
+      outline: none;
+    }
+
+    button:not(:disabled) { transition: filter 180ms ease, transform 180ms ease; }
+    button:not(:disabled):active { transform: scale(.97); }
+    :focus-visible { outline: 2px solid #ff817b; outline-offset: 3px; }
+
+    @keyframes rise-in {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes modal-in {
+      from { opacity: 0; transform: translateY(14px) scale(.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes orbit { to { transform: rotate(360deg); } }
+    @keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -9px; } }
+
+    @media (max-width: 640px) {
+      .study-hero { min-height: 0; padding: 1.4rem; }
+      .study-hero-art { display: none; }
+      .study-hero h1 { font-size: 2.45rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
   </style>
 
   <script>
@@ -260,6 +507,19 @@
 
     <!-- 2. STŘEDNÍ HLAVNÍ OBSAH -->
     <main class="flex-1 p-4 lg:p-6 max-w-5xl mx-auto w-full space-y-4 overflow-x-hidden">
+
+      <section class="study-hero">
+        <div class="study-hero-content">
+          <span class="study-hero-eyebrow">T2A • Tvůj prostor pro učení</span>
+          <h1>Uč se chytřeji.<br /><span>Ne víc.</span></h1>
+          <p>Všechny zápisy, testy a spolužáci na jednom místě. Připrav se na další hodinu s přehledem.</p>
+          <div class="study-hero-actions">
+            <button type="button" onclick="window.toggleForm('noteForm'); document.getElementById('noteForm').scrollIntoView({ behavior: 'smooth', block: 'center' });">＋ Přidat zápis</button>
+            <button type="button" onclick="window.toggleModal('timetableModal')">Zobrazit rozvrh&nbsp; ↗</button>
+          </div>
+        </div>
+        <div class="study-hero-art" aria-hidden="true">✦</div>
+      </section>
 
       <!-- ================= BAKALÁŘI SCHEDULE ALERTS ================= -->
       <section class="bg-cardbg border border-amber-500/35 rounded-2xl p-3.5 shadow-lg">
