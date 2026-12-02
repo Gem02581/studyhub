@@ -2369,7 +2369,7 @@
       document.getElementById("homeExamsOverview").classList.toggle("hidden", !isHome);
       document.getElementById("homeLessonOverview").classList.toggle("hidden", !isHome);
       document.getElementById("infoView").classList.toggle("hidden", !isInfo);
-      document.getElementById("subjectContentView").classList.toggle("hidden", !isHome && activeAppView !== "subject");
+      document.getElementById("subjectContentView").classList.toggle("hidden", activeAppView !== "subject");
       const subjectHeading = document.getElementById("subjectViewHeading");
       subjectHeading.textContent = `Předmět ${SUBJECTS.find(item => item.code === activeSubject).name}`;
       subjectHeading.classList.toggle("hidden", activeAppView !== "subject");
