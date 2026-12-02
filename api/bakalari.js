@@ -82,10 +82,12 @@ export default async function handler(req, res) {
     ]);
 
     if (!thisWeekRes.ok || !nextWeekRes.ok) {
-      return res.status(502).json({
-        error: `Chyba při stahování rozvrhu (HTTP ${thisWeekRes.status} / ${nextWeekRes.status}).`
-      });
-    }
+  const errA = await thisWeekRes.text();
+  const errB = await nextWeekRes.text();
+  return res.status(502).json({
+    error: `Bakaláři vrátili chybu (HTTP ${thisWeekRes.status} / ${nextWeekRes.status}): ${errA.slice(0, 120) || errB.slice(0, 120)}`
+  });
+}
 
     const timetables = [await thisWeekRes.json(), await nextWeekRes.json()];
     const changes = [];
