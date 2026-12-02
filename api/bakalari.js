@@ -1,5 +1,3 @@
-import { createClient } from "@supabase/supabase-js";
-
 const SUPABASE_URL = "https://rtbhjckvepkmxwlwrsld.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ0YmhqY2t2ZXBrbXh3bHdyc2xkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIwMDcxODIsImV4cCI6MjEwNzU4MzE4Mn0.7jSEYV_e-jFoWgPI9_VGrNSyjTXKtf89s111KK0EbPc";
 const ALLOWED_SCHOOL_DOMAIN = "@spselit.cz";
@@ -10,18 +8,23 @@ export default async function handler(req, res) {
   }
 
   try {
-    // 1. Ověření Supabase session tokenu z hlavičky Authorization
+    // 1. Ověření Supabase session tokenu
     const authHeader = req.headers.authorization || "";
     const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
     if (!token) {
       return res.status(401).json({ error: "Chybí přihlašovací token. Přihlas se znovu." });
     }
 
-    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    const { data: userData, error: userError } = await supabase.auth.getUser(token);
-    const userEmail = (userData?.user?.email || "").toLowerCase();
+    const userRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${token}`
+      }
+    });
+    const userData = userRes.ok ? await userRes.json() : null;
+    const userEmail = (userData?.email || "").toLowerCase();
 
-    if (userError || !userData?.user || !userEmail.endsWith(ALLOWED_SCHOOL_DOMAIN)) {
+    if (!userRes.ok || !userEmail.endsWith(ALLOWED_SCHOOL_DOMAIN)) {
       return res.status(401).json({ error: "Neplatná relace nebo nepovolený školní účet." });
     }
 
