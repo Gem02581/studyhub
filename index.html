@@ -2905,11 +2905,22 @@
       statusEl.textContent = "Kontroluji rozvrh na tento a příští týden...";
 
       try {
-        const res = await fetch("/.netlify/functions/bakalari", { method: "POST" });
+        const { data: sessionData } = sb ? await sb.auth.getSession() : { data: null };
+        const accessToken = sessionData?.session?.access_token;
+        if (!accessToken) {
+          throw new Error("Nejsi přihlášený. Přihlas se a zkus to znovu.");
+        }
+
+        const res = await fetch("/api/bakalari", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`
+          }
+        });
         const text = await res.text();
         let data;
         try { data = JSON.parse(text); } catch {
-          throw new Error(`Funkce vrátila chybu (HTTP ${res.status}). Zkontroluj Netlify Functions.`);
+          throw new Error(`Funkce vrátila chybu (HTTP ${res.status}). Zkontroluj /api/bakalari na Vercelu.`);
         }
         if (!res.ok || data.error) throw new Error(data.error || "Chyba komunikace s Bakaláři.");
 
