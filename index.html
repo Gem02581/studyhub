@@ -3468,14 +3468,7 @@
 
     window.toggleSuggestionVote = async function(suggId) {
       if (!currentUser || !sb) return;
-      const target = state.suggestions.find(s => s.id === suggId);
-      if (!target) return;
-      const em = currentUser.email.toLowerCase();
-      let votes = Array.isArray(target.votes) ? [...target.votes] : [];
-      if (votes.includes(em)) votes = votes.filter(v => v !== em);
-      else votes.push(em);
-
-      const { error } = await sb.from("suggestions").update({ votes }).eq("id", suggId);
+      const { error } = await sb.rpc("toggle_suggestion_vote", { p_suggestion_id: suggId });
       if (error) return alert("Chyba hlasování: " + error.message);
       await window.loadAllFromSupabase();
       renderSuggestionsList();
