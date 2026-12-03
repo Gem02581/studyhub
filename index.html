@@ -513,6 +513,12 @@
             <button type="button" class="app-search-clear" aria-label="Vymazat hledání" onclick="window.clearGlobalSearch()">✕</button>
           </div>
           <p id="globalSearchSummary" class="app-search-summary" role="status" aria-live="polite"></p>
+          <div class="app-search-ocr">
+            <button type="button" id="ocrIndexBtn" class="app-search-ocr-button" onclick="window.indexPhotosForSearch()">
+              🔎 Prohledat text na fotkách
+            </button>
+            <span id="ocrStatus" class="app-search-ocr-status" role="status" aria-live="polite"></span>
+          </div>
         </div>
         <div id="globalSearchResults" class="app-search-results"></div>
       </section>
@@ -1190,7 +1196,7 @@
     // Seznam tříd. Novou třídu stačí přidat sem a do SCHEDULES níže.
     const CLASSES = [
       { code: "T1A", field: "Technické lyceum", year: 1 },
-      { code: "T2A", field: "Technické lyceum", year: 2 },
+      { code: "T2A", field: "Počítačové sítě a programování", year: 2 },
       { code: "T3A", field: "Technické lyceum", year: 3 },
       { code: "S1E", field: "Elektrotechnika", year: 1 },
       { code: "S2E", field: "Elektrotechnika", year: 2 },
@@ -1200,8 +1206,17 @@
     const CLASS_CODES = CLASSES.map(cls => cls.code);
     const GROUPS = ["P1", "P2"];
 
-    // Rozvrh T2A pro skupinu P1 (původní data).
-    const T2A_TIMETABLE = {
+    // Rozvrh T2A · P1 (podle rozvrhu v Bakalářích).
+    const T2A_P1_TIMETABLE = {
+      "Po": ["CJL", "MAT", "ETR", "FYZ", "ANJ", "EKO", "", "", ""],
+      "Út": ["CJL", "EKO", "PVY", "PVY", "FYZ", "", "TPS", "MAT", ""],
+      "St": ["PRA", "PRA", "PRA", "ANJ", "TPS", "MAT", "", "", ""],
+      "Čt": ["PGM", "PGM", "ANJ", "ETR", "EMD", "", "KSB", "CJL", "OBN"],
+      "Pá": ["PRG", "PRG", "EMD", "MAT", "TEV", "TEV", "", "", ""]
+    };
+
+    // Rozvrh T2A · P2.
+    const T2A_P2_TIMETABLE = {
       "Po": ["ANJ", "MAT", "ETR", "FYZ", "CJL", "EKO", "", "", ""],
       "Út": ["CJL", "EKO", "ANJ", "ETR", "FYZ", "", "TPS", "MAT", ""],
       "St": ["PRA", "PRA", "PRA", "MAT", "TPS", "ANJ", "", "", ""],
@@ -1214,10 +1229,8 @@
     // zobrazí v Rozvrhu hlášku, že rozvrh ještě není vyplněný.
     const SCHEDULES = {
       T2A: {
-        P1: T2A_TIMETABLE,
-        // Když má skupina P2 jiné předměty, přepiš jen daný den:
-        // P2: { ...T2A_TIMETABLE, "Po": ["MAT", "ANJ", "ETR", "FYZ", "CJL", "EKO", "", "", ""] }
-        P2: { ...T2A_TIMETABLE }
+        P1: T2A_P1_TIMETABLE,
+        P2: T2A_P2_TIMETABLE
       }
     };
 
@@ -2499,7 +2512,8 @@
       document.getElementById("homeExamsOverview").classList.toggle("hidden", !isHome);
       document.getElementById("homeLessonOverview").classList.toggle("hidden", !isHome);
       document.getElementById("infoView").classList.toggle("hidden", !isInfo);
-      document.getElementById("subjectContentView").classList.toggle("hidden", !isHome && activeAppView !== "subject");
+      // Materiály předmětu patří jen do pohledu předmětu – na Home se nezobrazují.
+      document.getElementById("subjectContentView").classList.toggle("hidden", activeAppView !== "subject");
       const subjectHeading = document.getElementById("subjectViewHeading");
       subjectHeading.textContent = `Předmět ${SUBJECTS.find(item => item.code === activeSubject).name}`;
       subjectHeading.classList.toggle("hidden", activeAppView !== "subject");
@@ -3596,6 +3610,118 @@
       return String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
 
+    // --- OCR: hledání v textu na fotkách zápisů (běží v prohlížeči) ---
+    const OCR_CACHE_KEY = "studyhub_ocr_cache_v1";
+    let ocrCache = null;
+    let ocrScriptPromise = null;
+    let ocrRunning = false;
+
+    function getOcrCache() {
+      if (ocrCache) return ocrCache;
+      try { ocrCache = JSON.parse(localStorage.getItem(OCR_CACHE_KEY) || "{}") || {}; }
+      catch (e) { ocrCache = {}; }
+      return ocrCache;
+    }
+
+    function saveOcrCache() {
+      try { localStorage.setItem(OCR_CACHE_KEY, JSON.stringify(getOcrCache())); }
+      catch (e) { console.warn("OCR text se nepodařilo uložit do prohlížeče.", e); }
+    }
+
+    function noteImageSources(note) {
+      return note.images && note.images.length ? note.images : parseNoteImages(note.imageData);
+    }
+
+    function ocrKeyFor(note, index, src) {
+      return String(note.id) + ":" + index + ":" + String(src).length;
+    }
+
+    function notePhotoText(note) {
+      const cache = getOcrCache();
+      return noteImageSources(note)
+        .map((src, index) => cache[ocrKeyFor(note, index, src)] || "")
+        .join(" ")
+        .trim();
+    }
+
+    function countPhotoOcr() {
+      const cache = getOcrCache();
+      let total = 0;
+      let done = 0;
+      state.notes.forEach(note => noteImageSources(note).forEach((src, index) => {
+        total += 1;
+        if (cache[ocrKeyFor(note, index, src)]) done += 1;
+      }));
+      return { total, done };
+    }
+
+    function searchSnippet(text, terms) {
+      const normalized = normalizeSearchText(text);
+      const hit = terms.map(term => normalized.indexOf(term)).filter(index => index >= 0).sort((a, b) => a - b)[0];
+      if (hit === undefined) return String(text).slice(0, 200);
+      const start = Math.max(0, hit - 70);
+      return (start > 0 ? "… " : "") + String(text).slice(start, start + 200);
+    }
+
+    function loadOcrEngine() {
+      if (window.Tesseract) return Promise.resolve(window.Tesseract);
+      if (!ocrScriptPromise) {
+        ocrScriptPromise = new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+          script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error("OCR knihovna se nenačetla."));
+          script.onerror = () => reject(new Error("Nepodařilo se načíst OCR knihovnu – zkontroluj připojení k internetu."));
+          document.head.appendChild(script);
+        });
+      }
+      return ocrScriptPromise;
+    }
+
+    window.indexPhotosForSearch = async function() {
+      const button = document.getElementById("ocrIndexBtn");
+      const status = document.getElementById("ocrStatus");
+      if (ocrRunning) return;
+      const cache = getOcrCache();
+      const targets = [];
+      state.notes.forEach(note => noteImageSources(note).forEach((src, index) => {
+        const key = ocrKeyFor(note, index, src);
+        if (!cache[key]) targets.push({ key, src });
+      }));
+      if (!targets.length) {
+        if (status) status.textContent = "Všechny fotky už jsou přečtené.";
+        return;
+      }
+
+      ocrRunning = true;
+      if (button) button.disabled = true;
+      if (status) status.textContent = `Načítám OCR engine… (0/${targets.length})`;
+      let worker = null;
+      try {
+        const Tesseract = await loadOcrEngine();
+        worker = await Tesseract.createWorker("ces+eng", 1, {
+          logger: message => {
+            if (message && message.status === "recognizing text" && status && message.progress !== undefined) {
+              status.textContent = `Čtu fotky… ${Math.round(message.progress * 100)} %`;
+            }
+          }
+        });
+        for (let i = 0; i < targets.length; i += 1) {
+          if (status) status.textContent = `Čtu fotku ${i + 1} z ${targets.length}…`;
+          const result = await worker.recognize(targets[i].src);
+          cache[targets[i].key] = String((result.data && result.data.text) || "").replace(/\s+/g, " ").trim();
+          saveOcrCache();
+        }
+        if (status) status.textContent = `Hotovo – přečteno ${targets.length} fotek. Hledání teď prochází i text na nich.`;
+      } catch (error) {
+        if (status) status.textContent = "OCR se nepodařilo dokončit: " + (error.message || "neznámá chyba");
+      } finally {
+        if (worker) { try { await worker.terminate(); } catch (e) {} }
+        ocrRunning = false;
+        if (button) button.disabled = false;
+        renderGlobalSearch();
+      }
+    };
+
     function buildSearchResults(query) {
       const terms = normalizeSearchText(query).trim().split(/\s+/).filter(Boolean);
       if (!terms.length) return [];
@@ -3606,8 +3732,21 @@
       const results = [];
 
       state.notes.forEach(note => {
-        if (!matches(note.title, note.content, note.type, note.subject)) return;
-        results.push({ kind: "note", kindLabel: note.type || "Zápis", classCode: rowClass(note), subject: note.subject, title: note.title, preview: note.content || "", meta: note.author, id: note.id });
+        const photoText = notePhotoText(note);
+        const textMatch = matches(note.title, note.content, note.type, note.subject);
+        const photoMatch = Boolean(photoText) && matches(photoText);
+        if (!textMatch && !photoMatch) return;
+        const preview = note.content || (photoMatch ? searchSnippet(photoText, terms) : "");
+        results.push({
+          kind: "note",
+          kindLabel: photoMatch && !textMatch ? "Fotka (OCR)" : (note.type || "Zápis"),
+          classCode: rowClass(note),
+          subject: note.subject,
+          title: note.title,
+          preview,
+          meta: note.author,
+          id: note.id
+        });
       });
       state.exams.forEach(exam => {
         if (!matches(exam.topic, exam.subject)) return;
@@ -3626,6 +3765,16 @@
       const input = document.getElementById("globalSearchInput");
       const summary = document.getElementById("globalSearchSummary");
       const query = input ? input.value.trim() : "";
+
+      const ocrCount = countPhotoOcr();
+      const ocrStatus = document.getElementById("ocrStatus");
+      if (ocrStatus && !ocrRunning) {
+        ocrStatus.textContent = ocrCount.total
+          ? `Text z fotek: ${ocrCount.done}/${ocrCount.total} přečteno` + (ocrCount.done < ocrCount.total ? " – klikni na tlačítko a hledání projde i fotky." : " – hledání prochází i text na fotkách.")
+          : "Zatím nejsou nahrané žádné fotky k přečtení.";
+      }
+      const ocrIndexButton = document.getElementById("ocrIndexBtn");
+      if (ocrIndexButton && !ocrRunning) ocrIndexButton.disabled = ocrCount.total === 0 || ocrCount.done >= ocrCount.total;
 
       if (!query) {
         box.innerHTML = "";

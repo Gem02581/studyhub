@@ -1362,3 +1362,94 @@
       .class-tab-field { display:none; }
       .app-search-view { padding:1rem; }
     }
+
+    /* ================= JEDNOTNÁ AKCENTNÍ BARVA ================= */
+    /* Dřív zůstávalo hodně prvků natvrdo červených – teď všechno sleduje
+       barvu z Nastavení (data-accent). */
+    html[data-accent] {
+      --accent: var(--appearance-accent);
+    }
+    html[data-accent] .class-tab.is-active { background: var(--appearance-accent-strong); color: #fff; border-color: transparent; }
+    html[data-accent] .class-tab:hover { border-color: var(--appearance-accent); }
+    html[data-accent] .study-hero-eyebrow,
+    html[data-accent] .lesson-overview-eyebrow,
+    html[data-accent] .subject-ai-eyebrow { color: var(--appearance-accent); }
+    html[data-accent] .study-hero-eyebrow::before {
+      background: var(--appearance-accent);
+      box-shadow: 0 0 14px var(--appearance-accent);
+    }
+    html[data-accent] .lesson-overview,
+    html[data-accent] .app-info-intro {
+      background:
+        radial-gradient(ellipse at 92% 0%, var(--appearance-accent-glow), transparent 24rem),
+        linear-gradient(135deg, #191b26, #11131b);
+    }
+    html[data-accent] .app-info-intro h1 span { color: var(--appearance-accent); }
+    html[data-accent] .lesson-subject-code { color: var(--appearance-accent); background: var(--appearance-accent-soft); }
+    html[data-accent] .lesson-subject-button:hover,
+    html[data-accent] .lesson-timetable-link:hover {
+      border-color: var(--appearance-accent);
+      background: var(--appearance-accent-soft);
+    }
+    html[data-accent] .lesson-subject-button:focus-visible,
+    html[data-accent] .lesson-timetable-link:focus-visible,
+    html[data-accent] .timetable-cell:focus-visible { outline-color: var(--appearance-accent); }
+    html[data-accent] .app-topbar-icon-admin,
+    html[data-accent] .app-topbar-icon-logout {
+      color: var(--appearance-accent);
+      border-color: color-mix(in srgb, var(--appearance-accent) 45%, transparent);
+    }
+    html[data-accent] .app-topbar-icon-admin:hover,
+    html[data-accent] .app-topbar-icon-logout:hover { background: var(--appearance-accent-soft); }
+    html[data-accent] .app-search-field:focus-within,
+    html[data-accent] .app-search-result:hover { border-color: var(--appearance-accent); }
+    html[data-accent] .app-search-class { color: var(--appearance-accent); background: var(--appearance-accent-soft); }
+    html[data-accent] .app-search-subject { color: var(--appearance-accent); }
+    html[data-accent] .subject-ai-action > .ui-icon { color: var(--appearance-accent); }
+    html[data-accent] .subject-ai-action:hover:not(:disabled) {
+      border-color: color-mix(in srgb, var(--appearance-accent) 32%, transparent);
+      background: var(--appearance-accent-soft);
+    }
+    html[data-accent] .subject-ai-output[aria-busy="true"] { color: var(--appearance-accent); }
+    html[data-accent] .search-hit { animation-name: studyhub-search-hit-accent; }
+    @keyframes studyhub-search-hit-accent {
+      0%, 55% { box-shadow: 0 0 0 2px var(--appearance-accent), 0 0 0 6px var(--appearance-accent-soft); }
+      100% { box-shadow: 0 0 0 0 transparent; }
+    }
+
+    /* Tailwind červené utility (i varianty s průhledností a hoverem) */
+    html[data-accent] [class~="bg-red-600"],
+    html[data-accent] [class~="bg-red-500"] { background-color: var(--appearance-accent-strong) !important; }
+    html[data-accent] [class~="hover:bg-red-500"]:hover,
+    html[data-accent] [class~="hover:bg-red-600"]:hover { background-color: var(--appearance-accent) !important; }
+    html[data-accent] [class~="bg-red-600/20"],
+    html[data-accent] [class~="bg-red-500/10"],
+    html[data-accent] [class~="bg-red-500/15"],
+    html[data-accent] [class~="hover:bg-red-600/20"]:hover,
+    html[data-accent] [class~="hover:bg-red-500/20"]:hover { background-color: var(--appearance-accent-soft) !important; }
+    html[data-accent] [class~="text-red-400"],
+    html[data-accent] [class~="text-red-300"],
+    html[data-accent] [class~="text-red-500"],
+    html[data-accent] [class~="hover:text-red-400"]:hover { color: var(--appearance-accent) !important; }
+    html[data-accent] [class~="border-red-500"],
+    html[data-accent] [class~="border-red-500/30"],
+    html[data-accent] [class~="border-red-500/40"],
+    html[data-accent] [class~="border-red-500/50"],
+    html[data-accent] [class~="border-red-500/70"],
+    html[data-accent] [class~="border-red-400/40"],
+    html[data-accent] [class~="hover:border-red-500"]:hover {
+      border-color: color-mix(in srgb, var(--appearance-accent) 42%, transparent) !important;
+    }
+    html[data-accent] [class~="focus:border-red-500"]:focus { border-color: var(--appearance-accent) !important; }
+    html[data-accent] [class~="accent-red-600"] { accent-color: var(--appearance-accent); }
+
+    /* OCR v globálním hledání */
+    .app-search-ocr { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; margin-top:.55rem; }
+    .app-search-ocr-button {
+      padding:.4rem .7rem; border:1px solid var(--surface-border); border-radius:.6rem;
+      color:var(--appearance-text); background:var(--appearance-accent-soft);
+      font:inherit; font-size:.7rem; font-weight:700; cursor:pointer;
+    }
+    .app-search-ocr-button:hover:not(:disabled) { border-color:var(--appearance-accent); }
+    .app-search-ocr-button:disabled { opacity:.55; cursor:default; }
+    .app-search-ocr-status { color:var(--appearance-muted); font-size:.68rem; }
