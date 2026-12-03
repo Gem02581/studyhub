@@ -362,8 +362,28 @@
             class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500" />
         </div>
         <div>
-          <label class="block text-xs text-gray-400 mb-1">Třída</label>
-          <select id="regClass" required class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500"></select>
+          <label id="regClassLabel" for="regClassTrigger" class="block text-xs text-gray-400 mb-1">Třída</label>
+          <div id="regClassPicker" class="class-picker" data-open="false">
+            <button type="button" id="regClassTrigger" class="class-picker-trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="regClassLabel regClassTriggerField">
+              <span class="class-picker-value">
+                <span class="class-picker-code" id="regClassTriggerCode">T2A</span>
+                <span class="class-picker-text">
+                  <strong id="regClassTriggerField">Počítačové sítě a programování</strong>
+                  <small id="regClassTriggerYear">2. ročník</small>
+                </span>
+              </span>
+              <i class="icon-chevron-down ui-icon class-picker-chevron" aria-hidden="true"></i>
+            </button>
+            <select id="regClass" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+            <div id="regClassBackdrop" class="class-picker-backdrop hidden"></div>
+            <div id="regClassPanel" class="class-picker-panel hidden">
+              <div class="class-picker-sheet-head">
+                <span class="class-picker-sheet-grab" aria-hidden="true"></span>
+                <strong>Vyber svou třídu</strong>
+              </div>
+              <div id="regClassList" class="class-picker-list" role="listbox" aria-labelledby="regClassLabel"></div>
+            </div>
+          </div>
         </div>
         <button type="submit" id="regSubmitBtn" class="w-full bg-red-600 hover:bg-red-500 text-white font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer">
           Vytvořit školní účet
@@ -4024,10 +4044,124 @@
 
     function renderClassSelect() {
       const select = document.getElementById("regClass");
+      const list = document.getElementById("regClassList");
       if (!select) return;
       select.innerHTML = CLASSES.map(cls => `<option value="${cls.code}">${cls.code} — ${escapeHtml(cls.field)} (${cls.year}. ročník)</option>`).join("");
       select.value = activeClass;
+      if (list) {
+        list.innerHTML = CLASSES.map(cls => `
+          <button type="button" class="class-picker-option" role="option" aria-selected="${cls.code === activeClass}" data-class-code="${cls.code}">
+            <span class="class-picker-option-code">${cls.code}</span>
+            <span class="class-picker-option-text">
+              <strong>${escapeHtml(cls.field)}</strong>
+              <small>${cls.year}. ročník</small>
+            </span>
+            <i class="icon-check ui-icon class-picker-option-check" aria-hidden="true"></i>
+          </button>
+        `).join("");
+        list.querySelectorAll(".class-picker-option").forEach(option => {
+          option.addEventListener("click", () => window.chooseRegClass(option.dataset.classCode));
+        });
+      }
+      syncRegClassPicker();
     }
+
+    function syncRegClassPicker() {
+      const select = document.getElementById("regClass");
+      if (!select) return;
+      const info = CLASSES.find(cls => cls.code === select.value) || CLASSES[0];
+      if (!info) return;
+      const codeEl = document.getElementById("regClassTriggerCode");
+      const fieldEl = document.getElementById("regClassTriggerField");
+      const yearEl = document.getElementById("regClassTriggerYear");
+      if (codeEl) codeEl.textContent = info.code;
+      if (fieldEl) fieldEl.textContent = info.field;
+      if (yearEl) yearEl.textContent = `${info.year}. ročník`;
+      document.querySelectorAll("#regClassList .class-picker-option").forEach(option => {
+        option.setAttribute("aria-selected", String(option.dataset.classCode === info.code));
+      });
+    }
+
+    function closeRegClassPicker(refocus) {
+      const picker = document.getElementById("regClassPicker");
+      const panel = document.getElementById("regClassPanel");
+      const backdrop = document.getElementById("regClassBackdrop");
+      const trigger = document.getElementById("regClassTrigger");
+      if (!picker || !panel) return;
+      picker.dataset.open = "false";
+      panel.classList.add("hidden");
+      delete panel.dataset.place;
+      if (backdrop) backdrop.classList.add("hidden");
+      if (trigger) {
+        trigger.setAttribute("aria-expanded", "false");
+        if (refocus) trigger.focus({ preventScroll: true });
+      }
+    }
+
+    function openRegClassPicker() {
+      const picker = document.getElementById("regClassPicker");
+      const panel = document.getElementById("regClassPanel");
+      const backdrop = document.getElementById("regClassBackdrop");
+      const trigger = document.getElementById("regClassTrigger");
+      if (!picker || !panel || !trigger) return;
+      picker.dataset.open = "true";
+      panel.classList.remove("hidden");
+      if (backdrop) backdrop.classList.remove("hidden");
+      trigger.setAttribute("aria-expanded", "true");
+      const isDesktop = window.matchMedia("(min-width: 641px)").matches;
+      const triggerBox = trigger.getBoundingClientRect();
+      if (isDesktop && triggerBox.top > window.innerHeight / 2) panel.dataset.place = "above";
+      const selected = panel.querySelector('.class-picker-option[aria-selected="true"]') || panel.querySelector(".class-picker-option");
+      if (selected) {
+        selected.scrollIntoView({ block: "nearest" });
+        if (isDesktop) selected.focus({ preventScroll: true });
+      }
+    }
+
+    window.chooseRegClass = function(code) {
+      const select = document.getElementById("regClass");
+      if (!select || !CLASS_CODES.includes(code)) {
+        closeRegClassPicker(true);
+        return;
+      }
+      select.value = code;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      syncRegClassPicker();
+      closeRegClassPicker(true);
+    };
+
+    (function initRegClassPicker() {
+      const trigger = document.getElementById("regClassTrigger");
+      const panel = document.getElementById("regClassPanel");
+      const backdrop = document.getElementById("regClassBackdrop");
+      if (!trigger || !panel) return;
+      trigger.addEventListener("click", () => {
+        if (panel.classList.contains("hidden")) openRegClassPicker();
+        else closeRegClassPicker(true);
+      });
+      if (backdrop) backdrop.addEventListener("click", () => closeRegClassPicker(true));
+      panel.addEventListener("keydown", event => {
+        const options = Array.from(panel.querySelectorAll(".class-picker-option"));
+        if (!options.length) return;
+        const index = options.indexOf(document.activeElement);
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          const step = event.key === "ArrowDown" ? 1 : -1;
+          options[(index + step + options.length) % options.length].focus();
+        } else if (event.key === "Home" || event.key === "End") {
+          event.preventDefault();
+          options[event.key === "Home" ? 0 : options.length - 1].focus();
+        }
+      });
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !panel.classList.contains("hidden")) closeRegClassPicker(true);
+      });
+      document.addEventListener("pointerdown", event => {
+        if (panel.classList.contains("hidden")) return;
+        const inner = event.target instanceof Element && event.target.closest("#regClassPicker");
+        if (!inner) closeRegClassPicker(false);
+      });
+    })();
 
     function updateClassLabels() {
       const info = getClassInfo(activeClass);
