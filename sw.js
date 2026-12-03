@@ -1,8 +1,8 @@
-// StudyHub – offline shell. Navigace je network-first (vždy čerstvá appka),
-// statické assety cache-first, cizí domény (Supabase, CDN) se nechají být.
-const CACHE_NAME = "studyhub-shell-v1";
+// StudyHub – offline shell.
+// Navigace i /assets/ jsou network-first: po deployi se vždy načte čerstvé CSS
+// a cache slouží jen jako záloha, když je klient offline (žádné staré assety).
+const CACHE_NAME = "studyhub-shell-v2";
 const SHELL = [
-  "/",
   "/index.html",
   "/assets/studyhub.css",
   "/manifest.webmanifest",
@@ -11,20 +11,35 @@ const SHELL = [
 ];
 
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(SHELL))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // Každý soubor zvlášť, aby jeden 404 neshodil celou instalaci.
+    await Promise.all(SHELL.map(url => cache.add(url).catch(() => {})));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
+
+async function networkFirst(event, request, cacheKey) {
+  const key = cacheKey || request;
+  const cache = await caches.open(CACHE_NAME);
+  try {
+    const response = await fetch(request, { cache: "no-cache" });
+    if (response && response.ok) event.waitUntil(cache.put(key, response.clone()).catch(() => {}));
+    return response;
+  } catch (error) {
+    const hit = await cache.match(key);
+    if (hit) return hit;
+    throw error;
+  }
+}
 
 self.addEventListener("fetch", event => {
   const request = event.request;
@@ -34,25 +49,11 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then(response => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put("/index.html", copy));
-          return response;
-        })
-        .catch(() => caches.match("/index.html").then(hit => hit || caches.match("/")))
-    );
+    event.respondWith(networkFirst(event, request, "/index.html"));
     return;
   }
 
   if (url.pathname.startsWith("/assets/") || url.pathname === "/manifest.webmanifest") {
-    event.respondWith(
-      caches.match(request).then(hit => hit || fetch(request).then(response => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-        return response;
-      }))
-    );
+    event.respondWith(networkFirst(event, request));
   }
 });

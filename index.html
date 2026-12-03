@@ -1691,10 +1691,17 @@
       overlay.classList.remove("flex");
     };
 
-    function initRealtimeChannel() {
+    async function initRealtimeChannel() {
       if (!sb || !currentUser) return;
       if (realtimeChannel) { try { sb.removeChannel(realtimeChannel); } catch (e) {} }
-      realtimeChannel = sb.channel("studyhub-live-" + activeClass.toLowerCase(), { config: { presence: { key: currentUser.email } } });
+      // Kanál je privátní: Realtime ověří u každé zprávy RLS na realtime.messages,
+      // takže pranky nejdou poslat z DevTools – broadcast smí jen admin.
+      try {
+        const { data } = await sb.auth.getSession();
+        const token = data && data.session ? data.session.access_token : "";
+        if (token) sb.realtime.setAuth(token);
+      } catch (e) { console.warn("Realtime auth se nepovedl:", e); }
+      realtimeChannel = sb.channel("studyhub-live-" + activeClass.toLowerCase(), { config: { private: true, presence: { key: currentUser.email } } });
       realtimeChannel
         .on("presence", { event: "sync" }, () => {
           onlineUsers = Object.keys(realtimeChannel.presenceState());
@@ -1717,9 +1724,11 @@
         .on("broadcast", { event: "prank_popup" }, ({ payload }) => {
           if (payload && currentUser && (payload.target === "ALL" || payload.target === currentUser.email)) showBrowserPrankPopup(payload);
         })
-        .subscribe(async (status) => {
+        .subscribe(async (status, err) => {
           if (status === "SUBSCRIBED") {
             await realtimeChannel.track({ email: currentUser.email, name: currentUser.name, online_at: new Date().toISOString() });
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            console.warn("Realtime kanál se nepřipojil:", (err && err.message) || status);
           }
         });
     }
@@ -2889,10 +2898,34 @@
       return id;
     };
 
+    // Řádky ve state mají camelCase, ale Supabase sloupce jsou snake_case.
+    // Vracení smazaného proto musí sloupce pojmenovat přesně, jinak insert spadne.
+    const RESTORE_COLUMNS = {
+      notes: row => ({
+        subject: row.subject, class_code: row.classCode, type: row.type, title: row.title,
+        content: row.content || "", file_name: row.fileName || "", image_data: row.imageData || "",
+        author_email: row.author
+      }),
+      exams: row => ({
+        subject: row.subject, class_code: row.classCode, topic: row.topic,
+        exam_date: row.date, author_email: row.author
+      }),
+      qa: row => ({
+        subject: row.subject, class_code: row.classCode, question: row.question,
+        replies: Array.isArray(row.replies) ? row.replies : [], author_email: row.author
+      })
+    };
+
     async function restoreRow(table, row) {
       if (!row || !sb) return;
-      const payload = { ...row };
-      ["id", "created_at", "images", "author", "classCode"].forEach(key => delete payload[key]);
+      const toColumns = RESTORE_COLUMNS[table];
+      if (!toColumns) return;
+      const payload = toColumns(row);
+      const missing = Object.keys(payload).filter(key => payload[key] === undefined || payload[key] === null);
+      if (missing.length) {
+        window.studyhubToast("Vrácení se nepovedlo: chybí " + missing.join(", ") + ".", { type: "error" });
+        return;
+      }
       const { error } = await insertRow(table, payload);
       if (error) {
         window.studyhubToast("Vrácení se nepovedlo: " + error.message, { type: "error" });
@@ -3813,10 +3846,10 @@
       const chatMessage = state.globalChat.find(message => Number(message.id) === Number(qaId));
       const restorePayload = snapshot || (chatMessage ? {
         subject: "__GLOBAL_CHAT__",
-        class_code: chatMessage.classCode,
+        classCode: chatMessage.classCode,
         question: chatMessage.message,
         replies: [],
-        author_email: chatMessage.author
+        author: chatMessage.author
       } : null);
       const { error } = await sb.from("qa").delete().eq("id", qaId);
       if (error) return window.studyhubToast("Smazání se nepovedlo: " + error.message, { type: "error" });
