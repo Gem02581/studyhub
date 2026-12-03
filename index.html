@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0d11" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
   <title>StudyHub — Zápisy, testy & AI taháky</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -518,10 +521,17 @@
           <p>Prohledá všechny třídy a předměty – názvy, obsah zápisů, termíny testů i poradnu.</p>
           <div class="app-search-field">
             <i class="icon-search ui-icon" aria-hidden="true"></i>
-            <input id="globalSearchInput" type="search" autocomplete="off" placeholder="Např. IP adresace, harmonické kmitání, maturita…" oninput="window.renderGlobalSearch()" />
+            <input id="globalSearchInput" type="search" autocomplete="off" placeholder="Např. IP adresace, harmonické kmitání, maturita…" oninput="window.queueGlobalSearch()" />
             <button type="button" class="app-search-clear" aria-label="Vymazat hledání" onclick="window.clearGlobalSearch()">✕</button>
           </div>
           <p id="globalSearchSummary" class="app-search-summary" role="status" aria-live="polite"></p>
+          <div class="app-search-filters" role="group" aria-label="Filtry hledání">
+            <button type="button" class="search-chip is-active" data-search-kind="all" aria-pressed="true" onclick="window.setSearchFilter('kind', 'all')">Vše</button>
+            <button type="button" class="search-chip" data-search-kind="note" aria-pressed="false" onclick="window.setSearchFilter('kind', 'note')">📝 Zápisy</button>
+            <button type="button" class="search-chip" data-search-kind="exam" aria-pressed="false" onclick="window.setSearchFilter('kind', 'exam')">📅 Testy</button>
+            <button type="button" class="search-chip" data-search-kind="qa" aria-pressed="false" onclick="window.setSearchFilter('kind', 'qa')">❓ Dotazy</button>
+            <button type="button" class="search-chip" data-search-class="mine" aria-pressed="false" onclick="window.setSearchFilter('onlyMyClass', !this.classList.contains('is-active'))">Jen moje třída</button>
+          </div>
           <div class="app-search-ocr">
             <button type="button" id="ocrIndexBtn" class="app-search-ocr-button" onclick="window.indexPhotosForSearch()">
               🔎 Prohledat text na fotkách
@@ -639,9 +649,15 @@
               <textarea id="noteContent" rows="4" maxlength="5000" placeholder="Volitelné: Napiš nebo vlož text zápisu (pokud nahráváš jen fotky, klidně nech prázdné)..." class="w-full bg-darkbg border border-gray-700 rounded-lg p-3 text-xs"></textarea>
 
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-darkbg p-3 rounded-lg border border-gray-800">
-                <div>
-                  <label class="block text-[11px] text-gray-400 mb-1">📷 Přiložit 1 nebo více fotek najednou:</label>
+                <div class="note-upload-zone flex-1" id="noteUploadZone">
+                  <label class="block text-[11px] text-gray-400 mb-1" for="noteFile">📷 Přiložit fotky – vyber, vyfoť, přetáhni nebo vlož přes Ctrl+V:</label>
                   <input id="noteFile" type="file" multiple accept="image/*,.pdf,.txt" class="text-xs text-gray-300" />
+                  <input id="noteCamera" type="file" accept="image/*" capture="environment" class="hidden" />
+                  <div class="flex flex-wrap items-center gap-2 mt-2">
+                    <button type="button" class="bg-gray-800 hover:bg-gray-700 text-gray-200 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-gray-700 lg:hidden" onclick="document.getElementById('noteCamera').click()">📸 Vyfotit</button>
+                    <span id="noteFileHint" class="text-[10px] text-gray-500">Screenshot z clipboardu stačí vložit do formuláře.</span>
+                  </div>
+                  <ul id="noteFileList" class="note-file-list"></ul>
                 </div>
                 <button type="submit" id="uploadSubmitBtn" class="bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-lg text-xs font-semibold shrink-0 cursor-pointer">
                   Nahrát do předmětu
@@ -650,6 +666,11 @@
               <p id="uploadError" class="text-xs text-red-400 hidden"></p>
             </form>
 
+            <div class="note-filters" role="group" aria-label="Filtr zápisů">
+              <button type="button" class="note-filter is-active" data-note-filter="all" aria-pressed="true" onclick="window.setNoteFilter('all')">Vše <span id="noteFilterAllCount">0</span></button>
+              <button type="button" class="note-filter" data-note-filter="mine" aria-pressed="false" onclick="window.setNoteFilter('mine')">Moje <span id="noteFilterMineCount">0</span></button>
+              <button type="button" class="note-filter" data-note-filter="saved" aria-pressed="false" onclick="window.setNoteFilter('saved')">★ Uložené <span id="noteFilterSavedCount">0</span></button>
+            </div>
             <div id="notesList" class="space-y-3"></div>
           </section>
 
@@ -722,6 +743,7 @@
         </select>
       </div>
 
+      <button type="button" id="chatJumpToLatest" class="chat-jump" hidden onclick="window.jumpToLatestChat()">↓ Nové zprávy</button>
       <form id="globalChatForm" class="p-3 border-t border-gray-800 bg-gray-900/70 flex gap-2">
         <input id="globalChatInput" type="text" required maxlength="350" autocomplete="off" placeholder="Napiš zprávu celé třídě..."
           class="flex-1 bg-darkbg border border-gray-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500" />
@@ -1305,12 +1327,35 @@
       return CLASSES.find(cls => cls.code === code) || CLASSES.find(cls => cls.code === DEFAULT_CLASS) || CLASSES[0];
     }
 
+    function readClassFromUrl() {
+      try {
+        const fromUrl = String(new URLSearchParams(location.search).get("trida") || "").toUpperCase();
+        return CLASS_CODES.includes(fromUrl) ? fromUrl : "";
+      } catch (e) { return ""; }
+    }
+
+    function syncClassToUrl(code) {
+      try {
+        const url = new URL(location.href);
+        if (url.searchParams.get("trida") === code) return;
+        url.searchParams.set("trida", code);
+        history.replaceState({ trida: code }, "", url);
+      } catch (e) {}
+    }
+
     function readSavedClass() {
+      const fromUrl = readClassFromUrl();
+      if (fromUrl) return fromUrl;
       try {
         const saved = String(localStorage.getItem("studyhub_class_v1") || "").toUpperCase();
         return CLASS_CODES.includes(saved) ? saved : DEFAULT_CLASS;
       } catch (e) { return DEFAULT_CLASS; }
     }
+
+    window.addEventListener("popstate", () => {
+      const fromUrl = readClassFromUrl();
+      if (fromUrl && fromUrl !== activeClass) window.setActiveClass(fromUrl, { keepSubject: true });
+    });
 
     function readSavedGroup() {
       try {
@@ -1918,7 +1963,17 @@
     // ============================================================================
     window.toggleMobileChat = function() {
       const panel = document.getElementById("globalChatSidebar");
-      if (panel) panel.classList.toggle("translate-x-full");
+      if (!panel) return;
+      panel.classList.toggle("translate-x-full");
+      if (panel.classList.contains("translate-x-full")) return;
+      chatUnreadCount = 0;
+      const messages = state.globalChat.filter(isInActiveClass);
+      if (messages.length) lastSeenChatId = messages[messages.length - 1].id;
+      updateChatUnreadBadge();
+      requestAnimationFrame(() => {
+        const box = document.getElementById("globalChatMessages");
+        if (box) box.scrollTop = box.scrollHeight;
+      });
     };
 
     function parseNoteImages(rawImageData) {
@@ -2226,20 +2281,76 @@
       try { return new Date(isoString).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; }
     }
 
+    let chatUnreadCount = 0;
+    let lastSeenChatId = 0;
+
+    function chatPanelIsOpen() {
+      const panel = document.getElementById("globalChatSidebar");
+      if (!panel) return false;
+      if (window.matchMedia("(min-width: 1024px)").matches) return true;
+      return !panel.classList.contains("translate-x-full");
+    }
+
+    function updateChatUnreadBadge() {
+      const toggle = document.getElementById("mobileChatToggle");
+      const label = document.getElementById("mobileChatLabel");
+      if (!toggle) return;
+      let dot = toggle.querySelector(".chat-unread-dot");
+      if (chatUnreadCount > 0) {
+        if (!dot) {
+          dot = document.createElement("span");
+          dot.className = "chat-unread-dot";
+          dot.setAttribute("aria-hidden", "true");
+          toggle.appendChild(dot);
+        }
+        dot.textContent = chatUnreadCount > 9 ? "9+" : String(chatUnreadCount);
+        toggle.classList.add("has-unread");
+        if (label) label.textContent = `💬 Chat ${activeClass} · ${chatUnreadCount} nových`;
+      } else {
+        if (dot) dot.remove();
+        toggle.classList.remove("has-unread");
+        if (label) label.textContent = `💬 Chat ${activeClass}`;
+      }
+    }
+
+    window.jumpToLatestChat = function() {
+      const box = document.getElementById("globalChatMessages");
+      if (!box) return;
+      box.scrollTop = box.scrollHeight;
+      const messages = state.globalChat.filter(isInActiveClass);
+      if (messages.length) lastSeenChatId = messages[messages.length - 1].id;
+      chatUnreadCount = 0;
+      updateChatUnreadBadge();
+      const pill = document.getElementById("chatJumpToLatest");
+      if (pill) pill.hidden = true;
+    };
+
     function renderGlobalChat() {
       const box = document.getElementById("globalChatMessages");
       if (!box) return;
       const messages = state.globalChat.filter(isInActiveClass);
+      const previousScrollTop = box.scrollTop;
+      const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+      const previousSeen = lastSeenChatId;
+      const myEmail = currentUser ? String(currentUser.email).toLowerCase() : "";
+
       if (!messages.length) {
         box.innerHTML = `<p class="text-xs text-gray-500 text-center my-auto">Zatím žádné zprávy v ${escapeHtml(activeClass)}. Napiš do třídního chatu první!</p>`;
+        lastSeenChatId = 0;
+        chatUnreadCount = 0;
+        updateChatUnreadBadge();
         return;
       }
 
+      let dividerShown = previousSeen === 0;
       box.innerHTML = messages.map(msg => {
         const u = getDisplayUser(msg.author);
         const isMe = currentUser && u.email === currentUser.email.toLowerCase();
         const tagHtml = u.tag ? `<span class="px-1 py-0.2 text-[9px] font-bold rounded bg-purple-600/30 text-purple-300 border border-purple-500/40">${escapeHtml(u.tag)}</span>` : "";
+        const showDivider = !dividerShown && Number(msg.id) > previousSeen;
+        if (showDivider) dividerShown = true;
         return `
+          ${showDivider ? `<div class="chat-divider" role="separator"><span>Nové zprávy</span></div>` : ""}
           <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
             <div class="flex items-center gap-1.5 mb-1 px-1">
               <button type="button" onclick="window.openProfileModal('${escapeHtml(u.email)}')" class="flex items-center gap-1.5 hover:underline cursor-pointer">
@@ -2258,8 +2369,35 @@
           </div>
         `;
       }).join("");
-      box.scrollTop = box.scrollHeight;
+
+      const lastId = messages[messages.length - 1].id;
+      const unseen = messages.filter(msg => Number(msg.id) > previousSeen && String(msg.author || "").toLowerCase() !== myEmail);
+      if (!previousSeen || chatPanelIsOpen()) {
+        box.scrollTop = box.scrollHeight;
+        lastSeenChatId = lastId;
+        chatUnreadCount = 0;
+      } else {
+        lastSeenChatId = previousSeen;
+        chatUnreadCount = Math.max(chatUnreadCount, unseen.length);
+        box.scrollTop = wasNearBottom ? box.scrollHeight : previousScrollTop;
+      }
+
+      const pill = document.getElementById("chatJumpToLatest");
+      if (pill) pill.hidden = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+      updateChatUnreadBadge();
     }
+
+    document.getElementById("globalChatMessages")?.addEventListener("scroll", () => {
+      const box = document.getElementById("globalChatMessages");
+      const pill = document.getElementById("chatJumpToLatest");
+      if (!box || !pill) return;
+      const awayFromBottom = box.scrollHeight - box.scrollTop - box.clientHeight > 60;
+      pill.hidden = !awayFromBottom;
+      if (!awayFromBottom && chatUnreadCount) {
+        chatUnreadCount = 0;
+        updateChatUnreadBadge();
+      }
+    });
 
     let lastChatSentTime = 0;
     document.getElementById("globalChatForm").addEventListener("submit", async (e) => {
@@ -2288,7 +2426,7 @@
         replies: [targetUser.name],
         author_email: targetEmail
       });
-      if (error) return alert("Chyba odeslání zprávy: " + error.message);
+      if (error) return window.studyhubToast("Zprávu se nepovedlo odeslat: " + error.message, { type: "error" });
       await refreshGlobalChatOnly();
       renderGlobalChat();
     });
@@ -2687,6 +2825,217 @@
       return isAdmin() || currentUser.email.toLowerCase() === String(authorEmail).toLowerCase();
     }
 
+    // ============================================================================
+    // OZNÁMENÍ (toasty) A VRÁCENÍ SMAZANÉHO
+    // ============================================================================
+    const toastTimers = new Map();
+    let toastSeq = 0;
+
+    window.studyhubToast = function(message, options = {}) {
+      const type = ["success", "error", "info"].includes(options.type) ? options.type : "info";
+      const timeout = options.timeout === undefined ? (options.actionLabel ? 7000 : 3600) : options.timeout;
+      let stack = document.getElementById("studyhubToastStack");
+      if (!stack) {
+        stack = document.createElement("div");
+        stack.id = "studyhubToastStack";
+        stack.className = "studyhub-toast-stack";
+        stack.setAttribute("role", "region");
+        stack.setAttribute("aria-label", "Oznámení");
+        stack.setAttribute("aria-live", "polite");
+        document.body.appendChild(stack);
+      }
+
+      const toast = document.createElement("div");
+      toast.className = "studyhub-toast is-" + type;
+      const icon = document.createElement("span");
+      icon.className = "studyhub-toast-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = type === "success" ? "✅" : type === "error" ? "⚠️" : "ℹ️";
+      const label = document.createElement("span");
+      label.className = "studyhub-toast-text";
+      label.textContent = message;
+      toast.append(icon, label);
+
+      const id = ++toastSeq;
+      const dismiss = () => {
+        clearTimeout(toastTimers.get(id));
+        toastTimers.delete(id);
+        toast.classList.add("is-leaving");
+        setTimeout(() => toast.remove(), 200);
+      };
+
+      if (options.actionLabel) {
+        const action = document.createElement("button");
+        action.type = "button";
+        action.className = "studyhub-toast-action";
+        action.textContent = options.actionLabel;
+        action.addEventListener("click", () => {
+          dismiss();
+          try { options.onAction?.(); } catch (error) { console.error(error); }
+        });
+        toast.appendChild(action);
+      }
+
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "studyhub-toast-close";
+      close.setAttribute("aria-label", "Zavřít oznámení");
+      close.textContent = "✕";
+      close.addEventListener("click", dismiss);
+      toast.appendChild(close);
+
+      stack.appendChild(toast);
+      if (timeout > 0) toastTimers.set(id, setTimeout(dismiss, timeout));
+      return id;
+    };
+
+    async function restoreRow(table, row) {
+      if (!row || !sb) return;
+      const payload = { ...row };
+      ["id", "created_at", "images", "author", "classCode"].forEach(key => delete payload[key]);
+      const { error } = await insertRow(table, payload);
+      if (error) {
+        window.studyhubToast("Vrácení se nepovedlo: " + error.message, { type: "error" });
+        return;
+      }
+      await window.loadAllFromSupabase();
+      window.studyhubToast("Vráceno zpět.", { type: "success", timeout: 2400 });
+    }
+
+    // ============================================================================
+    // ULOŽENÉ ZÁPISY (hvězdička) A FILTR ZÁPISŮ
+    // ============================================================================
+    const SAVED_NOTES_KEY = "studyhub_saved_notes_v1";
+    let noteFilter = "all";
+
+    function readSavedNoteIds() {
+      try {
+        const stored = JSON.parse(localStorage.getItem(SAVED_NOTES_KEY) || "[]");
+        return new Set((Array.isArray(stored) ? stored : []).map(Number));
+      } catch (e) { return new Set(); }
+    }
+
+    function writeSavedNoteIds(ids) {
+      try { localStorage.setItem(SAVED_NOTES_KEY, JSON.stringify([...ids])); } catch (e) {}
+    }
+
+    window.toggleNoteSaved = function(noteId) {
+      const ids = readSavedNoteIds();
+      const id = Number(noteId);
+      const nowSaved = !ids.has(id);
+      if (nowSaved) ids.add(id); else ids.delete(id);
+      writeSavedNoteIds(ids);
+      renderAll();
+      window.studyhubToast(nowSaved ? "Přidáno do ★ Uložené." : "Odebráno z ★ Uložené.", { type: "success", timeout: 2200 });
+    };
+
+    window.setNoteFilter = function(filter) {
+      noteFilter = ["all", "mine", "saved"].includes(filter) ? filter : "all";
+      renderAll();
+    };
+
+    // ============================================================================
+    // SOUBORY K NAHRÁNÍ (výběr, foťák, drag & drop, Ctrl+V)
+    // ============================================================================
+    let pendingNoteFiles = [];
+
+    function renderPendingNoteFiles() {
+      const list = document.getElementById("noteFileList");
+      if (!list) return;
+      list.replaceChildren();
+      pendingNoteFiles.forEach((file, index) => {
+        const item = document.createElement("li");
+        item.className = "note-file-chip";
+        if (file.type && file.type.startsWith("image/")) {
+          const thumb = document.createElement("img");
+          thumb.alt = "";
+          thumb.src = URL.createObjectURL(file);
+          thumb.addEventListener("load", () => URL.revokeObjectURL(thumb.src), { once: true });
+          item.appendChild(thumb);
+        }
+        const name = document.createElement("span");
+        name.textContent = `${file.name || "fotka"} · ${Math.max(1, Math.round(file.size / 1024))} kB`;
+        item.appendChild(name);
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.setAttribute("aria-label", `Odebrat ${file.name || "soubor"}`);
+        remove.textContent = "✕";
+        remove.addEventListener("click", () => window.removeNoteFile(index));
+        item.appendChild(remove);
+        list.appendChild(item);
+      });
+      const hint = document.getElementById("noteFileHint");
+      if (hint) {
+        hint.textContent = pendingNoteFiles.length
+          ? `${countWord(pendingNoteFiles.length, "soubor připraven", "soubory připraveny", "souborů připraveno")} k nahrání.`
+          : "Screenshot z clipboardu stačí vložit do formuláře.";
+      }
+    }
+
+    window.addNoteFiles = function(fileList) {
+      Array.from(fileList || []).forEach(file => {
+        const duplicate = pendingNoteFiles.some(existing => existing.name === file.name && existing.size === file.size);
+        if (!duplicate) pendingNoteFiles.push(file);
+      });
+      renderPendingNoteFiles();
+    };
+
+    window.removeNoteFile = function(index) {
+      pendingNoteFiles.splice(index, 1);
+      renderPendingNoteFiles();
+    };
+
+    window.clearPendingNoteFiles = function() {
+      pendingNoteFiles = [];
+      const input = document.getElementById("noteFile");
+      if (input) input.value = "";
+      renderPendingNoteFiles();
+    };
+
+    window.getPendingNoteFiles = function() { return pendingNoteFiles.slice(); };
+
+    document.getElementById("noteFile")?.addEventListener("change", event => {
+      window.addNoteFiles(event.target.files);
+      event.target.value = "";
+    });
+
+    document.getElementById("noteCamera")?.addEventListener("change", event => {
+      window.addNoteFiles(event.target.files);
+      event.target.value = "";
+    });
+
+    document.addEventListener("paste", event => {
+      const form = document.getElementById("noteForm");
+      if (!form || form.classList.contains("hidden")) return;
+      const files = Array.from(event.clipboardData?.items || [])
+        .filter(item => item.kind === "file")
+        .map(item => item.getAsFile())
+        .filter(Boolean);
+      if (!files.length) return;
+      event.preventDefault();
+      window.addNoteFiles(files);
+      window.studyhubToast(`Vloženo z clipboardu: ${countWord(files.length, "soubor", "soubory", "souborů")}.`, { type: "success", timeout: 2400 });
+    });
+
+    (() => {
+      const zone = document.getElementById("noteUploadZone");
+      if (!zone) return;
+      ["dragenter", "dragover"].forEach(type => zone.addEventListener(type, event => {
+        event.preventDefault();
+        zone.classList.add("is-dragging");
+      }));
+      ["dragleave", "dragend", "drop"].forEach(type => zone.addEventListener(type, event => {
+        event.preventDefault();
+        zone.classList.remove("is-dragging");
+      }));
+      zone.addEventListener("drop", event => {
+        const files = Array.from(event.dataTransfer?.files || []);
+        if (!files.length) return;
+        window.addNoteFiles(files);
+        window.studyhubToast(`Přidáno přetažením: ${countWord(files.length, "soubor", "soubory", "souborů")}.`, { type: "success", timeout: 2400 });
+      });
+    })();
+
     function renderAll() {
       renderBakalariAlerts();
       renderQuickDashboard();
@@ -2731,7 +3080,25 @@
         `;
       }).join("") : `<p class="text-xs text-gray-500 col-span-3">Pro předmět ${subj.code} zatím není zapsaný žádný test.</p>`;
 
-      const notes = state.notes.filter(n => n.subject === activeSubject && isInActiveClass(n));
+      const subjectNotes = state.notes.filter(n => n.subject === activeSubject && isInActiveClass(n));
+      const savedNoteIds = readSavedNoteIds();
+      const myEmail = currentUser ? String(currentUser.email).toLowerCase() : "";
+      const notes = subjectNotes.filter(note => {
+        if (noteFilter === "mine") return String(note.author || "").toLowerCase() === myEmail;
+        if (noteFilter === "saved") return savedNoteIds.has(Number(note.id));
+        return true;
+      });
+      const allCountEl = document.getElementById("noteFilterAllCount");
+      if (allCountEl) allCountEl.textContent = String(subjectNotes.length);
+      const mineCountEl = document.getElementById("noteFilterMineCount");
+      if (mineCountEl) mineCountEl.textContent = String(subjectNotes.filter(note => String(note.author || "").toLowerCase() === myEmail).length);
+      const savedCountEl = document.getElementById("noteFilterSavedCount");
+      if (savedCountEl) savedCountEl.textContent = String(subjectNotes.filter(note => savedNoteIds.has(Number(note.id))).length);
+      document.querySelectorAll("[data-note-filter]").forEach(button => {
+        const active = button.dataset.noteFilter === noteFilter;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
       document.getElementById("notesList").innerHTML = notes.length ? notes.map(n => {
         const imgs = n.images && n.images.length ? n.images : parseNoteImages(n.imageData);
         const noteLikes = state.likes.filter(l => l.note_id === n.id);
@@ -2750,6 +3117,7 @@
             </label>
             <div class="flex items-center gap-2 text-[11px]">
               ${renderUserInlineBadge(n.author)}
+              <button type="button" onclick="window.toggleNoteSaved(${n.id})" aria-pressed="${savedNoteIds.has(Number(n.id))}" title="${savedNoteIds.has(Number(n.id)) ? 'Odebrat z uložených' : 'Uložit mezi oblíbené'}" aria-label="${savedNoteIds.has(Number(n.id)) ? 'Odebrat z uložených' : 'Uložit mezi oblíbené'}" class="note-star${savedNoteIds.has(Number(n.id)) ? ' is-on' : ''}">${savedNoteIds.has(Number(n.id)) ? '★' : '☆'}</button>
               <button type="button" onclick="window.toggleNoteLike(${n.id})"
                 class="flex items-center gap-1 px-2 py-0.5 rounded-lg border transition cursor-pointer ${
                   iLiked ? 'bg-red-600/25 border-red-500 text-red-300 font-bold' : 'bg-gray-800 border-gray-700 text-gray-300 hover:border-red-500/60'
@@ -2774,7 +3142,7 @@
             </div>
           ` : (n.fileName ? `<div class="pl-6"><span class="inline-block text-[10px] bg-gray-800 border border-gray-700 px-2 py-1 rounded text-gray-300">📎 ${escapeHtml(n.fileName)}</span></div>` : '')}
         </div>
-      `}).join("") : `<p class="text-xs text-gray-500">Zatím žádné zápisy ani fotky pro ${subj.code}. Nahraj první!</p>`;
+      `}).join("") : `<p class="text-xs text-gray-500">${subjectNotes.length && noteFilter !== "all" ? "Tomuto filtru neodpovídá žádný zápis." : `Zatím žádné zápisy ani fotky pro ${subj.code}. Nahraj první!`}</p>`;
 
       const qas = state.qa.filter(q => q.subject === activeSubject && isInActiveClass(q));
       document.getElementById("qaList").innerHTML = qas.length ? qas.map(q => `
@@ -2809,7 +3177,7 @@
         : await sb.from("note_likes").insert([{ note_id: noteId, user_email: myEmail }]);
 
       if (res.error) {
-        alert("Chyba lajkování: " + res.error.message);
+        window.studyhubToast("Lajkování se nepovedlo: " + res.error.message, { type: "error" });
         return;
       }
       await window.loadAllFromSupabase();
@@ -3332,7 +3700,7 @@
       const title = document.getElementById("noteTitle").value.trim();
       const type = document.getElementById("noteType").value;
       const content = document.getElementById("noteContent").value.trim();
-      const files = Array.from(document.getElementById("noteFile").files || []);
+      const files = window.getPendingNoteFiles();
       const errEl = document.getElementById("uploadError");
       const btn = document.getElementById("uploadSubmitBtn");
 
@@ -3363,11 +3731,16 @@
 
       btn.textContent = "Nahrát do předmětu";
       btn.disabled = false;
-      if (error) return alert("Chyba ukládání: " + error.message);
+      if (error) {
+        window.studyhubToast("Nahrání se nepovedlo: " + error.message, { type: "error" });
+        return;
+      }
 
       e.target.reset();
+      window.clearPendingNoteFiles();
       window.toggleForm("noteForm");
       await window.loadAllFromSupabase();
+      window.studyhubToast(`Zápis „${title}“ je nahraný v ${activeSubject}.`, { type: "success" });
     });
 
     document.getElementById("examForm").addEventListener("submit", async (e) => {
@@ -3377,10 +3750,14 @@
         subject: activeSubject, class_code: activeClass, topic: document.getElementById("examTopic").value.trim(),
         exam_date: document.getElementById("examDate").value, author_email: currentUser.email
       });
-      if (error) return alert("Chyba ukládání termínu: " + error.message);
+      if (error) {
+        window.studyhubToast("Termín se nepovedlo uložit: " + error.message, { type: "error" });
+        return;
+      }
       e.target.reset();
       window.toggleForm("examForm");
       await window.loadAllFromSupabase();
+      window.studyhubToast("Termín testu je zapsaný.", { type: "success" });
     });
 
     document.getElementById("qaForm").addEventListener("submit", async (e) => {
@@ -3390,9 +3767,13 @@
         subject: activeSubject, class_code: activeClass, question: document.getElementById("qaQuestion").value.trim(),
         replies: [], author_email: currentUser.email
       });
-      if (error) return alert("Chyba ukládání dotazu: " + error.message);
+      if (error) {
+        window.studyhubToast("Dotaz se nepovedlo uložit: " + error.message, { type: "error" });
+        return;
+      }
       e.target.reset();
       await window.loadAllFromSupabase();
+      window.studyhubToast("Dotaz je přidaný.", { type: "success" });
     });
 
     window.addReply = async function(qaId) {
@@ -3407,23 +3788,40 @@
 
     window.deleteNote = async function(noteId) {
       if (!currentUser || !sb) return;
-      await sb.from("notes").delete().eq("id", noteId);
+      const snapshot = state.notes.find(note => Number(note.id) === Number(noteId));
+      const { error } = await sb.from("notes").delete().eq("id", noteId);
+      if (error) return window.studyhubToast("Smazání se nepovedlo: " + error.message, { type: "error" });
       await window.loadAllFromSupabase();
       if (!document.getElementById("profileModal").classList.contains("hidden")) window.openProfileModal();
       if (!document.getElementById("adminModal").classList.contains("hidden")) window.openAdminModal();
+      window.studyhubToast("Zápis smazán.", { actionLabel: "Vrátit", onAction: () => restoreRow("notes", snapshot) });
     };
 
     window.deleteExam = async function(examId) {
       if (!currentUser || !sb) return;
-      await sb.from("exams").delete().eq("id", examId);
+      const snapshot = state.exams.find(exam => Number(exam.id) === Number(examId));
+      const { error } = await sb.from("exams").delete().eq("id", examId);
+      if (error) return window.studyhubToast("Smazání se nepovedlo: " + error.message, { type: "error" });
       await window.loadAllFromSupabase();
       if (!document.getElementById("adminModal").classList.contains("hidden")) window.openAdminModal();
+      window.studyhubToast("Termín testu smazán.", { actionLabel: "Vrátit", onAction: () => restoreRow("exams", snapshot) });
     };
 
     window.deleteQa = async function(qaId) {
       if (!currentUser || !sb) return;
-      await sb.from("qa").delete().eq("id", qaId);
+      const snapshot = state.qa.find(item => Number(item.id) === Number(qaId));
+      const chatMessage = state.globalChat.find(message => Number(message.id) === Number(qaId));
+      const restorePayload = snapshot || (chatMessage ? {
+        subject: "__GLOBAL_CHAT__",
+        class_code: chatMessage.classCode,
+        question: chatMessage.message,
+        replies: [],
+        author_email: chatMessage.author
+      } : null);
+      const { error } = await sb.from("qa").delete().eq("id", qaId);
+      if (error) return window.studyhubToast("Smazání se nepovedlo: " + error.message, { type: "error" });
       await window.loadAllFromSupabase();
+      window.studyhubToast(chatMessage ? "Zpráva smazána." : "Dotaz smazán.", { actionLabel: "Vrátit", onAction: () => restoreRow("qa", restorePayload) });
     };
 
     // ============================================================================
@@ -3624,6 +4022,7 @@
       const changed = next !== activeClass;
       activeClass = next;
       try { localStorage.setItem("studyhub_class_v1", next); } catch (e) {}
+      syncClassToUrl(next);
       if (changed && !options.keepSubject) {
         activeSubject = SUBJECTS[0].code;
         activeAppView = "home";
@@ -3654,6 +4053,7 @@
       if (CLASS_CODES.includes(profileClass) && profileClass !== activeClass) {
         activeClass = profileClass;
         try { localStorage.setItem("studyhub_class_v1", profileClass); } catch (e) {}
+        syncClassToUrl(profileClass);
         activeSubject = SUBJECTS[0].code;
         renderClassTabs();
         updateClassLabels();
@@ -3779,6 +4179,78 @@
       }
     };
 
+    let searchFilters = { kind: "all", onlyMyClass: false };
+    let searchDebounceTimer = null;
+
+    window.queueGlobalSearch = function() {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(renderGlobalSearch, 140);
+    };
+
+    window.setSearchFilter = function(key, value) {
+      if (key === "kind") searchFilters.kind = value;
+      else if (key === "onlyMyClass") searchFilters.onlyMyClass = Boolean(value);
+      document.querySelectorAll("[data-search-kind]").forEach(button => {
+        const active = button.dataset.searchKind === searchFilters.kind;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+      document.querySelectorAll("[data-search-class]").forEach(button => {
+        button.classList.toggle("is-active", searchFilters.onlyMyClass);
+        button.setAttribute("aria-pressed", String(searchFilters.onlyMyClass));
+      });
+      renderGlobalSearch();
+    };
+
+    // Zvýraznění najde shodu i bez diakritiky a vrátí bezpečné HTML se <mark>.
+    function normalizeWithMap(value) {
+      const input = String(value || "");
+      let normalized = "";
+      const offsets = [];
+      for (let index = 0; index < input.length; index += 1) {
+        const base = input[index].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        for (let inner = 0; inner < base.length; inner += 1) {
+          normalized += base[inner];
+          offsets.push(index);
+        }
+      }
+      offsets.push(input.length);
+      return { normalized, offsets };
+    }
+
+    function highlightSearchText(value, terms) {
+      const input = String(value || "");
+      const needles = (terms || []).map(term => normalizeSearchText(term)).filter(Boolean);
+      if (!needles.length) return escapeHtml(input);
+      const { normalized, offsets } = normalizeWithMap(input);
+      const ranges = [];
+      needles.forEach(term => {
+        let from = 0;
+        while (from <= normalized.length) {
+          const at = normalized.indexOf(term, from);
+          if (at < 0) break;
+          ranges.push([offsets[at], offsets[at + term.length - 1] + 1]);
+          from = at + term.length;
+        }
+      });
+      if (!ranges.length) return escapeHtml(input);
+      ranges.sort((a, b) => a[0] - b[0]);
+      const merged = [];
+      ranges.forEach(range => {
+        const last = merged[merged.length - 1];
+        if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1]);
+        else merged.push([range[0], range[1]]);
+      });
+      let html = "";
+      let cursor = 0;
+      merged.forEach(([start, end]) => {
+        html += escapeHtml(input.slice(cursor, start));
+        html += `<mark class="search-mark">${escapeHtml(input.slice(start, end))}</mark>`;
+        cursor = end;
+      });
+      return html + escapeHtml(input.slice(cursor));
+    }
+
     function buildSearchResults(query) {
       const terms = normalizeSearchText(query).trim().split(/\s+/).filter(Boolean);
       if (!terms.length) return [];
@@ -3816,12 +4288,19 @@
       return results;
     }
 
+    function countWord(count, one, few, many) {
+      if (count === 1) return `${count} ${one}`;
+      if (count > 1 && count < 5) return `${count} ${few}`;
+      return `${count} ${many}`;
+    }
+
     function renderGlobalSearch() {
       const box = document.getElementById("globalSearchResults");
       if (!box) return;
       const input = document.getElementById("globalSearchInput");
       const summary = document.getElementById("globalSearchSummary");
       const query = input ? input.value.trim() : "";
+      const terms = normalizeSearchText(query).trim().split(/\s+/).filter(Boolean);
 
       const ocrCount = countPhotoOcr();
       const ocrStatus = document.getElementById("ocrStatus");
@@ -3839,29 +4318,47 @@
         return;
       }
 
-      const results = buildSearchResults(query)
+      const all = buildSearchResults(query);
+      const counts = { note: 0, exam: 0, qa: 0 };
+      all.forEach(result => { counts[result.kind] = (counts[result.kind] || 0) + 1; });
+      const results = all
+        .filter(result => searchFilters.kind === "all" || result.kind === searchFilters.kind)
+        .filter(result => !searchFilters.onlyMyClass || result.classCode === activeClass)
         .sort((a, b) => a.classCode.localeCompare(b.classCode) || a.subject.localeCompare(b.subject));
+
       if (summary) {
-        const word = results.length === 1 ? "výsledek" : results.length > 1 && results.length < 5 ? "výsledky" : "výsledků";
-        summary.textContent = `${results.length} ${word} pro „${query}“`;
+        if (!all.length) {
+          summary.textContent = `Nic jsme nenašli pro „${query}“.`;
+        } else {
+          const parts = [];
+          if (counts.note) parts.push(countWord(counts.note, "zápis", "zápisy", "zápisů"));
+          if (counts.exam) parts.push(countWord(counts.exam, "test", "testy", "testů"));
+          if (counts.qa) parts.push(countWord(counts.qa, "dotaz", "dotazy", "dotazů"));
+          summary.textContent = `${countWord(all.length, "výsledek", "výsledky", "výsledků")} pro „${query}“`
+            + (parts.length ? " — " + parts.join(" · ") : "")
+            + (searchFilters.onlyMyClass ? ` · jen ${activeClass}` : "")
+            + (searchFilters.kind !== "all" ? " · filtr typu" : "");
+        }
       }
 
       if (!results.length) {
-        box.innerHTML = `<p class="app-search-empty">Nic jsme nenašli. Zkus jiné slovo nebo kratší výraz.</p>`;
+        box.innerHTML = all.length
+          ? `<p class="app-search-empty">Tomuto filtru neodpovídá nic. Zruš filtr a uvidíš ${countWord(all.length, "výsledek", "výsledky", "výsledků")}.</p>`
+          : `<p class="app-search-empty">Nic jsme nenašli. Zkus jiné slovo nebo kratší výraz.</p>`;
         return;
       }
 
       box.innerHTML = results.slice(0, 80).map(result => `
-        <button type="button" class="app-search-result" onclick="window.openSearchResult('${result.classCode}', '${escapeHtml(result.subject)}', '${result.kind}', ${Number(result.id)})">
+        <button type="button" class="app-search-result" data-kind="${result.kind}" onclick="window.openSearchResult('${result.classCode}', '${escapeHtml(result.subject)}', '${result.kind}', ${Number(result.id)})">
           <span class="app-search-result-top">
             <span class="app-search-class">${result.classCode}</span>
             <span class="app-search-subject">${escapeHtml(result.subject)}</span>
             <span class="app-search-kind">${escapeHtml(result.kindLabel)}</span>
           </span>
-          <span class="app-search-title">${escapeHtml(result.title)}</span>
-          ${result.preview ? `<span class="app-search-preview">${escapeHtml(String(result.preview).slice(0, 220))}</span>` : ""}
+          <span class="app-search-title">${highlightSearchText(result.title, terms)}</span>
+          ${result.preview ? `<span class="app-search-preview">${highlightSearchText(String(result.preview).slice(0, 220), terms)}</span>` : ""}
         </button>
-      `).join("");
+      `).join("") + (results.length > 80 ? `<p class="app-search-empty">Zobrazeno prvních 80 z ${results.length} výsledků – upřesni hledání.</p>` : "");
     }
     window.renderGlobalSearch = renderGlobalSearch;
 
@@ -4004,6 +4501,53 @@
       renderTimetableChanges(state.alerts.filter(alert => isInActiveClass(alert) && weekAlertDates.has(alert.alert_date)));
     }
 
+    const modalFocusStacks = new Map();
+    const MODAL_FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+
+    function modalFocusable(modal) {
+      return [...modal.querySelectorAll(MODAL_FOCUSABLE)]
+        .filter(element => element.offsetParent !== null || element === document.activeElement);
+    }
+
+    function openModalFocusTrap(modal, id) {
+      if (modal.dataset.focusTrap === "on") return;
+      modal.dataset.focusTrap = "on";
+      const onKeydown = event => {
+        if (event.key !== "Tab") return;
+        const items = modalFocusable(modal);
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        const outside = !modal.contains(document.activeElement);
+        if (event.shiftKey && (document.activeElement === first || outside)) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || outside)) {
+          event.preventDefault();
+          first.focus();
+        }
+      };
+      modal.addEventListener("keydown", onKeydown);
+      modalFocusStacks.set(id, { previous: document.activeElement, onKeydown });
+      if (id !== "timetableModal") {
+        requestAnimationFrame(() => {
+          const items = modalFocusable(modal);
+          if (items.length) items[0].focus();
+        });
+      }
+    }
+
+    function closeModalFocusTrap(modal, id) {
+      if (modal.dataset.focusTrap !== "on") return;
+      delete modal.dataset.focusTrap;
+      const saved = modalFocusStacks.get(id);
+      modalFocusStacks.delete(id);
+      if (!saved) return;
+      modal.removeEventListener("keydown", saved.onKeydown);
+      if (id === "timetableModal") return;
+      if (saved.previous && saved.previous.isConnected && !modal.contains(saved.previous)) saved.previous.focus();
+    }
+
     window.toggleModal = function(id, options = {}) {
       const m = document.getElementById(id);
       if (!m) return;
@@ -4012,6 +4556,8 @@
       if (id === "timetableModal" && opening) timetableModalTrigger = document.activeElement;
       m.classList.toggle("hidden");
       m.classList.toggle("flex");
+      if (opening) openModalFocusTrap(m, id);
+      else closeModalFocusTrap(m, id);
       if (id === "timetableModal") {
         if (opening) {
           document.getElementById("timetableCloseButton").focus();
@@ -4022,6 +4568,22 @@
         }
       }
     };
+
+    // Esc zavírá vždy jen to, co je opravdu otevřené nahoře.
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+      const lightbox = document.getElementById("imageLightbox");
+      if (lightbox && !lightbox.classList.contains("hidden")) {
+        window.closeLightbox();
+        return;
+      }
+      const openModal = [...document.querySelectorAll('[id$="Modal"]')]
+        .reverse()
+        .find(element => element.tagName !== "DIALOG" && element.classList.contains("flex") && !element.classList.contains("hidden"));
+      if (!openModal) return;
+      if (openModal.id === "timetableModal" || openModal.id === "authModal") return;
+      window.toggleModal(openModal.id);
+    }, true);
 
     window.openLightbox = function(src) {
       document.getElementById("lightboxImg").src = src;
@@ -4198,6 +4760,13 @@
     renderTimetable();
     renderAll();
     initAuthSession();
+  </script>
+  <script>
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(error => console.warn("Offline režim se nepovedlo zapnout.", error));
+      });
+    }
   </script>
 </body>
 </html>
