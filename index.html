@@ -83,7 +83,16 @@
       theme: {
         extend: {
           colors: {
-            brand: '#dc2626',
+            brand: 'rgb(var(--appearance-accent-rgb) / <alpha-value>)',
+            red: {
+              200: 'rgb(var(--appearance-accent-rgb) / <alpha-value>)',
+              300: 'rgb(var(--appearance-accent-rgb) / <alpha-value>)',
+              400: 'rgb(var(--appearance-accent-rgb) / <alpha-value>)',
+              500: 'rgb(var(--appearance-accent-strong-rgb) / <alpha-value>)',
+              600: 'rgb(var(--appearance-accent-strong-rgb) / <alpha-value>)',
+              900: '#7f1d1d',
+              950: '#450a0a'
+            },
             darkbg: '#0b0d11',
             cardbg: '#151821'
           }
@@ -1195,9 +1204,9 @@
     // ============================================================================
     // Seznam tříd. Novou třídu stačí přidat sem a do SCHEDULES níže.
     const CLASSES = [
-      { code: "T1A", field: "Technické lyceum", year: 1 },
+      { code: "T1A", field: "Počítačové sítě a programování", year: 1 },
       { code: "T2A", field: "Počítačové sítě a programování", year: 2 },
-      { code: "T3A", field: "Technické lyceum", year: 3 },
+      { code: "T3A", field: "Počítačové sítě a programování", year: 3 },
       { code: "S1E", field: "Elektrotechnika", year: 1 },
       { code: "S2E", field: "Elektrotechnika", year: 2 },
       { code: "S3E", field: "Elektrotechnika", year: 3 }
@@ -1224,14 +1233,56 @@
       "Pá": ["PGM", "PGM", "EMD", "MAT", "TEV", "TEV", "", "", ""]
     };
 
-    // Rozvrh pro každou třídu a skupinu (den → 9 kódů předmětů).
-    // T2A je vyplněná; ostatní třídy doplň stejnou strukturou. Co chybí,
-    // zobrazí v Rozvrhu hlášku, že rozvrh ještě není vyplněný.
+    // Rozvrhy tříd a skupin (den → 9 kódů předmětů), přepsané z Bakalářů.
+
+    const T1A_P1_TIMETABLE = {
+      "Po": ["MAT", "TEV", "PGM", "PGM", "ANJ", "CJL", "", "TVY", "TED"],
+      "Út": ["ANJ", "FYZ", "TEV", "TEV", "CHK", "MAT", "", "", ""],
+      "St": ["MAT", "CHK", "FYZ", "TVY", "ANJ", "DEJ", "", "", ""],
+      "Čt": ["MAT", "FYZ", "PVY", "PVY", "KSB", "CJL", "", "", ""],
+      "Pá": ["MAT", "FYZ", "DEJ", "CJL", "TED", "ANJ", "", "", ""]
+    };
+    const T1A_P2_TIMETABLE = {
+      "Po": ["MAT", "TEV", "PVY", "PVY", "ANJ", "CJL", "", "TED", "TVY"],
+      "Út": ["ANJ", "FYZ", "TEV", "TEV", "CHK", "MAT", "", "", ""],
+      "St": ["MAT", "CHK", "FYZ", "TVY", "ANJ", "DEJ", "", "", ""],
+      "Čt": ["MAT", "FYZ", "PGM", "PGM", "CJL", "KSB", "", "", ""],
+      "Pá": ["ANJ", "FYZ", "DEJ", "CJL", "MAT", "TED", "", "", ""]
+    };
+    const S1E_P1_TIMETABLE = {
+      "Po": ["MAT", "FYZ", "CJL", "TEV", "CHK", "MAT", "", "", ""],
+      "Út": ["MAT", "ANJ", "FYZ", "ZAE", "TEV", "TEV", "", "", ""],
+      "St": ["CHK", "DEJ", "FYZ", "CJL", "ANJ", "ZAE", "", "", ""],
+      "Čt": ["TED", "ANJ", "ZAE", "MAT", "IKT", "IKT", "", "TED", "TED"],
+      "Pá": ["CJL", "MAT", "ANJ", "FYZ", "DEJ", "IKT", "", "", ""]
+    };
+    const S1E_P2_TIMETABLE = {
+      "Po": ["MAT", "FYZ", "CJL", "TEV", "CHK", "MAT", "", "", ""],
+      "Út": ["MAT", "ANJ", "FYZ", "ZAE", "TEV", "TEV", "", "", ""],
+      "St": ["CHK", "DEJ", "FYZ", "ANJ", "CJL", "ZAE", "", "", ""],
+      "Čt": ["MAT", "TED", "ANJ", "ZAE", "TED", "TED", "", "IKT", "IKT"],
+      "Pá": ["CJL", "MAT", "IKT", "FYZ", "DEJ", "ANJ", "", "", ""]
+    };
+    const S2E_P1_TIMETABLE = {
+      "Po": ["PRA", "PRA", "PRA", "MAT", "FYZ", "STR", "", "TEV", "TEV"],
+      "Út": ["ZAE", "ZAE", "ELE", "ANJ", "CJL", "FYZ", "", "MAT", ""],
+      "St": ["ANJ", "MAT", "ZAE", "ELT", "IKT", "IKT", "", "", ""],
+      "Čt": ["CIT", "CJL", "ELT", "STR", "MAT", "OBN", "", "", ""],
+      "Pá": ["KSB", "ELE", "CJL", "ANJ", "CIT", "ELT", "", "", ""]
+    };
+    const S2E_P2_TIMETABLE = {
+      "Po": ["PRA", "PRA", "PRA", "MAT", "FYZ", "STR", "", "TEV", "TEV"],
+      "Út": ["ZAE", "ANJ", "ELE", "CJL", "ZAE", "FYZ", "", "MAT", ""],
+      "St": ["IKT", "IKT", "ZAE", "ELT", "MAT", "ANJ", "", "", ""],
+      "Čt": ["CIT", "CJL", "ELT", "STR", "MAT", "OBN", "", "", ""],
+      "Pá": ["KSB", "ANJ", "ELE", "CJL", "CIT", "ELT", "", "", ""]
+    };
+    // T3A rozvrh zatím není k dispozici – Rozvrh u ní zobrazí hlášku.
     const SCHEDULES = {
-      T2A: {
-        P1: T2A_P1_TIMETABLE,
-        P2: T2A_P2_TIMETABLE
-      }
+      T1A: { P1: T1A_P1_TIMETABLE, P2: T1A_P2_TIMETABLE },
+      T2A: { P1: T2A_P1_TIMETABLE, P2: T2A_P2_TIMETABLE },
+      S1E: { P1: S1E_P1_TIMETABLE, P2: S1E_P2_TIMETABLE },
+      S2E: { P1: S2E_P1_TIMETABLE, P2: S2E_P2_TIMETABLE }
     };
 
     function emptyTimetable() {
@@ -1242,6 +1293,12 @@
       const byGroup = SCHEDULES[classCode];
       if (!byGroup) return emptyTimetable();
       return byGroup[group] || byGroup[GROUPS[0]] || emptyTimetable();
+    }
+
+    // Předmět, který v katalogu není (např. kód z rozvrhu jiné třídy),
+    // se zobrazí pod svým kódem místo chybového volání .name.
+    function getSubjectInfo(code) {
+      return SUBJECTS.find(item => item.code === code) || { code, name: code, teacher: "", room: "" };
     }
 
     function getClassInfo(code) {
@@ -2433,7 +2490,7 @@
           button.onclick = null;
           return;
         }
-        const subject = SUBJECTS.find(item => item.code === lesson.code);
+        const subject = getSubjectInfo(lesson.code);
         if (!subject) {
           button.hidden = true;
           button.removeAttribute("aria-current");
@@ -2464,8 +2521,8 @@
         ? `${formatLessonDate(nextLesson.date, today)} · ${formatLessonTime(nextLesson.start)}`
         : "V rozvrhu nejsou naplánované další hodiny.";
 
-      const currentSubject = currentLesson && SUBJECTS.find(item => item.code === currentLesson.code);
-      const nextSubject = nextLesson && SUBJECTS.find(item => item.code === nextLesson.code);
+      const currentSubject = currentLesson && getSubjectInfo(currentLesson.code);
+      const nextSubject = nextLesson && getSubjectInfo(nextLesson.code);
       const announcement = [
         currentSubject
           ? `Právě probíhá ${currentSubject.name}, ${currentLesson.period}. hodina.`
@@ -2515,10 +2572,10 @@
       // Materiály předmětu patří jen do pohledu předmětu – na Home se nezobrazují.
       document.getElementById("subjectContentView").classList.toggle("hidden", activeAppView !== "subject");
       const subjectHeading = document.getElementById("subjectViewHeading");
-      subjectHeading.textContent = `Předmět ${SUBJECTS.find(item => item.code === activeSubject).name}`;
+      subjectHeading.textContent = `Předmět ${getSubjectInfo(activeSubject).name}`;
       subjectHeading.classList.toggle("hidden", activeAppView !== "subject");
 
-      const subject = SUBJECTS.find(item => item.code === activeSubject);
+      const subject = getSubjectInfo(activeSubject);
       document.getElementById("appViewLabel").textContent =
         isSearch ? "Hledání" : isInfo ? "Informace" : activeAppView === "subject" ? subject.name : "Home";
       document.querySelectorAll(".app-nav-link[data-view]").forEach(button => {
@@ -2647,7 +2704,7 @@
 
       renderAppNavigation();
 
-      const subj = SUBJECTS.find(s => s.code === activeSubject);
+      const subj = getSubjectInfo(activeSubject);
       document.getElementById("activeSubjectCode").textContent = subj.code;
       document.getElementById("activeSubjectName").textContent = subj.name;
       document.getElementById("activeSubjectMeta").textContent = "Vyučující: " + subj.teacher + " • Učebna: " + subj.room + " • Třída: " + activeClass;
@@ -3434,7 +3491,7 @@
         return;
       }
 
-      const subject = SUBJECTS.find(item => item.code === activeSubject);
+      const subject = getSubjectInfo(activeSubject);
       const notes = state.notes
         .filter(note => note.subject === activeSubject)
         .slice(0, 8)
@@ -3477,7 +3534,7 @@
         return;
       }
       const apiKey = getActiveGeminiKey();
-      const subj = SUBJECTS.find(s => s.code === activeSubject);
+      const subj = getSubjectInfo(activeSubject);
       if (!apiKey) return window.toggleModal("settingsModal");
 
       out.innerHTML = `<div class="text-red-300 font-semibold animate-pulse">⏳ AI čte označené zápisy a fotky pro ${subj.code} (${subj.name})...</div>`;
@@ -3924,7 +3981,7 @@
             html += `<td class="p-2 border border-gray-800 bg-darkbg/40"></td>`;
             return;
           }
-          const subj = SUBJECTS.find(s => s.code === code);
+          const subj = getSubjectInfo(code);
           const subjectName = subj ? subj.name : code;
           const baseRoom = subj ? subj.room : "";
           const changes = dayDate ? getDayAlerts(dayDate, code) : { cancelled: null, room: null, substitute: null };
@@ -3935,8 +3992,8 @@
             changes.substitute ? `<span class="timetable-flag is-sub">${escapeHtml(changes.substitute.lesson_info)}</span>` : ""
           ].filter(Boolean).join("");
           const cellClasses = ["timetable-cell", changes.cancelled ? "is-cancelled" : "", flags ? "has-change" : ""].filter(Boolean).join(" ");
-          const tooltip = changes.cancelled ? changes.cancelled.lesson_info : changes.room ? changes.room.lesson_info : changes.substitute ? changes.substitute.lesson_info : `${subjectName} · učebna ${room}`;
-          html += `<td class="p-1 border border-gray-800"><button type="button" class="${cellClasses}" title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(day)}, ${index + 1}. hodina, ${escapeHtml(subjectName)}, učebna ${escapeHtml(room)}. Otevřít předmět." onclick="window.selectSubject('${code}')"><span class="font-bold text-white">${code}</span><span class="text-[10px] text-gray-300">${subj ? escapeHtml(subj.teacher) : ''}${room ? " · " + escapeHtml(String(room).slice(0, 22)) : ""}</span>${flags}</button></td>`;
+          const tooltip = changes.cancelled ? changes.cancelled.lesson_info : changes.room ? changes.room.lesson_info : changes.substitute ? changes.substitute.lesson_info : `${subjectName}${room ? " · učebna " + room : ""}`;
+          html += `<td class="p-1 border border-gray-800"><button type="button" class="${cellClasses}" title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(day)}, ${index + 1}. hodina, ${escapeHtml(subjectName)}${room ? ", učebna " + escapeHtml(room) : ""}. Otevřít předmět." onclick="window.selectSubject('${code}')"><span class="font-bold text-white">${code}</span><span class="text-[10px] text-gray-300">${subj ? escapeHtml(subj.teacher) : ''}${room ? " · " + escapeHtml(String(room).slice(0, 22)) : ""}</span>${flags}</button></td>`;
         });
         html += `</tr>`;
       });
