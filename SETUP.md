@@ -117,9 +117,18 @@ z `supabase.co` adresy a často končí ve spamu.
 
 ## 4. Podpora (donate)
 
-Doporučení: **Buy Me a Coffee** – jednorázové platby kartou bez registrace,
-žádné měsíční poplatky, 5 % z transakce, výplaty do ČR přes Stripe Connect.
-Alternativa: **Stripe Payment Link** (nejnižší poplatky, ale delší ověření účtu).
+**Aktuálně zapnuto: bankovní převod / QR platba.** IBAN
+`CZ5827000000001383010007` je v `DONATE_LINKS.bank` a stránka Podpořit z něj
+staví českou QR platbu (SPAYD) s částkami 50, 100, 200, 500 Kč a vlastní
+částkou. QR kreslí lokální kopie knihovny `assets/qrcode-generator.js` (MIT),
+takže nic neodesílá data na cizí server. Výhoda: přispět může kdokoliv, bez
+registrace, bez karty, bez poplatků a **bez věkového omezení** – platební brány
+totiž účet pod 18 let běžně nepovolí.
+
+Volitelně jde přidat i kartu (pozor: Buy Me a Coffee i Stripe vyžadují účet
+staršího 18 let, případně rodiče jako vlastníka): **Buy Me a Coffee** – bez
+měsíčních poplatků, 5 % z transakce; **Stripe Payment Link** – nejnižší poplatky,
+ale delší ověření účtu.
 
 1. Založ účet na buymeacoffee.com (nebo Stripe → Payment Links → *Customers
    choose what to pay*).
@@ -127,12 +136,14 @@ Alternativa: **Stripe Payment Link** (nejnižší poplatky, ale delší ověřen
    ```js
    const DONATE_LINKS = {
      buyMeACoffee: "https://buymeacoffee.com/tvojejmeno",
-     stripe: "",            // volitelně Payment Link
-     bank: ""               // volitelně IBAN pro převod
+     stripe: "",                        // volitelně Payment Link
+     bank: "CZ5827000000001383010007"   // IBAN pro převod + QR platbu
    };
    ```
 3. Prázdné položky se na stránce Podpořit schovají. Do poznámky u převodu
-   doporučujeme „StudyHub“.
+patří „StudyHub“ – QR ji doplní sám (`MSG:Podpora StudyHub`).
+4. QR ověříš tak, že otevřeš **Podpořit** a naskenuješ kód aplikací banky:
+má předvyplněný IBAN, částku i měnu CZK; částku lze před odesláním změnit.
 
 ## 5. OCR text z fotek
 

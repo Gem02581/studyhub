@@ -23,6 +23,8 @@
 
   <!-- ROZVRHY Z VEŘEJNÝCH ROZVRHŮ ŠKOLY (generuje scripts/fetch-timetables.mjs) -->
   <script src="assets/timetables.js"></script>
+  <!-- QR PLATBA PRO PODPORU (qrcode-generator, MIT, lokální kopie) -->
+  <script src="assets/qrcode-generator.js"></script>
 
   <script>
     (() => {
@@ -2965,6 +2967,7 @@
           { tag: "Nové", text: "V profilu si můžeš změnit zobrazované jméno – uvidí ho celá třída." },
           { tag: "Nové", text: "Fotky se při nahrání samy přečtou (OCR) a text se uloží do databáze, takže hledání je okamžité a nemusí znovu načítat obrázky." },
           { tag: "Nové", text: "Nová stránka Podpořit – můžeš přispět na provoz StudyHubu." },
+          { tag: "Nové", text: "Podpořit jde i bankovním převodem: QR platba (SPAYD) s částkou 50, 100, 200, 500 Kč nebo vlastní – stačí naskenovat v bance, bez registrace a bez poplatků." },
           { tag: "Vylepšení", text: "Přihlášení před potvrzením e-mailu: web ti potvrzovací odkaz umí poslat znovu (jakmile je ověřování e-mailů zapnuté)." },
           { tag: "Vylepšení", text: "Patička má odkaz na podporu a všechny novinky jsou tady v Co je nového." }
         ]
@@ -3041,11 +3044,40 @@
     // PODPOŘIT STUDYHUB
     // ============================================================================
     // Odkazy se doplní po založení účtu (viz SETUP.md). Prázdná hodnota se skryje.
+    // Bankovní převod funguje bez registrace i bez věkového omezení – QR kód je
+    // česká platba SPAYD, kterou přečte aplikace každé banky.
     const DONATE_LINKS = {
       buyMeACoffee: "",
       stripe: "",
-      bank: ""
+      bank: "CZ5827000000001383010007"
     };
+    const DONATE_AMOUNTS = [50, 100, 200, 500];
+    let donateAmount = 100;
+
+    function donateSpayd(amount) {
+      const value = Math.max(1, Math.round(Number(amount) || 1));
+      return `SPD*1.0*ACC:${DONATE_LINKS.bank}*AM:${value}.00*CC:CZK*MSG:Podpora StudyHub`;
+    }
+
+    function renderDonateQr() {
+      const box = document.getElementById("donateQrBox");
+      if (!box) return;
+      const amount = Math.max(1, Math.round(Number(donateAmount) || 1));
+      donateAmount = amount;
+      const label = document.getElementById("donateQrAmount");
+      if (label) label.textContent = `${amount} Kč`;
+      document.querySelectorAll("#donateOptions [data-donate-amount]").forEach(button => {
+        button.setAttribute("aria-pressed", button.dataset.donateAmount === String(amount) ? "true" : "false");
+      });
+      if (typeof qrcode !== "function") {
+        box.innerHTML = `<p class="text-[11px] leading-tight text-gray-700 text-center">QR kód se nepodařilo načíst – použij IBAN vedle.</p>`;
+        return;
+      }
+      const qr = qrcode(0, "M");
+      qr.addData(donateSpayd(amount));
+      qr.make();
+      box.innerHTML = qr.createSvgTag(6, 0, `QR platba ${amount} Kč pro StudyHub`);
+    }
 
     function renderDonateOptions() {
       const box = document.getElementById("donateOptions");
@@ -3060,7 +3092,29 @@
       `;
       if (DONATE_LINKS.buyMeACoffee) cards.push(card("☕ Káva pro StudyHub", "Jednorázový příspěvek kartou nebo Apple/Google Pay, bez registrace.", DONATE_LINKS.buyMeACoffee, "Přispět kartou →"));
       if (DONATE_LINKS.stripe) cards.push(card("💳 Platební odkaz", "Zvolíš si částku – platba proběhne na zabezpečené stránce Stripe.", DONATE_LINKS.stripe, "Přejít na platbu →"));
-      if (DONATE_LINKS.bank) cards.push(card("🏦 Bankovní převod", `IBAN: <strong class="text-gray-200">${escapeHtml(DONATE_LINKS.bank)}</strong><br />Do poznámky napiš „StudyHub“.`, "", ""));
+      if (DONATE_LINKS.bank) cards.push(`
+        <article class="bg-gray-900 border border-gray-800 rounded-xl p-4 flex flex-col gap-3 sm:col-span-2">
+          <h4 class="text-sm font-bold text-white">🏦 Bankovní převod nebo QR platba</h4>
+          <p class="text-xs text-gray-400">Přispět může kdokoliv – bez registrace, bez karty a bez poplatků. Naskenuj QR kód v aplikaci své banky, nebo pošli převod ručně podle IBAN.</p>
+          <div class="flex flex-col sm:flex-row gap-4">
+            <div class="flex flex-col items-center gap-1 shrink-0">
+              <div id="donateQrBox" class="bg-white p-2 rounded-lg w-[160px] [&>svg]:w-full [&>svg]:h-auto flex items-center justify-center"></div>
+              <span id="donateQrAmount" class="text-[11px] font-bold text-gray-300">100 Kč</span>
+            </div>
+            <div class="flex flex-col gap-2 flex-1 min-w-0">
+              <span class="text-[11px] uppercase tracking-wide text-gray-500">Částka</span>
+              <div class="flex flex-wrap gap-2">
+                ${DONATE_AMOUNTS.map(value => `<button type="button" data-donate-amount="${value}" aria-pressed="${value === donateAmount}" class="bg-gray-800 hover:bg-gray-700 aria-pressed:bg-amber-500 aria-pressed:text-black text-xs font-bold px-3 py-1.5 rounded-lg">${value} Kč</button>`).join("")}
+              </div>
+              <label class="flex items-center gap-2 text-xs text-gray-400">Jiná částka
+                <input id="donateAmountInput" type="number" min="1" step="1" inputmode="numeric" value="${donateAmount}" class="w-24 bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-xs text-gray-100" /> Kč
+              </label>
+              <p class="text-xs text-gray-400 break-all">IBAN: <strong class="text-gray-200">${escapeHtml(DONATE_LINKS.bank)}</strong></p>
+              <p class="text-[11px] text-gray-500">Do poznámky patří „StudyHub“ – QR kód ji vyplní sám.</p>
+            </div>
+          </div>
+        </article>
+      `);
       if (!cards.length) {
         cards.push(`
           <article class="bg-gray-900 border border-amber-500/30 rounded-xl p-4 sm:col-span-2">
@@ -3070,6 +3124,24 @@
         `);
       }
       box.innerHTML = cards.join("");
+      if (DONATE_LINKS.bank) {
+        box.querySelectorAll("[data-donate-amount]").forEach(button => {
+          button.addEventListener("click", () => {
+            donateAmount = Number(button.dataset.donateAmount) || donateAmount;
+            const input = document.getElementById("donateAmountInput");
+            if (input) input.value = donateAmount;
+            renderDonateQr();
+          });
+        });
+        const input = document.getElementById("donateAmountInput");
+        if (input) input.addEventListener("input", () => {
+          const value = Math.round(Number(input.value));
+          if (!value || value < 1) return;
+          donateAmount = Math.min(100000, value);
+          renderDonateQr();
+        });
+        renderDonateQr();
+      }
     }
 
     window.openDonate = function() {
