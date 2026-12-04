@@ -58,12 +58,23 @@ function pickSubject(hour, group) {
   return classWide || null;
 }
 
-function subjectRow(day, group) {
-  const row = [];
-  const hours = (day && day.Hours) || [];
-  for (let slot = 0; slot < SLOTS; slot += 1) {
-    const atom = pickSubject(hours[slot], group);
-    row.push(atom ? String(atom.SubjectAbbrev || "").trim() : "");
+// "7:45" i "07:45:00" převede na "07:45" pro porovnání.
+function clock(value) {
+  const parts = String(value || "").split(":");
+  if (parts.length < 2) return "";
+  return `${parts[0].padStart(2, "0")}:${parts[1]}`;
+}
+
+function subjectRow(day, group, starts) {
+  const row = new Array(SLOTS).fill("");
+  for (const hour of (day && day.Hours) || []) {
+    // Bakaláři vynechávají prázdné hodiny, takže se pořadí v poli nedá použít.
+    // Hodinu zařadíme podle času začátku, jinak podle Indexu (první hodina = 3).
+    let slot = starts.indexOf(clock(hour.Begin));
+    if (slot < 0 && Number.isFinite(hour.Index)) slot = hour.Index - 3;
+    if (slot < 0 || slot >= SLOTS) continue;
+    const atom = pickSubject(hour, group);
+    row[slot] = atom ? String(atom.SubjectAbbrev || "").trim() : "";
   }
   return row;
 }
@@ -74,6 +85,7 @@ async function fetchClass(code, id) {
   });
   if (!res.ok) throw new Error(`${code}: HTTP ${res.status}`);
   const data = extractTimetableData(await res.text());
+  const starts = (data.Hours || []).slice(0, SLOTS).map(hour => clock(hour.BeginTime));
 
   const names = {};
   for (const day of data.Days || []) {
@@ -90,7 +102,7 @@ async function fetchClass(code, id) {
   for (const group of GROUPS) {
     const schedule = {};
     DAYS.forEach((dayName, index) => {
-      schedule[dayName] = subjectRow((data.Days || [])[index], group);
+      schedule[dayName] = subjectRow((data.Days || [])[index], group, starts);
     });
     byGroup[group] = schedule;
   }

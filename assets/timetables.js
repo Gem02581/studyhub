@@ -11,9 +11,9 @@ window.STUDYHUB_SCHEDULES = {
         "PGM",
         "ANJ",
         "CJL",
+        "",
         "TVY",
-        "TED",
-        ""
+        "TED"
       ],
       "Út": [
         "ANJ",
@@ -68,9 +68,9 @@ window.STUDYHUB_SCHEDULES = {
         "PVY",
         "ANJ",
         "CJL",
+        "",
         "TED",
-        "TVY",
-        ""
+        "TVY"
       ],
       "Út": [
         "ANJ",
@@ -137,9 +137,9 @@ window.STUDYHUB_SCHEDULES = {
         "PVY",
         "PVY",
         "FYZ",
+        "",
         "TPS",
         "MAT",
-        "",
         ""
       ],
       "St": [
@@ -159,10 +159,10 @@ window.STUDYHUB_SCHEDULES = {
         "ANJ",
         "ETR",
         "EMD",
+        "",
         "KSB",
         "CJL",
-        "OBN",
-        ""
+        "OBN"
       ],
       "Pá": [
         "PRG",
@@ -194,9 +194,9 @@ window.STUDYHUB_SCHEDULES = {
         "ANJ",
         "ETR",
         "FYZ",
+        "",
         "TPS",
         "MAT",
-        "",
         ""
       ],
       "St": [
@@ -216,10 +216,10 @@ window.STUDYHUB_SCHEDULES = {
         "PRG",
         "PRG",
         "EMD",
+        "",
         "KSB",
         "CJL",
-        "OBN",
-        ""
+        "OBN"
       ],
       "Pá": [
         "PGM",
@@ -254,8 +254,8 @@ window.STUDYHUB_SCHEDULES = {
         "MPS",
         "MPS",
         "ANJ",
-        "PST",
         "",
+        "PST",
         ""
       ],
       "St": [
@@ -276,9 +276,9 @@ window.STUDYHUB_SCHEDULES = {
         "PST",
         "CJL",
         "ANJ",
+        "",
         "PRG",
-        "PRG",
-        ""
+        "PRG"
       ],
       "Pá": [
         "TEV",
@@ -311,8 +311,8 @@ window.STUDYHUB_SCHEDULES = {
         "TVY",
         "MAT",
         "CJL",
-        "PST",
         "",
+        "PST",
         ""
       ],
       "St": [
@@ -333,9 +333,9 @@ window.STUDYHUB_SCHEDULES = {
         "PST",
         "ANJ",
         "CJL",
+        "",
         "PRG",
-        "PRG",
-        ""
+        "PRG"
       ],
       "Pá": [
         "TEV",
@@ -392,9 +392,9 @@ window.STUDYHUB_SCHEDULES = {
         "MAT",
         "IKT",
         "IKT",
+        "",
         "TED",
-        "TED",
-        ""
+        "TED"
       ],
       "Pá": [
         "CJL",
@@ -449,9 +449,9 @@ window.STUDYHUB_SCHEDULES = {
         "ZAE",
         "TED",
         "TED",
+        "",
         "IKT",
-        "IKT",
-        ""
+        "IKT"
       ],
       "Pá": [
         "CJL",
@@ -475,9 +475,9 @@ window.STUDYHUB_SCHEDULES = {
         "MAT",
         "FYZ",
         "STR",
+        "",
         "TEV",
-        "TEV",
-        ""
+        "TEV"
       ],
       "Út": [
         "ZAE",
@@ -486,8 +486,8 @@ window.STUDYHUB_SCHEDULES = {
         "ANJ",
         "CJL",
         "FYZ",
-        "MAT",
         "",
+        "MAT",
         ""
       ],
       "St": [
@@ -532,9 +532,9 @@ window.STUDYHUB_SCHEDULES = {
         "MAT",
         "FYZ",
         "STR",
+        "",
         "TEV",
-        "TEV",
-        ""
+        "TEV"
       ],
       "Út": [
         "ZAE",
@@ -543,8 +543,8 @@ window.STUDYHUB_SCHEDULES = {
         "CJL",
         "ZAE",
         "FYZ",
-        "MAT",
         "",
+        "MAT",
         ""
       ],
       "St": [
@@ -602,8 +602,8 @@ window.STUDYHUB_SCHEDULES = {
         "EKO",
         "ANJ",
         "OBN",
-        "ELT",
         "",
+        "ELT",
         ""
       ],
       "St": [
@@ -622,11 +622,11 @@ window.STUDYHUB_SCHEDULES = {
         "EMD",
         "CJL",
         "MAT",
+        "",
         "ANJ",
         "EMD",
         "TPS",
-        "AES",
-        ""
+        "AES"
       ],
       "Pá": [
         "IKT",
@@ -659,8 +659,8 @@ window.STUDYHUB_SCHEDULES = {
         "CJL",
         "EKO",
         "OBN",
-        "ELT",
         "",
+        "ELT",
         ""
       ],
       "St": [
@@ -679,11 +679,11 @@ window.STUDYHUB_SCHEDULES = {
         "EMD",
         "CJL",
         "MAT",
+        "",
         "ANJ",
         "EMD",
         "TPS",
-        "AES",
-        ""
+        "AES"
       ],
       "Pá": [
         "IKT",
