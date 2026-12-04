@@ -21,6 +21,9 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 
+  <!-- ROZVRHY Z VEŘEJNÝCH ROZVRHŮ ŠKOLY (generuje scripts/fetch-timetables.mjs) -->
+  <script src="assets/timetables.js"></script>
+
   <script>
     (() => {
       const storageKey = "studyhub_appearance_v1";
@@ -1324,13 +1327,22 @@
       "Čt": ["CIT", "CJL", "ELT", "STR", "MAT", "OBN", "", "", ""],
       "Pá": ["KSB", "ANJ", "ELE", "CJL", "CIT", "ELT", "", "", ""]
     };
-    // T3A rozvrh zatím není k dispozici – Rozvrh u ní zobrazí hlášku.
-    const SCHEDULES = {
+    // Záloha pro případ, že se nenačte assets/timetables.js.
+    const FALLBACK_SCHEDULES = {
       T1A: { P1: T1A_P1_TIMETABLE, P2: T1A_P2_TIMETABLE },
       T2A: { P1: T2A_P1_TIMETABLE, P2: T2A_P2_TIMETABLE },
       S1E: { P1: S1E_P1_TIMETABLE, P2: S1E_P2_TIMETABLE },
       S2E: { P1: S2E_P1_TIMETABLE, P2: S2E_P2_TIMETABLE }
     };
+
+    // Rozvrhy se stahují z veřejných rozvrhů školy (baka.spselitdobruska.cz).
+    // Obnovení: `bun scripts/fetch-timetables.mjs` – přepíše assets/timetables.js.
+    const GENERATED_SCHEDULES = window.STUDYHUB_SCHEDULES;
+    const SCHEDULES = GENERATED_SCHEDULES && Object.keys(GENERATED_SCHEDULES).length
+      ? GENERATED_SCHEDULES
+      : FALLBACK_SCHEDULES;
+    const SUBJECT_NAMES = window.STUDYHUB_SUBJECT_NAMES || {};
+    const TIMETABLES_GENERATED = Boolean(GENERATED_SCHEDULES && Object.keys(GENERATED_SCHEDULES).length);
 
     function emptyTimetable() {
       return { "Po": [], "Út": [], "St": [], "Čt": [], "Pá": [] };
@@ -1343,9 +1355,10 @@
     }
 
     // Předmět, který v katalogu není (např. kód z rozvrhu jiné třídy),
-    // se zobrazí pod svým kódem místo chybového volání .name.
+    // zobrazí název z rozvrhu školy, jinak aspoň svůj kód.
     function getSubjectInfo(code) {
-      return SUBJECTS.find(item => item.code === code) || { code, name: code, teacher: "", room: "" };
+      return SUBJECTS.find(item => item.code === code)
+        || { code, name: SUBJECT_NAMES[code] || code, teacher: "", room: "" };
     }
 
     function getClassInfo(code) {
@@ -4627,7 +4640,10 @@
       syncGroupSelect();
 
       if (!hasAnyLesson) {
-        grid.innerHTML = `<p class="timetable-empty">Rozvrh pro ${escapeHtml(activeClass)} · ${activeGroup} zatím není vyplněný. Doplň ho v <code>SCHEDULES</code> v index.html.</p>`;
+        const emptyHint = TIMETABLES_GENERATED
+          ? `Rozvrh pro ${escapeHtml(activeClass)} · ${activeGroup} zatím není vyplněný.`
+          : `Rozvrh pro ${escapeHtml(activeClass)} · ${activeGroup} zatím není vyplněný. Obnov ho přes <code>bun scripts/fetch-timetables.mjs</code>.`;
+        grid.innerHTML = `<p class="timetable-empty">${emptyHint}</p>`;
         renderTimetableChanges([]);
         return;
       }

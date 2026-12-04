@@ -5,6 +5,7 @@ const CACHE_NAME = "studyhub-shell-v2";
 const SHELL = [
   "/index.html",
   "/assets/studyhub.css",
+  "/assets/timetables.js",
   "/manifest.webmanifest",
   "/assets/icons/icon-192.png",
   "/assets/icons/icon-512.png"
