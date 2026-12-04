@@ -2181,7 +2181,18 @@
       try {
         const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name, class_code: chosenClass } } });
         btn.textContent = "Vytvořit školní účet"; btn.disabled = false;
-        if (error) { recordFailedAttempt(); return showAuthError("Registrace zamítnuta: " + error.message); }
+        if (error) {
+          const detail = String(error.message || "");
+          // Chyba SMTP (nepodařilo se odeslat potvrzovací e-mail) není chyba studenta –
+          // nepočítá se do limitu pokusů a hlásí se česky bez anglické hlášky Supabase.
+          if (/confirmation email|error sending|smtp|email.*(fail|error)/i.test(detail)) {
+            console.error("[StudyHub] Registrace: potvrzovací e-mail se nepodařilo odeslat.", detail);
+            return showAuthError("Registraci teď nejde dokončit: potvrzovací e-mail se nepodařilo odeslat. Zkus to za chvíli znovu, nebo nám napiš přes Návrhy a účet ti založíme ručně.");
+          }
+          recordFailedAttempt();
+          if (/already registered|already been registered|user already/i.test(detail)) return showAuthError("🚨 Tento e-mail už existuje! Přepni na Přihlášení.");
+          return showAuthError("Registrace zamítnuta: " + detail);
+        }
         if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) { recordFailedAttempt(); return showAuthError("🚨 Tento e-mail už existuje! Přepni na Přihlášení."); }
         resetFailedAttempts();
         if (data?.session) await verifyAndSetSession(data.session);
@@ -2969,7 +2980,8 @@
           { tag: "Nové", text: "Nová stránka Podpořit – můžeš přispět na provoz StudyHubu." },
           { tag: "Nové", text: "Podpořit jde i bankovním převodem: QR platba (SPAYD) s částkou 50, 100, 200, 500 Kč nebo vlastní – stačí naskenovat v bance, bez registrace a bez poplatků." },
           { tag: "Vylepšení", text: "Přihlášení před potvrzením e-mailu: web ti potvrzovací odkaz umí poslat znovu (jakmile je ověřování e-mailů zapnuté)." },
-          { tag: "Vylepšení", text: "Patička má odkaz na podporu a všechny novinky jsou tady v Co je nového." }
+          { tag: "Vylepšení", text: "Patička má odkaz na podporu a všechny novinky jsou tady v Co je nového." },
+          { tag: "Vylepšení", text: "Registrace při výpadku e-mailů zobrazí srozumitelnou českou hlášku místo anglické chyby ze serveru." }
         ]
       },
       {

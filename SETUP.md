@@ -100,6 +100,28 @@ Authentication → *URL Configuration*:
 - Redirect URLs: `https://studyhub.work/**`, `https://www.studyhub.work/**`,
   `http://localhost:8788/**` (lokální vývoj)
 
+### Když registrace skončí chybou „Error sending confirmation email“
+
+Tuhle hlášku vrací Supabase, když potvrzovací e-mail neumí odeslat – a celá
+registrace kvůli tomu spadne. Web ji studentům zobrazí česky („potvrzovací
+e-mail se nepodařilo odeslat“), ale příčina je v nastavení. Zkontroluj v tomto
+pořadí:
+
+1. **Authentication → Emails → SMTP Settings** – přepínač *Enable custom SMTP*
+   musí být **zapnutý**. Když je vypnutý, pole se ignorují a použije se vestavěný
+   mailer Supabase (přísné limity, špatná doručitelnost).
+2. **Password** – patří sem celý API klíč z Resend (`re_…`), ne heslo k účtu.
+   Prázdné pole znamená, že se SMTP nepřihlásí a každý e-mail selže.
+3. **Host / Port / Username** – `smtp.resend.com`, `465`, `resend` (port 465 = SSL).
+4. **Sender email** – musí být na doméně, kterou má Resend **Verified**
+   (`noreply@studyhub.work`); neověřenou doménu Resend odmítne.
+5. **API klíč** – v Resend → API Keys musí mít *Sending access* a doménu
+   `studyhub.work`. Klíč omezený na jinou doménu poštu neodešle.
+
+Po každé změně klikni na **Save** a zkus registraci znovu. Když to pořád
+nejde, dočasně vypni *Confirm email* – registrace bude fungovat bez
+potvrzovacího e-mailu, dokud se SMTP nespraví.
+
 ### 5. Šablony e-mailů
 
 *Confirm signup* a *Reset password* přepiš do češtiny, odkaz nech jako
