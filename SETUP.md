@@ -90,3 +90,22 @@ Spusť `supabase/notes-ocr.sql` v Supabase SQL editoru. Tím vznikne sloupec
 `notes.ocr_text`; nové fotky se při nahrání samy přečtou a text se uloží,
 takže hledání je okamžité (staré fotky přečte tlačítko
 „Prohledat text na fotkách“ v Hledání).
+
+## 6. Nasazení (pozor na produkční branch)
+
+Projekt Pages má jako **produkční branch `feature/class-tabs-search`**. Deploy
+s `--branch main` skončí jen jako Preview a `studyhub.work` se nezmění.
+
+```
+cp index.html .deploy/index.html
+cp sw.js .deploy/sw.js
+cp assets/timetables.js .deploy/assets/timetables.js
+cp assets/studyhub.css .deploy/assets/studyhub.css
+cp _headers .deploy/_headers
+../node_modules/.bin/wrangler.exe pages deploy .deploy --project-name studyhub \
+  --branch feature/class-tabs-search --commit-dirty=true
+```
+
+Cloudflare na zóně posílá automatickou **CSP hlavičku jen v report-only režimu**
+(`Content-Security-Policy-Report-Only`). Web načítá Tailwind, Supabase, KaTeX
+a Tesseract z CDN, takže ji nezapínej vynuceně – jinak se aplikace nespustí.
