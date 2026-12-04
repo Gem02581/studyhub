@@ -1,0 +1,96 @@
+STUDYHUB - KOD TLACITKA PODPOPRIT A STRANKY DONATE
+===================================================
+
+Popis
+-----
+Tento soubor obsahuje HTML a CSS tlacitka "Podporit" z navigace a cely obsah
+stranky donate.html. Stranka donate.html nacita sdilene styly z
+assets/studyhub.css. Aby vypadala stejne jako ve StudyHub, ponechte tuto
+strukturu souboru nebo upravte cestu k CSS podle umisteni souboru.
+
+
+1. HTML tlacitka "Podporit" v navigaci
+---------------------------------------
+
+<a href="donate.html" class="landing-nav-donate">Podpořit</a>
+
+
+2. CSS styl tlacitka
+--------------------
+
+.landing-nav-donate {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  padding: .5rem .85rem;
+  border: 1px solid rgba(255,137,132,.38);
+  border-radius: 999px;
+  color: #ffd0cd;
+  background: rgba(255,85,79,.09);
+  font-size: .72rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition: color .18s ease, background .18s ease, border-color .18s ease;
+}
+
+.landing-nav-donate:hover {
+  color: #fff;
+  border-color: #ff8984;
+  background: rgba(255,85,79,.18);
+}
+
+.landing-nav-donate:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px #101828;
+}
+
+
+3. Cely obsah souboru donate.html
+---------------------------------
+
+<!DOCTYPE html>
+<html lang="cs" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Podpora projektu - StudyHub</title>
+  <link rel="stylesheet" href="assets/studyhub.css" />
+</head>
+<body class="donate-page">
+  <a class="donate-skip-link" href="#donateMain">Přeskočit na hlavní obsah</a>
+  <header class="donate-header">
+    <a class="donate-brand" href="index.html" aria-label="StudyHub – úvod">
+      <span class="landing-brand-mark" aria-hidden="true">T2A</span>
+      <span>StudyHub<span class="donate-brand-dot">.</span></span>
+    </a>
+    <a class="landing-nav-donate donate-back-link" href="index.html">Zpět do StudyHub</a>
+  </header>
+  <main id="donateMain" class="donate-main">
+    <div>
+      <section class="donate-card" aria-labelledby="donateTitle">
+        <span class="landing-kicker">Podpora projektu</span>
+        <h1 id="donateTitle">Pomoz StudyHub růst.</h1>
+        <p class="donate-lead">Děkujeme, že chceš podpořit studentský projekt StudyHub. Můžeš pomoct finančně, nebo přiložit ruku k dílu a vylepšovat jeho kód.</p>
+        <div class="donate-options">
+          <section class="donate-option" aria-labelledby="donateOptionTitle">
+            <h2 id="donateOptionTitle">Finanční podpora</h2>
+            <div class="donate-status">
+              <strong>Možnosti darování připravujeme</strong>
+              Platební služba zatím není nastavená, takže na této stránce zatím nelze odeslat dar.
+            </div>
+            <a class="donate-cta" href="index.html">Pokračovat na StudyHub</a>
+          </section>
+          <section class="donate-option" aria-labelledby="contributeTitle">
+            <h2 id="contributeTitle">Staň se přispěvatelem</h2>
+            <p class="donate-option-copy">Umíš programovat nebo chceš pomoct s opravou chyby? Prohlédni si repozitáře autora na GitHubu, najdi StudyHub a pošli návrh změny přes Pull Request.</p>
+            <a class="donate-cta donate-cta-secondary" href="https://github.com/Quixdv?tab=repositories" target="_blank" rel="noopener noreferrer">
+              Najít projekt na GitHubu <span class="donate-new-tab"> (otevře novou kartu)</span>
+            </a>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
