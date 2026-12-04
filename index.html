@@ -275,7 +275,7 @@
         </div>
       </section>
     </main>
-    <footer class="landing-container landing-footer flex flex-wrap items-center justify-between gap-2"><span>© StudyHub · SPŠE</span><span>© 2026 Gem02581 and Quixdv</span><span>Školní prostor pro sdílení a studium</span></footer>
+    <footer class="landing-container landing-footer flex flex-wrap items-center justify-between gap-2"><span>© StudyHub · SPŠE</span><span>© 2026 Gem02581 and Quixdv</span><span>Školní prostor pro sdílení a studium</span><button type="button" class="footer-changelog-link" onclick="window.openChangelog()">✨ Co je nového</button></footer>
   </div>
 
   <!-- ================= EMINEM FLASHBANG OVERLAY ================= -->
@@ -782,7 +782,10 @@
     </aside>
 
     </div>
-    <footer class="app-copyright">© 2026 Gem02581 and Quixdv</footer>
+    <footer class="app-copyright">
+      <span>© 2026 Gem02581 and Quixdv</span>
+      <button type="button" class="footer-changelog-link" onclick="window.openChangelog()">✨ Co je nového</button>
+    </footer>
   </div>
 
   <button type="button" id="mobileChatToggle" onclick="window.toggleMobileChat()" class="hidden lg:hidden fixed bottom-4 right-4 z-30 bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-3 rounded-full shadow-2xl flex items-center gap-2 text-xs border border-red-400/40">
@@ -1096,6 +1099,20 @@
         <span><b class="legend-dot is-cancelled"></b> odpadlá hodina</span>
         <span class="opacity-70">Změny se načítají z Bakalářů a z upozornění (Suplování / Změny rozvrhu).</span>
       </p>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: CO JE NOVÉHO ================= -->
+  <div id="changelogModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="changelogModalTitle">
+    <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h3 id="changelogModalTitle" class="font-bold text-lg">✨ Co je nového</h3>
+          <p class="text-xs text-gray-400">Všechny změny ve StudyHubu od první verze.</p>
+        </div>
+        <button type="button" onclick="window.toggleModal('changelogModal')" class="text-xs bg-gray-800 hover:bg-gray-700 px-3 py-1.5 rounded-lg shrink-0">✕ Zavřít</button>
+      </div>
+      <div id="changelogList" class="changelog-list flex-1 overflow-y-auto pr-1"></div>
     </div>
   </div>
 
@@ -2533,33 +2550,78 @@
     function renderBakalariAlerts() {
       const box = document.getElementById("bakalariAlertsList");
       if (!box) return;
-      const upcoming = state.alerts.filter(a => isInActiveClass(a) && getExamUrgency(a.alert_date) >= 0);
-
-      if (!upcoming.length) {
-        box.innerHTML = `<p class="text-[11px] text-gray-500 col-span-2">✅ Žádné nahlášené suplování, odpadlé hodiny ani změny učeben.</p>`;
-        return;
-      }
 
       const typeStyles = {
         suplovani: { label: "🔄 SUPLOVÁNÍ", cls: "bg-amber-500/15 border-amber-500/50 text-amber-300" },
         odpadlo: { label: "❌ ODPADÁ", cls: "bg-red-500/15 border-red-500/50 text-red-300" },
         zmena_mistnosti: { label: "🚪 ZMĚNA UČEBNY", cls: "bg-blue-500/15 border-blue-500/50 text-blue-300" }
       };
+      const dayLabel = date => date
+        ? new Intl.DateTimeFormat("cs-CZ", { weekday: "short", day: "numeric", month: "numeric" }).format(date)
+        : "";
 
-      box.innerHTML = upcoming.map(a => {
-        const st = typeStyles[a.alert_type] || typeStyles.suplovani;
-        const diff = getExamUrgency(a.alert_date);
+      // Změny přímo z Bakalářů pro tento týden (suplování / odpadá / změna učebny).
+      const weekDates = getWeekDayDates();
+      const todayStr = isoDateString(new Date());
+      const schoolItems = collectWeekChanges(activeClass, activeGroup)
+        .map(change => {
+          const date = weekDates[change.day] || null;
+          return {
+            type: change.kind,
+            subject: change.to || change.from || "",
+            info: change.info,
+            period: change.slot,
+            date,
+            dateStr: date ? isoDateString(date) : "",
+            sortKey: date ? date.getTime() : Number.MAX_SAFE_INTEGER,
+            school: true
+          };
+        })
+        .filter(item => !item.dateStr || item.dateStr >= todayStr);
+
+      // Ručně nahlášená upozornění přes Supabase (zůstávají jako doplněk).
+      const alertItems = state.alerts
+        .filter(alert => isInActiveClass(alert) && getExamUrgency(alert.alert_date) >= 0)
+        .map(alert => {
+          const date = new Date(alert.alert_date + "T00:00:00");
+          return {
+            type: alert.alert_type,
+            subject: alert.subject,
+            info: alert.lesson_info,
+            period: 0,
+            date,
+            dateStr: alert.alert_date,
+            sortKey: date.getTime(),
+            school: false,
+            alert
+          };
+        });
+
+      const items = schoolItems
+        .concat(alertItems)
+        .sort((a, b) => a.sortKey - b.sortKey || Number(!a.school) - Number(!b.school));
+
+      if (!items.length) {
+        box.innerHTML = `<p class="text-[11px] text-gray-500 col-span-2">✅ Tento týden nejsou v Bakalářích žádné suplování, odpadlé hodiny ani změny učeben.</p>`;
+        return;
+      }
+
+      box.innerHTML = items.map(item => {
+        const st = typeStyles[item.type] || typeStyles.suplovani;
+        const diff = getExamUrgency(item.dateStr);
+        const relative = Number.isFinite(diff) ? ` (${formatDaysDiffLabel(diff)})` : "";
         return `
           <div class="border ${st.cls} rounded-xl px-3 py-2 flex items-start justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-1.5 text-[10px] font-extrabold uppercase">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold uppercase">
                 <span>${st.label}</span>
-                <span class="px-1.5 py-0.5 rounded bg-black/40 text-white">${escapeHtml(a.subject)}</span>
-                <span class="opacity-80">${a.alert_date} (${formatDaysDiffLabel(diff)})</span>
+                <span class="px-1.5 py-0.5 rounded bg-black/40 text-white">${escapeHtml(item.subject || "")}</span>
+                <span class="opacity-80">${escapeHtml(dayLabel(item.date))}${relative}</span>
               </div>
-              <p class="text-xs text-white font-medium mt-0.5">${escapeHtml(a.lesson_info)}</p>
+              <p class="text-xs text-white font-medium mt-0.5">${item.period ? `<span class="text-gray-400">${item.period}. hodina · </span>` : ""}${escapeHtml(item.info || "")}</p>
+              ${!item.school && item.alert && canManageItem(item.alert.author_email) ? `<button type="button" onclick="window.deleteAlert(${item.alert.id})" class="text-[11px] opacity-70 hover:opacity-100 mt-1">🗑️ Smazat</button>` : ""}
             </div>
-            ${canManageItem(a.author_email) ? `<button type="button" onclick="window.deleteAlert(${a.id})" class="text-[11px] opacity-70 hover:opacity-100">🗑️</button>` : ''}
+            <span class="text-[9px] uppercase tracking-wider ${item.school ? "text-amber-400/80" : "text-gray-500"} shrink-0">${item.school ? "Bakaláři" : "Ručně"}</span>
           </div>
         `;
       }).join("");
@@ -2626,17 +2688,27 @@
     // ============================================================================
     function getScheduledLessons(date) {
       const dayCodes = ["", "Po", "Út", "St", "Čt", "Pá", "", ""];
-      const slots = getTimetable(activeClass, activeGroup)[dayCodes[date.getDay()]] || [];
+      const day = dayCodes[date.getDay()];
+      const slots = (day && getTimetable(activeClass, activeGroup)[day]) || [];
+      const weekActive = isActualWeekActive();
       return slots.flatMap((code, index) => {
-        if (!code) return [];
+        // Změna z Bakalářů platí i pro odpadlou hodinu, která v aktuálním rozvrhu chybí.
+        const change = weekActive && day ? getActualChange(activeClass, activeGroup, day, index) : null;
+        const detail = weekActive && day ? getActualDetail(activeClass, activeGroup, day, index) : null;
+        const lessonCode = code || (change && change.kind === "odpadlo" ? String(change.from || "") : "");
+        if (!lessonCode) return [];
         const match = PERIOD_TIMES[index]?.match(/\((\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})\)/);
         if (!match) return [];
         return [{
-          code,
+          code: lessonCode,
           period: index + 1,
           start: Number(match[1]) * 60 + Number(match[2]),
           end: Number(match[3]) * 60 + Number(match[4]),
-          date: new Date(date)
+          date: new Date(date),
+          change,
+          cancelled: Boolean(change && change.kind === "odpadlo"),
+          teacher: detail && detail[0] ? detail[0] : "",
+          room: detail && detail[1] ? detail[1] : ""
         }];
       });
     }
@@ -2659,18 +2731,20 @@
       const nowMinutes = now.getHours() * 60 + now.getMinutes();
       const todayLessons = getScheduledLessons(today);
       const currentLesson = todayLessons.find(lesson => nowMinutes >= lesson.start && nowMinutes < lesson.end) || null;
-      const nextToday = todayLessons.find(lesson => lesson.start > nowMinutes) || null;
+      // Odpadlé hodiny se zobrazí jen v kartě „Teď“ – „Následuje“ hledá první hodinu, která opravdu proběhne.
+      const runningLessons = todayLessons.filter(lesson => !lesson.cancelled);
+      const nextToday = runningLessons.find(lesson => lesson.start > nowMinutes) || null;
       let nextLesson = nextToday;
 
       if (currentLesson) {
-        nextLesson = todayLessons.find(lesson => lesson.start > currentLesson.start) || null;
+        nextLesson = runningLessons.find(lesson => lesson.start > currentLesson.start) || null;
       }
 
       if (!nextLesson) {
         for (let offset = 1; offset <= 7; offset += 1) {
           const date = new Date(today);
           date.setDate(date.getDate() + offset);
-          const lessons = getScheduledLessons(date);
+          const lessons = getScheduledLessons(date).filter(lesson => !lesson.cancelled);
           if (lessons.length) {
             nextLesson = lessons[0];
             break;
@@ -2689,7 +2763,9 @@
         weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"
       }).format(now);
 
-      if (currentLesson) {
+      if (currentLesson && currentLesson.cancelled) {
+        currentStatus.textContent = `Právě probíhá ${currentLesson.period}. hodina – odpadá.`;
+      } else if (currentLesson) {
         currentStatus.textContent = `Právě probíhá ${currentLesson.period}. hodina (do ${formatLessonTime(currentLesson.end)}).`;
       } else if (nextToday && todayLessons.some(lesson => lesson.end <= nowMinutes)) {
         currentStatus.textContent = `Přestávka. Další hodina začíná v ${formatLessonTime(nextToday.start)}.`;
@@ -2702,17 +2778,10 @@
       }
 
       const setLessonButton = (button, lesson, status) => {
-        if (!lesson) {
-          button.hidden = true;
-          button.removeAttribute("aria-current");
-          button.removeAttribute("aria-label");
-          button.replaceChildren();
-          button.onclick = null;
-          return;
-        }
-        const subject = getSubjectInfo(lesson.code);
+        const subject = lesson ? getSubjectInfo(lesson.code) : null;
         if (!subject) {
           button.hidden = true;
+          button.classList.remove("is-cancelled");
           button.removeAttribute("aria-current");
           button.removeAttribute("aria-label");
           button.replaceChildren();
@@ -2721,15 +2790,22 @@
         }
         const start = formatLessonTime(lesson.start);
         const end = formatLessonTime(lesson.end);
+        // Učitel i učebna jdou z aktuálního rozvrhu, aby se změna projevila i tady.
+        const room = (lesson.room || subject.room || "").trim();
+        const changeLabel = lesson.change ? TIMETABLE_CELL_LABELS[lesson.change.kind] || "Změna" : "";
+        const changeInfo = lesson.change ? String(lesson.change.info || "").trim() : "";
+        const changeClass = lesson.cancelled ? "is-cancelled" : lesson.change && lesson.change.kind === "zmena_mistnosti" ? "is-room" : "is-sub";
         button.hidden = false;
+        button.classList.toggle("is-cancelled", Boolean(lesson.cancelled));
         button.innerHTML = `
           <span class="lesson-subject-code">${escapeHtml(subject.code)}</span>
           <span class="lesson-subject-details">
             <strong>${escapeHtml(subject.name)}</strong>
-            <small>${lesson.period}. hodina · ${start}–${end} · ${escapeHtml(subject.room)}</small>
+            <small>${lesson.period}. hodina · ${start}–${end}${room ? " · " + escapeHtml(room) : ""}</small>
+            ${changeLabel ? `<em class="lesson-subject-change ${changeClass}">${escapeHtml(changeLabel)}${changeInfo ? " · " + escapeHtml(changeInfo) : ""}</em>` : ""}
           </span>
         `;
-        button.setAttribute("aria-label", `${status}: ${subject.name}, ${lesson.period}. hodina, ${start} až ${end}, učebna ${subject.room}. Otevřít předmět.`);
+        button.setAttribute("aria-label", `${status}: ${subject.name}, ${lesson.period}. hodina, ${start} až ${end}${room ? ", učebna " + room : ""}${changeLabel ? ", " + changeLabel : ""}. Otevřít předmět.`);
         if (status === "Právě probíhá") button.setAttribute("aria-current", "time");
         else button.removeAttribute("aria-current");
         button.onclick = () => window.selectSubject(lesson.code);
@@ -2835,6 +2911,78 @@
       window.selectSubject(activeSubject);
       window.toggleForm("noteForm");
       document.getElementById("noteForm").scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+
+    // ============================================================================
+    // CO JE NOVÉHO
+    // ============================================================================
+    const CHANGELOG = [
+      {
+        date: "4. prosince 2026",
+        title: "Data přímo z Bakalářů",
+        items: [
+          { tag: "Nové", text: "Rozvrhy tříd se stahují z veřejných rozvrhů školy, takže sedí s Bakaláři." },
+          { tag: "Oprava", text: "Hodiny se řadí podle času začátku – zmizel posun, kdy se předměty objevovaly o hodinu jinde." },
+          { tag: "Nové", text: "Suplování, odpadlé hodiny a změny učeben se ukazují přímo v rozvrhu včetně seznamu „Změny tento týden“." },
+          { tag: "Nové", text: "Přehled Bakalářů na Home ukazuje skutečné změny z tohoto týdne, ne jen ručně nahlášená upozornění." },
+          { tag: "Nové", text: "Karty „Teď“ a „Následuje“ počítají se změnami – uvidíš suplujícího učitele, jinou učebnu i odpadlou hodinu." },
+          { tag: "Nové", text: "Přidána tahle stránka Co je nového." }
+        ]
+      },
+      {
+        date: "3. prosince 2026",
+        title: "Třídy, hledání a vylepšení",
+        items: [
+          { tag: "Nové", text: "Záložky tříd, globální hledání a změny z „Suplování“ přímo v aplikaci." },
+          { tag: "Oprava", text: "Home už neprosakuje do předmětů a skupiny T2A mají správné rozvrhy." },
+          { tag: "Nové", text: "Akcentové barvy z CSS proměnných – celý web se přebarví podle zvoleného odstínu." },
+          { tag: "Vylepšení", text: "Dashboard písemek a záře pozadí se řídí zvoleným akcentem." },
+          { tag: "Nové", text: "Vylepšení: toasty s „Vrátit“, filtry hledání, ukládané zápisy, vkládání fotek, nepřečtený chat a PWA." },
+          { tag: "Oprava", text: "„Vrátit“ zase maže správné sloupce, service worker nedrží staré CSS a admin pranky jsou zamčené." },
+          { tag: "Nové", text: "iOS metadata – aplikace se na iPhonu otevře celoobrazovkově." },
+          { tag: "Nové", text: "Vlastní výběr třídy místo nativního selectu." },
+          { tag: "Oprava", text: "Zabezpečení Supabase: uzamčené tabulky a oprávnění." }
+        ]
+      },
+      {
+        date: "2. prosince 2026",
+        title: "Nová verze StudyHubu",
+        items: [
+          { tag: "Nové", text: "Kompletní redesign webu bez demo přihlášení – přihlašuje se školním účtem." }
+        ]
+      },
+      {
+        date: "26.–27. listopadu 2026",
+        title: "První verze",
+        items: [
+          { tag: "Nové", text: "Vznikla první verze StudyHubu pro třídu T2A." },
+          { tag: "Nové", text: "Napojení na Bakaláře přes funkci /api/bakalari." },
+          { tag: "Nové", text: "Zvuky a easter eggy – Eminem flashbang a Toyota Yaris." }
+        ]
+      }
+    ];
+
+    function renderChangelog() {
+      const list = document.getElementById("changelogList");
+      if (!list || list.dataset.rendered === "1") return;
+      const tagClass = tag => tag === "Oprava" ? "is-fix" : tag === "Vylepšení" ? "is-polish" : "is-new";
+      list.innerHTML = CHANGELOG.map(entry => `
+        <section class="changelog-entry">
+          <header>
+            <h4>${escapeHtml(entry.title)}</h4>
+            <span>${escapeHtml(entry.date)}</span>
+          </header>
+          <ul>
+            ${entry.items.map(item => `<li><b class="changelog-tag ${tagClass(item.tag)}">${escapeHtml(item.tag)}</b><span>${escapeHtml(item.text)}</span></li>`).join("")}
+          </ul>
+        </section>
+      `).join("");
+      list.dataset.rendered = "1";
+    }
+
+    window.openChangelog = function() {
+      renderChangelog();
+      window.toggleModal("changelogModal");
     };
 
     window.openTimetableFromNav = function() {
