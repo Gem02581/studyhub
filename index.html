@@ -275,7 +275,7 @@
         </div>
       </section>
     </main>
-    <footer class="landing-container landing-footer flex flex-wrap items-center justify-between gap-2"><span>© StudyHub · SPŠE</span><span>© 2026 Gem02581 and Quixdv</span><span>Školní prostor pro sdílení a studium</span><button type="button" class="footer-changelog-link" onclick="window.openChangelog()">✨ Co je nového</button></footer>
+    <footer class="landing-container landing-footer flex flex-wrap items-center justify-between gap-2"><span>© StudyHub · SPŠE</span><span>© 2026 Gem02581 and Quixdv</span><span>Školní prostor pro sdílení a studium</span><button type="button" class="footer-changelog-link" onclick="window.openDonate()">💛 Podpořit</button><button type="button" class="footer-changelog-link" onclick="window.openChangelog()">✨ Co je nového</button></footer>
   </div>
 
   <!-- ================= EMINEM FLASHBANG OVERLAY ================= -->
@@ -405,6 +405,7 @@
       <nav class="app-topbar-nav" aria-label="Hlavní navigace">
         <button type="button" class="app-nav-link" data-view="home" onclick="window.setAppView('home')">Home</button>
         <button type="button" class="app-nav-link" data-view="info" onclick="window.setAppView('info')">Informace</button>
+        <button type="button" class="app-nav-link" onclick="window.openDonate()">💛 Podpořit</button>
         <button type="button" class="app-nav-link" data-view="search" onclick="window.openGlobalSearch()">Hledat</button>
       <div class="app-nav">
         <button id="appNavToggle" type="button" class="app-nav-link app-nav-toggle" aria-expanded="false" aria-controls="appNavDropdown" onclick="window.toggleAppNav()">
@@ -784,6 +785,7 @@
     </div>
     <footer class="app-copyright">
       <span>© 2026 Gem02581 and Quixdv</span>
+      <button type="button" class="footer-changelog-link" onclick="window.openDonate()">💛 Podpořit</button>
       <button type="button" class="footer-changelog-link" onclick="window.openChangelog()">✨ Co je nového</button>
     </footer>
   </div>
@@ -806,7 +808,11 @@
         <!-- EDITACE PROFILU -->
         <form id="editProfileForm" class="hidden bg-gray-900/70 border border-gray-800 rounded-2xl p-4 space-y-3">
           <h4 class="text-xs font-bold uppercase text-gray-400">✏️ Upravit můj profil</h4>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1" for="profileNameInput">Zobrazované jméno (vidí ho celá třída):</label>
+              <input id="profileNameInput" type="text" maxlength="32" minlength="2" placeholder="Např. Kuba N." class="w-full bg-darkbg border border-gray-700 rounded-lg px-3 py-1.5 text-xs" />
+            </div>
             <div>
               <label class="block text-[11px] text-gray-400 mb-1">Nová profilová fotka (Avatar):</label>
               <input id="profileAvatarFile" type="file" accept="image/*" class="text-xs text-gray-300 w-full" />
@@ -1103,6 +1109,21 @@
   </div>
 
   <!-- ================= MODAL: CO JE NOVÉHO ================= -->
+  <!-- ================= MODAL: PODPOŘIT STUDYHUB ================= -->
+  <div id="donateModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="donateModalTitle">
+    <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h3 id="donateModalTitle" class="font-bold text-lg">💛 Podpořit StudyHub</h3>
+          <p class="text-xs text-gray-400">Studentský projekt bez reklam – provoz platí doména, databáze a AI.</p>
+        </div>
+        <button type="button" onclick="window.toggleModal('donateModal')" class="text-xs bg-gray-800 hover:bg-gray-700 px-3 py-1.5 rounded-lg shrink-0">✕ Zavřít</button>
+      </div>
+      <div id="donateOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto flex-1 pr-1"></div>
+      <p class="text-[11px] text-gray-500 mt-3">Přispíváš dobrovolně a bez nároku na protihodnotu. Děkujeme! 🙏</p>
+    </div>
+  </div>
+
   <div id="changelogModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="changelogModalTitle">
     <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] flex flex-col">
       <div class="flex items-start justify-between gap-3 mb-4">
@@ -2270,7 +2291,7 @@
           state.notes = notesRes.data.filter(n => n.subject !== "__CONFIG__").map(n => ({
             id: n.id, classCode: rowClass(n), subject: n.subject, type: n.type, title: n.title, content: n.content || "",
             imageData: n.image_data || "", images: parseNoteImages(n.image_data), fileName: n.file_name || "",
-            author: n.author_email, createdAt: n.created_at
+            ocrText: n.ocr_text || "", author: n.author_email, createdAt: n.created_at
           }));
         }
 
@@ -2297,16 +2318,21 @@
 
     // Vloží řádek a při chybějícím sloupci class_code (nerozběhnutý supabase/classes.sql)
     // to zkusí znovu bez něj, aby web studentům nepadal.
+    // Volitelné sloupce, které nemusí být v databázi, dokud se nespustí migrace.
+    const OPTIONAL_COLUMNS = ["class_code", "ocr_text"];
     async function insertRow(table, payload) {
       if (!sb) return { error: { message: "Supabase klient není načten." } };
-      const first = await sb.from(table).insert([payload]);
-      if (first.error && /class_code/i.test(first.error.message || "")) {
-        console.warn("Sloupec class_code chybí – spusť supabase/classes.sql. Ukládám bez třídy.");
-        const fallback = { ...payload };
-        delete fallback.class_code;
-        return sb.from(table).insert([fallback]);
+      const body = { ...payload };
+      let result = await sb.from(table).insert([body]);
+      for (let attempt = 0; attempt < OPTIONAL_COLUMNS.length && result.error; attempt += 1) {
+        const message = result.error.message || "";
+        const missing = OPTIONAL_COLUMNS.find(col => col in body && new RegExp(col, "i").test(message));
+        if (!missing) break;
+        console.warn(`Sloupec ${missing} v databázi chybí – spusť migraci v supabase/. Ukládám bez něj.`);
+        delete body[missing];
+        result = await sb.from(table).insert([body]);
       }
-      return first;
+      return result;
     }
 
     function updateTopbarProfileButton() {
@@ -2919,6 +2945,17 @@
     const CHANGELOG = [
       {
         date: "4. prosince 2026",
+        title: "Doména, vlastní jméno, OCR a podpora",
+        items: [
+          { tag: "Nové", text: "StudyHub běží na vlastní doméně studyhub.work s HTTPS, HSTS a bezpečnostními hlavičkami." },
+          { tag: "Nové", text: "V profilu si můžeš změnit zobrazované jméno – uvidí ho celá třída." },
+          { tag: "Nové", text: "Fotky se při nahrání samy přečtou (OCR) a text se uloží do databáze, takže hledání je okamžité a nemusí znovu načítat obrázky." },
+          { tag: "Nové", text: "Nová stránka Podpořit – můžeš přispět na provoz StudyHubu." },
+          { tag: "Vylepšení", text: "Patička má odkaz na podporu a všechny novinky jsou tady v Co je nového." }
+        ]
+      },
+      {
+        date: "4. prosince 2026",
         title: "Data přímo z Bakalářů",
         items: [
           { tag: "Nové", text: "Rozvrhy tříd se stahují z veřejných rozvrhů školy, takže sedí s Bakaláři." },
@@ -2983,6 +3020,46 @@
     window.openChangelog = function() {
       renderChangelog();
       window.toggleModal("changelogModal");
+    };
+
+    // ============================================================================
+    // PODPOŘIT STUDYHUB
+    // ============================================================================
+    // Odkazy se doplní po založení účtu (viz SETUP.md). Prázdná hodnota se skryje.
+    const DONATE_LINKS = {
+      buyMeACoffee: "",
+      stripe: "",
+      bank: ""
+    };
+
+    function renderDonateOptions() {
+      const box = document.getElementById("donateOptions");
+      if (!box) return;
+      const cards = [];
+      const card = (title, text, href, action) => `
+        <article class="bg-gray-900 border border-gray-800 rounded-xl p-4 flex flex-col gap-2">
+          <h4 class="text-sm font-bold text-white">${title}</h4>
+          <p class="text-xs text-gray-400 flex-1">${text}</p>
+          ${href ? `<a class="bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold px-3 py-2 rounded-lg text-center" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${action}</a>` : ""}
+        </article>
+      `;
+      if (DONATE_LINKS.buyMeACoffee) cards.push(card("☕ Káva pro StudyHub", "Jednorázový příspěvek kartou nebo Apple/Google Pay, bez registrace.", DONATE_LINKS.buyMeACoffee, "Přispět kartou →"));
+      if (DONATE_LINKS.stripe) cards.push(card("💳 Platební odkaz", "Zvolíš si částku – platba proběhne na zabezpečené stránce Stripe.", DONATE_LINKS.stripe, "Přejít na platbu →"));
+      if (DONATE_LINKS.bank) cards.push(card("🏦 Bankovní převod", `IBAN: <strong class="text-gray-200">${escapeHtml(DONATE_LINKS.bank)}</strong><br />Do poznámky napiš „StudyHub“.`, "", ""));
+      if (!cards.length) {
+        cards.push(`
+          <article class="bg-gray-900 border border-amber-500/30 rounded-xl p-4 sm:col-span-2">
+            <h4 class="text-sm font-bold text-amber-300">Podpora se právě zapíná</h4>
+            <p class="text-xs text-gray-400 mt-1">Platební odkazy se doplňují. Pokud chceš přispět hned, napiš nám přes záložku Návrhy a domluvíme se.</p>
+          </article>
+        `);
+      }
+      box.innerHTML = cards.join("");
+    }
+
+    window.openDonate = function() {
+      renderDonateOptions();
+      window.toggleModal("donateModal");
     };
 
     window.openTimetableFromNav = function() {
@@ -3488,6 +3565,8 @@
       if (isMe) {
         editForm.classList.remove("hidden");
         document.getElementById("profileBioInput").value = u.bio || "";
+        const nameField = document.getElementById("profileNameInput");
+        if (nameField) nameField.value = u.realName || "";
       } else {
         editForm.classList.add("hidden");
       }
@@ -3539,6 +3618,15 @@
       const msgEl = document.getElementById("profileSaveMsg");
       const bio = document.getElementById("profileBioInput").value.trim();
       const file = document.getElementById("profileAvatarFile").files[0];
+      const nameField = document.getElementById("profileNameInput");
+      const visibleName = nameField ? nameField.value.trim() : "";
+
+      if (visibleName && (visibleName.length < 2 || visibleName.length > 32 || !/^[\p{L}\p{N} ._-]+$/u.test(visibleName))) {
+        msgEl.textContent = "❌ Jméno musí mít 2–32 znaků – písmena, číslice, mezera, tečka nebo pomlčka.";
+        msgEl.className = "text-xs text-red-400";
+        msgEl.classList.remove("hidden");
+        return;
+      }
 
       btn.textContent = "Ukládám...";
       btn.disabled = true;
@@ -3550,9 +3638,10 @@
           avatarUrl = await compressImageFile(file, 220, 0.8);
         }
 
+        const nextName = visibleName || currentUser.name;
         const { error } = await sb.from("profiles").upsert([{
           email: currentUser.email,
-          display_name: currentUser.name,
+          display_name: nextName,
           bio,
           avatar_url: avatarUrl,
           updated_at: new Date().toISOString()
@@ -3569,6 +3658,9 @@
         }
 
         document.getElementById("profileAvatarFile").value = "";
+        currentUser.name = nextName;
+        try { await sb.auth.updateUser({ data: { full_name: nextName } }); } catch (e) {}
+        updateTopbarProfileButton();
         await window.loadAllFromSupabase();
         window.openProfileModal(currentUser.email);
         const m2 = document.getElementById("profileSaveMsg");
@@ -3964,6 +4056,22 @@
       const compressedImages = [];
       for (const imgFile of imageFiles) compressedImages.push(await compressImageFile(imgFile));
 
+      // Fotky se hned přečtou (OCR) a text se uloží k zápisu – hledání pak
+      // nemusí znovu načítat obrázky a najde i to, co je jen na fotce.
+      let ocrText = "";
+      if (compressedImages.length) {
+        try {
+          const pieces = [];
+          for (let i = 0; i < compressedImages.length; i += 1) {
+            btn.textContent = `Čtu text z fotky ${i + 1}/${compressedImages.length}…`;
+            pieces.push(await runOcrOnImage(compressedImages[i]));
+          }
+          ocrText = pieces.filter(Boolean).join(" ").replace(/\s+/g, " ").trim().slice(0, 12000);
+        } catch (err) {
+          console.warn("OCR při nahrávání selhal, fotky se uloží bez textu:", err);
+        }
+      }
+
       let serializedImageData = "";
       if (compressedImages.length === 1) serializedImageData = compressedImages[0];
       else if (compressedImages.length > 1) serializedImageData = JSON.stringify(compressedImages);
@@ -3973,7 +4081,8 @@
 
       const { error } = await insertRow("notes", {
         subject: activeSubject, class_code: activeClass, type: finalType, title, content,
-        file_name: files.map(f => f.name).join(", "), image_data: serializedImageData, author_email: currentUser.email
+        file_name: files.map(f => f.name).join(", "), image_data: serializedImageData, ocr_text: ocrText || null,
+        author_email: currentUser.email
       });
 
       btn.textContent = "Nahrát do předmětu";
@@ -4433,6 +4542,8 @@
     let ocrCache = null;
     let ocrScriptPromise = null;
     let ocrRunning = false;
+    let ocrWorkerPromise = null;
+    let ocrQueue = Promise.resolve();
 
     function getOcrCache() {
       if (ocrCache) return ocrCache;
@@ -4454,12 +4565,12 @@
       return String(note.id) + ":" + index + ":" + String(src).length;
     }
 
+    // Text z fotek: primárně uložený u zápisu (notes.ocr_text), pak lokální cache.
     function notePhotoText(note) {
       const cache = getOcrCache();
-      return noteImageSources(note)
-        .map((src, index) => cache[ocrKeyFor(note, index, src)] || "")
-        .join(" ")
-        .trim();
+      const parts = [note.ocrText || ""];
+      noteImageSources(note).forEach((src, index) => parts.push(cache[ocrKeyFor(note, index, src)] || ""));
+      return parts.filter(Boolean).join(" ").trim();
     }
 
     function countPhotoOcr() {
@@ -4468,7 +4579,7 @@
       let done = 0;
       state.notes.forEach(note => noteImageSources(note).forEach((src, index) => {
         total += 1;
-        if (cache[ocrKeyFor(note, index, src)]) done += 1;
+        if (note.ocrText || cache[ocrKeyFor(note, index, src)]) done += 1;
       }));
       return { total, done };
     }
@@ -4495,49 +4606,70 @@
       return ocrScriptPromise;
     }
 
+    // Jeden OCR worker pro celou stránku – jeho start je drahý, proto se drží.
+    function getOcrWorker() {
+      if (!ocrWorkerPromise) {
+        ocrWorkerPromise = loadOcrEngine().then(Tesseract => Tesseract.createWorker("ces+eng", 1));
+        ocrWorkerPromise.catch(() => { ocrWorkerPromise = null; });
+      }
+      return ocrWorkerPromise;
+    }
+
+    // Tesseract zvládne jedno rozpoznávání najednou → všechno jde přes frontu.
+    function runOcrOnImage(src) {
+      const job = ocrQueue.then(async () => {
+        const worker = await getOcrWorker();
+        const result = await worker.recognize(src);
+        return String((result && result.data && result.data.text) || "").replace(/\s+/g, " ").trim();
+      });
+      ocrQueue = job.catch(() => {});
+      return job;
+    }
+
     window.indexPhotosForSearch = async function() {
       const button = document.getElementById("ocrIndexBtn");
       const status = document.getElementById("ocrStatus");
       if (ocrRunning) return;
       const cache = getOcrCache();
-      const targets = [];
+      const pending = [];
       state.notes.forEach(note => noteImageSources(note).forEach((src, index) => {
         const key = ocrKeyFor(note, index, src);
-        if (!cache[key]) targets.push({ key, src });
+        if (!cache[key]) pending.push({ note, key, src });
       }));
-      if (!targets.length) {
+      if (!pending.length) {
         if (status) status.textContent = "Všechny fotky už jsou přečtené.";
         return;
       }
 
       ocrRunning = true;
       if (button) button.disabled = true;
-      if (status) status.textContent = `Načítám OCR engine… (0/${targets.length})`;
-      let worker = null;
+      if (status) status.textContent = `Načítám OCR engine… (0/${pending.length})`;
+      const touchedNotes = new Set();
       try {
-        const Tesseract = await loadOcrEngine();
-        worker = await Tesseract.createWorker("ces+eng", 1, {
-          logger: message => {
-            if (message && message.status === "recognizing text" && status && message.progress !== undefined) {
-              status.textContent = `Čtu fotky… ${Math.round(message.progress * 100)} %`;
-            }
-          }
-        });
-        for (let i = 0; i < targets.length; i += 1) {
-          if (status) status.textContent = `Čtu fotku ${i + 1} z ${targets.length}…`;
-          const result = await worker.recognize(targets[i].src);
-          cache[targets[i].key] = String((result.data && result.data.text) || "").replace(/\s+/g, " ").trim();
+        for (let i = 0; i < pending.length; i += 1) {
+          if (status) status.textContent = `Čtu fotku ${i + 1} z ${pending.length}…`;
+          cache[pending[i].key] = await runOcrOnImage(pending[i].src);
           saveOcrCache();
+          touchedNotes.add(pending[i].note.id);
         }
-        if (status) status.textContent = `Hotovo – přečteno ${targets.length} fotek. Hledání teď prochází i text na nich.`;
+        if (status) status.textContent = `Hotovo – přečteno ${pending.length} fotek. Hledání teď prochází i text na nich.`;
       } catch (error) {
-        if (status) status.textContent = "OCR se nepodařilo dokončit: " + (error.message || "neznámá chyba");
+        if (status) status.textContent = "OCR se nepodařilo dokončit: " + ((error && error.message) || "neznámá chyba");
       } finally {
-        if (worker) { try { await worker.terminate(); } catch (e) {} }
         ocrRunning = false;
         if (button) button.disabled = false;
-        renderGlobalSearch();
       }
+
+      // Přečtený text se uloží k zápisu, aby ho hledání mělo hned a nemuselo načítat obrázky.
+      for (const id of touchedNotes) {
+        const note = state.notes.find(n => String(n.id) === String(id));
+        if (!note) continue;
+        note.ocrText = notePhotoText(note);
+        if (sb && note.ocrText && canManageItem(note.author)) {
+          try { await sb.from("notes").update({ ocr_text: note.ocrText }).eq("id", note.id); } catch (e) {}
+        }
+      }
+      renderGlobalSearch();
     };
 
     let searchFilters = { kind: "all", onlyMyClass: false };
