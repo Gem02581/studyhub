@@ -2199,7 +2199,21 @@
       try {
         const { data, error } = await sb.auth.signInWithPassword({ email, password });
         btn.textContent = "Přihlásit se"; btn.disabled = false;
-        if (error || !data?.session) { recordFailedAttempt(); return showAuthError("❌ Nesprávný e-mail nebo heslo."); }
+        if (error || !data?.session) {
+          if (/not confirmed/i.test(error?.message || "")) {
+            const key = "studyhub_confirm_resend";
+            const last = Number(localStorage.getItem(key) || 0);
+            let extra = "";
+            if (Date.now() - last > 60000) {
+              try {
+                const sent = await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: location.origin } });
+                if (!sent?.error) { localStorage.setItem(key, String(Date.now())); extra = " Poslali jsme ti nový potvrzovací odkaz."; }
+              } catch (e) {}
+            }
+            return showAuthError("✉️ E-mail ještě není potvrzený – otevři odkaz z mailu a přihlas se znovu." + extra);
+          }
+          recordFailedAttempt(); return showAuthError("❌ Nesprávný e-mail nebo heslo.");
+        }
         resetFailedAttempts();
         await verifyAndSetSession(data.session);
       } catch (err) { btn.textContent = "Přihlásit se"; btn.disabled = false; recordFailedAttempt(); showAuthError("Chyba serveru."); }
@@ -2951,6 +2965,7 @@
           { tag: "Nové", text: "V profilu si můžeš změnit zobrazované jméno – uvidí ho celá třída." },
           { tag: "Nové", text: "Fotky se při nahrání samy přečtou (OCR) a text se uloží do databáze, takže hledání je okamžité a nemusí znovu načítat obrázky." },
           { tag: "Nové", text: "Nová stránka Podpořit – můžeš přispět na provoz StudyHubu." },
+          { tag: "Nové", text: "Potvrzovací e-maily chodí z noreply@studyhub.work. Když se přihlásíš dřív, než e-mail potvrdíš, web ti potvrzení pošle znovu." },
           { tag: "Vylepšení", text: "Patička má odkaz na podporu a všechny novinky jsou tady v Co je nového." }
         ]
       },

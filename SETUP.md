@@ -42,25 +42,75 @@ Cloudflare → SSL/TLS:
 Cíl: potvrzovací e-maily chodí z `noreply@studyhub.work`, ne z výchozího
 Supabase serveru (ten má přísné limity a padá do spamu).
 
-1. **Resend** (resend.com) → *Domains* → Add domain `studyhub.work`.
-   Zkopíruj DNS záznamy, které Resend vypíše, do Cloudflare (DNS → Records):
-   - `MX` `send` → `feedback-smtp.eu-west-1.amazonses.com` (priorita 10)
-   - `TXT` `send` → `v=spf1 include:amazonses.com ~all`
-   - `TXT` `resend._domainkey` → DKIM klíč z Resendu
-   - volitelně `TXT` `_dmarc` → `v=DMARC1; p=none; rua=mailto:admin@studyhub.work`
-   Po ověření (Units: Verified) můžeš odesílat.
-2. **Supabase** → Authentication → *Emails* → SMTP Settings → Enable custom SMTP:
-   - Host: `smtp.resend.com`, Port: `465` (SSL) nebo `587` (STARTTLS)
-   - User: `resend`, Password: API kl\u00ed\u010d z Resendu
-   - Sender email: `noreply@studyhub.work`, Sender name: `StudyHub`
-3. **Authentication → Providers → Email**: zapni *Confirm email*
-   (web už po registraci zobrazí „Zkontroluj svůj školní e-mail“).
-4. **Authentication → URL Configuration**:
-   - Site URL: `https://studyhub.work`
-   - Redirect URLs: `https://studyhub.work/**`, `https://www.studyhub.work/**`,
-     `http://localhost:8788/**` (lokální vývoj)
-5. **Šablony e-mailů** přepiš do češtiny (Confirm signup, Reset password):
-   odkaz `{{ .ConfirmationURL }}`, podpis „StudyHub · SPŠE Dobruška“.
+### Stav DNS (ověřeno 4. 12. 2026 přes veřejné resolvery)
+
+- `send.studyhub.work` je `CNAME` na `send.forge.rmta.net` → to je Resend
+  Forge (Return-Path). Přes CNAME se správně vrací i `MX feedback.forge.rmta.net`
+  a SPF pro tento subdoménový hostitel.
+- `resend._domainkey.studyhub.work` má `TXT` s DKIM klíčem (`p=MIGf…`) – tam, kde ho Resend čeká.
+- `_dmarc.studyhub.work` **chybí** (nepovinné pro ověření, ale doporučené pro doručitelnost).
+
+Záznamy tedy na straně Cloudflare existují; zbývá je v Resendu potvrdit a vzít API klíč.
+
+### 1. Resend – doména
+
+resend.com → *Domains* → `studyhub.work`:
+- Stav musí být **Verified**. Pokud je `pending` / `partially_verified`, klikni
+  na *Verify DNS Records* (případně *Restart verification*) a porovnej záznamy
+  v záložce *Records* s tím, co je v Cloudflare.
+- U CNAME záznamů nesmí být v Cloudflare zapnutý proxy (oranžový mráček) –
+  Resend pak ověření nedokončí.
+- Volitelně přidej `TXT` `_dmarc` → `v=DMARC1; p=none; rua=mailto:admin@studyhub.work`.
+- Bez ověřené domény Resend odmítne posílat komukoli jinému než sobě (403).
+
+### 2. Resend – API klíč pro SMTP
+
+resend.com → *API keys* → **Create API key**:
+- Name: `Supabase SMTP`
+- Permission: **Sending access** (Full access není potřeba)
+- Domain: `studyhub.work` (omezí klíč jen na tuhle doménu)
+- Klíč (`re_…`) se zobrazí **jednou** – zkopíruj ho rovnou do Supabase.
+  Nikdy ho nedávej do `index.html`, do gitu ani do chatu; patří jen do Supabase.
+
+### 3. Supabase – SMTP
+
+Authentication → *Emails* → SMTP Settings (Enable custom SMTP):
+
+| Pole | Hodnota |
+| --- | --- |
+| Host | `smtp.resend.com` |
+| Port | `465` (SSL) nebo `587` (STARTTLS) |
+| Username | `resend` |
+| Password | API klíč `re_…` z kroku 2 |
+| Sender email | `noreply@studyhub.work` |
+| Sender name | `StudyHub` |
+
+Pak **Save changes**. Limit se zvedne na 30 e-mailů/hodinu (dá se upravit
+v *Rate Limits*). Zdarma účet Resendu má 3 000 e-mailů/měsíc a 100/den.
+Odeslané e-maily uvidíš v Resendu v *Emails* – tam se pozná, jestli SMTP funguje.
+
+### 4. Supabase – potvrzení e-mailu
+
+Authentication → *Providers* → *Email*: zapni **Confirm email**.
+Web je na to připravený: po registraci zobrazí „Zkontroluj svůj školní e-mail“
+a při přihlášení bez potvrzení sám pošle potvrzení znovu (max. 1× za minutu).
+
+Authentication → *URL Configuration*:
+- Site URL: `https://studyhub.work`
+- Redirect URLs: `https://studyhub.work/**`, `https://www.studyhub.work/**`,
+  `http://localhost:8788/**` (lokální vývoj)
+
+### 5. Šablony e-mailů
+
+*Confirm signup* a *Reset password* přepiš do češtiny, odkaz nech jako
+`{{ .ConfirmationURL }}`, podpis „StudyHub · SPŠE Dobruška“.
+
+### 6. Test
+
+1. Zaregistruj se školním e-mailem, na který máš přístup.
+2. V Resendu → *Emails* musí být zásilka `delivered` (ne `bounced`).
+3. Klikni na odkaz v mailu → přesměruje na `studyhub.work` a přihlásí tě.
+4. Zkus se přihlásit ještě před potvrzením – web nabídne nové potvrzení.
 
 Bez vlastního SMTP jde ověření zapnout taky, ale e-maily pak odcházejí
 z `supabase.co` adresy a často končí ve spamu.
