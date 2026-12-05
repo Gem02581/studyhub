@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 
-  <!-- ROZVRHY Z VEŘEJNÝCH ROZVRHŮ ŠKOLY (generuje scripts/fetch-timetables.mjs) -->
+  <!-- ROZVRHY Z VEŘEJNÝCH ROZVRHŮ ŠKOLY (statický snapshot v assets/timetables.js) -->
   <script src="assets/timetables.js"></script>
   <!-- QR PLATBA PRO PODPORU (qrcode-generator, MIT, lokální kopie) -->
   <script src="assets/qrcode-generator.js"></script>
@@ -88,7 +88,10 @@
       };
     })();
   </script>
-  <link rel="stylesheet" href="assets/studyhub.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Caveat:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/studyhub.css?v=20261205" />
 
   <script>
     tailwind.config = {
@@ -209,9 +212,9 @@
           <span>StudyHub<span class="text-red-400">.</span></span>
         </a>
         <div class="flex items-center gap-2 sm:gap-5">
-          <a href="#funkce" class="hidden sm:inline text-xs font-semibold text-gray-400 hover:text-white transition">Funkce</a>
+          <a href="#funkce" class="hidden sm:inline text-xs font-semibold text-gray-400 hover:text-white transition">Co v něm je</a>
           <button type="button" onclick="window.openAuthModal('login')" class="text-xs font-bold text-gray-300 hover:text-white transition">Přihlásit se</button>
-          <button type="button" onclick="window.openAuthModal('register')" class="landing-button landing-button-primary !min-h-0 !px-3.5 !py-2.5 !text-[11px]">Začít používat <span aria-hidden="true">→</span></button>
+          <button type="button" onclick="window.openAuthModal('register')" class="landing-button landing-button-primary !min-h-0 !px-3.5 !py-2.5 !text-[11px]">Začít používat</button>
         </div>
       </div>
     </nav>
@@ -219,61 +222,60 @@
     <main>
       <section class="landing-container landing-hero">
         <div class="landing-copy">
-          <span class="landing-kicker">Pro studenty SPŠE · všechny třídy</span>
-          <h1 class="landing-title">Study portal<br /><span>made by students.</span></h1>
-          <p class="landing-description">Zápisy, termíny písemek, rozvrh i spolužáci na jednom místě. StudyHub ti pomůže držet krok s výukou a najít materiály, když je zrovna potřebuješ.</p>
+          <p class="landing-margin-note">sešit tvojí třídy</p>
+          <h1 class="landing-title">
+            <span class="landing-line">Všechno ze školy.</span>
+            <span class="landing-line"><span class="landing-mark">V jednom sešitě.</span></span>
+          </h1>
+          <p class="landing-description">Zápisy od spolužáků, termíny písemek, dnešní rozvrh i rychlá odpověď, když něco chybí. StudyHub drží tvoji třídu na jedné stránce.</p>
           <div class="landing-actions">
-            <button type="button" onclick="window.openAuthModal('login')" class="landing-button landing-button-primary">Otevřít StudyHub <span aria-hidden="true">↗</span></button>
-            <a href="#funkce" class="landing-button landing-button-secondary">Zjistit, co umí <span aria-hidden="true">↓</span></a>
+            <button type="button" onclick="window.openAuthModal('login')" class="landing-button landing-button-primary">Přihlásit se školním účtem</button>
+            <a href="#funkce" class="landing-button landing-button-secondary">Co v něm najdeš</a>
           </div>
-          <div class="landing-proof">
-            <span>✦ <strong>15 předmětů</strong> přehledně</span>
-            <span>⌁ Materiály od spolužáků</span>
-            <span>◷ Termíny bez překvapení</span>
-          </div>
+          <p class="landing-proof">Registrace jen se školním e-mailem <strong>@spselit.cz</strong>, zdarma a bez reklam</p>
         </div>
 
-        <div class="landing-preview" aria-label="Ukázka prostředí StudyHub">
-          <div class="preview-topbar"><span class="preview-dots"><i></i><i></i><i></i></span><span>STUDYHUB · SPŠE</span><span>● online</span></div>
-          <div class="preview-grid">
-            <div class="preview-sidebar" aria-hidden="true">
-              <span class="preview-side-line active"></span><span class="preview-side-line"></span><span class="preview-side-line"></span><span class="preview-side-line"></span><span class="preview-side-line"></span><span class="preview-side-line"></span>
-            </div>
-            <div class="preview-main">
-              <div class="preview-welcome"><small>TVŮJ PROSTOR PRO UČENÍ</small><strong>Uč se chytřeji. Ne víc.</strong><span>Vše důležité pro další hodinu přehledně.</span></div>
-              <div class="preview-cards">
-                <div class="preview-card"><small>DALŠÍ PÍSEMKA</small><strong class="preview-accent">Matematika · za 2 dny</strong></div>
-                <div class="preview-card"><small>ROZVRH</small><strong>5 hodin dnes</strong></div>
-              </div>
-              <div class="preview-note"><span class="preview-note-icon">📚</span><span>SDÍLENÝ ZÁPIS<strong>IP adresace a podsítě</strong></span></div>
-            </div>
+        <figure class="landing-sheet" aria-label="Ukázka dnešního rozvrhu třídy T2A">
+          <div class="sheet-head">
+            <span class="sheet-day">Dnes</span>
+            <span class="sheet-class">T2A · skupina 1</span>
           </div>
-          <div class="landing-float-tag"><span class="preview-note-icon">✨</span><span><strong>Všechno na jednom místě</strong><span>Rozvrh · zápisy · spolužáci</span></span></div>
-        </div>
+          <ol class="sheet-rows">
+            <li class="sheet-row"><span class="sheet-time">7:45</span><span class="sheet-code">ČJL</span><span class="sheet-name">Český jazyk a literatura</span></li>
+            <li class="sheet-row is-now"><span class="sheet-time">8:35</span><span class="sheet-code">MAT</span><span class="sheet-name">Matematika</span><span class="sheet-flag">teď</span></li>
+            <li class="sheet-row"><span class="sheet-time">9:25</span><span class="sheet-code">ETR</span><span class="sheet-name">Elektrotechnika</span></li>
+            <li class="sheet-row"><span class="sheet-time">10:30</span><span class="sheet-code">FYZ</span><span class="sheet-name">Fyzika</span></li>
+            <li class="sheet-row"><span class="sheet-time">11:25</span><span class="sheet-code">ANJ</span><span class="sheet-name">Anglický jazyk</span></li>
+          </ol>
+          <div class="sheet-foot">
+            <span class="sheet-hint">písemka z MAT ve čtvrtek</span>
+            <span class="sheet-tag">ukázka</span>
+            <span class="sheet-page">1</span>
+          </div>
+        </figure>
       </section>
 
       <section id="funkce" class="landing-section">
         <div class="landing-container">
           <div class="landing-section-heading reveal">
-            <span class="landing-kicker mb-4">Méně hledání, víc přehledu</span>
-            <h2>Věci do školy.<br /><span class="text-red-400">Bez zbytečného chaosu.</span></h2>
-            <p>StudyHub spojuje nástroje, které používáš každý den, do jednoho prostoru pro celou třídu.</p>
+            <h2>Šest věcí, které ti ušetří hledání.</h2>
+            <p>Všechno, co třída řeší každý týden. Bez skupin v chatu a bez hledání, kde že ten test vlastně je.</p>
           </div>
           <div class="landing-features">
-            <article class="landing-feature reveal"><span class="landing-feature-icon">📚</span><h3>Zápisy a materiály</h3><p>Nahraj poznámky, fotky sešitů nebo staré testy. Sdílej je se třídou a najdi užitečné materiály od ostatních.</p></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon">📅</span><h3>Testy a rozvrh</h3><p>Termíny písemek, týdenní přehled i změny v rozvrhu na jednom místě — ať tě nic nezaskočí.</p></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon">🤝</span><h3>Spolužáci na blízku</h3><p>Zeptej se na látku, prober úkol v poradně nebo napiš třídě v živém chatu.</p></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon">✨</span><h3>AI studijní taháky</h3><p>Přeměň vybrané zápisy na přehledný studijní tahák. AI funkce můžeš nastavit vlastním API klíčem.</p></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon">🔔</span><h3>Upozornění Bakalářů</h3><p>Dej třídě vědět o suplování, změně učebny nebo odpadlé hodině.</p></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon">👤</span><h3>Profil a příspěvky</h3><p>Měj své příspěvky pod kontrolou, uprav si profil a oceň užitečné zápisy spolužáků.</p></article>
+            <article class="landing-feature reveal"><span class="landing-feature-icon"><i class="icon-book-open ui-icon" aria-hidden="true"></i></span><div><h3>Zápisy a materiály</h3><p>Fotky sešitů, testy z minulých let i vlastní poznámky. Nahraj je a třída je najde.</p></div></article>
+            <article class="landing-feature reveal"><span class="landing-feature-icon"><i class="icon-calendar-check-2 ui-icon" aria-hidden="true"></i></span><div><h3>Testy a rozvrh</h3><p>Termíny písemek, dnešní hodiny i změny z Bakalářů na jedné stránce.</p></div></article>
+            <article class="landing-feature reveal"><span class="landing-feature-icon"><i class="icon-users ui-icon" aria-hidden="true"></i></span><div><h3>Spolužáci a chat</h3><p>Zeptej se na látku v poradně nebo napiš celé třídě. Odpověď nemusí čekat do zítra.</p></div></article>
+            <article class="landing-feature reveal"><span class="landing-feature-icon"><i class="icon-sparkles ui-icon" aria-hidden="true"></i></span><div><h3>AI taháky</h3><p>Z vybraných zápisů udělá přehledný tahák na opakování. Klíč k AI si nastavíš vlastní.</p></div></article>
+            <article class="landing-feature reveal"><span class="landing-feature-icon"><i class="icon-bell ui-icon" aria-hidden="true"></i></span><div><h3>Upozornění na změny</h3><p>Suplování, jiná učebna nebo odpadlá hodina. Třída to ví dřív, než zazvoní.</p></div></article>
+            <article class="landing-feature reveal"><span class="landing-feature-icon"><i class="icon-user-round ui-icon" aria-hidden="true"></i></span><div><h3>Profil a příspěvky</h3><p>Tvoje příspěvky pod kontrolou, zobrazované jméno i lajky od spolužáků.</p></div></article>
           </div>
         </div>
       </section>
 
       <section class="landing-container pb-8">
         <div class="landing-bottom-cta reveal">
-          <div><h2>Připravený na další hodinu?</h2><p>Přihlas se školním účtem a měj svoji třídu na jednom místě.</p></div>
-          <button type="button" onclick="window.openAuthModal('login')" class="landing-button landing-button-primary shrink-0">Přihlásit se <span aria-hidden="true">→</span></button>
+          <div><h2>Připravený na další hodinu?</h2><p>Přihlas se školním účtem a měj svoji třídu na jednom listu.</p></div>
+          <button type="button" onclick="window.openAuthModal('login')" class="landing-button landing-button-primary shrink-0">Přihlásit se</button>
         </div>
       </section>
     </main>
@@ -1154,13 +1156,10 @@
       <ol class="text-xs text-gray-400 list-decimal pl-4 mb-4 space-y-1">
         <li>Otevři <a href="https://aistudio.google.com/apikey" target="_blank" class="text-red-400 underline font-semibold">aistudio.google.com/apikey</a></li>
         <li>Klikni na modré tlačítko <b>Create API key</b> a zkopíruj ho.</li>
-        <li>Vlož ho sem (začíná na <code>AIzaSy...</code>):</li>
+        <li>Vlož ho sem (začíná na <code>AIzaSy...</code>). Uloží se jen do tohoto prohlížeče:</li>
       </ol>
       <input id="geminiKeyInput" type="password" placeholder="AIzaSy..." class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs mb-3 focus:outline-none focus:border-red-500" />
-      <label class="flex items-center gap-2 text-xs text-gray-300 mb-4 cursor-pointer bg-gray-900/80 p-2.5 rounded-lg border border-gray-800">
-        <input id="shareKeyForClass" type="checkbox" checked class="accent-red-600 rounded" />
-        <span>🌐 Sdílet tento AI klíč přes Supabase pro celou moji třídu</span>
-      </label>
+      <p class="text-[11px] text-gray-500 mb-4">Klíč zůstává jen v tomto prohlížeči. Každý student si nastaví svůj vlastní, přes Supabase se už nesdílí.</p>
       <div class="flex justify-end gap-2">
         <button type="button" onclick="window.toggleModal('settingsModal')" class="text-xs px-3 py-2 rounded-lg bg-gray-800">Zavřít</button>
         <button type="button" onclick="window.saveApiKey()" class="text-xs px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold">Uložit a aktivovat AI</button>
@@ -1375,14 +1374,13 @@
       S2E: { P1: S2E_P1_TIMETABLE, P2: S2E_P2_TIMETABLE }
     };
 
-    // Rozvrhy se stahují z veřejných rozvrhů školy (baka.spselitdobruska.cz).
-    // Obnovení: `bun scripts/fetch-timetables.mjs` – přepíše assets/timetables.js.
+    // Rozvrhy jsou statický snapshot veřejných rozvrhů školy (baka.spselitdobruska.cz).
+    // Automatické stahování je zrušené, data se upravují přímo v assets/timetables.js.
     const GENERATED_SCHEDULES = window.STUDYHUB_SCHEDULES;
     const SCHEDULES = GENERATED_SCHEDULES && Object.keys(GENERATED_SCHEDULES).length
       ? GENERATED_SCHEDULES
       : FALLBACK_SCHEDULES;
     const SUBJECT_NAMES = window.STUDYHUB_SUBJECT_NAMES || {};
-    const TIMETABLES_GENERATED = Boolean(GENERATED_SCHEDULES && Object.keys(GENERATED_SCHEDULES).length);
 
     // Aktuální týden ze školy (suplování, odpadá, změna učebny).
     // Použije se jen když vygenerovaný týden odpovídá týdnu v prohlížeči,
@@ -1507,7 +1505,6 @@
     let activeGroup = readSavedGroup();
     let activeAppView = "home";
     let currentUser = null;
-    let sharedClassGeminiKey = "";
     let chatPollingTimer = null;
     let lessonStatusTimer = null;
     let lastLessonAnnouncement = null;
@@ -2313,8 +2310,6 @@
         if (!alertsRes.error && alertsRes.data) state.alerts = alertsRes.data;
 
         if (!notesRes.error && notesRes.data) {
-          const configRow = notesRes.data.find(n => n.subject === "__CONFIG__" && n.title === "GEMINI_KEY");
-          if (configRow && configRow.content) sharedClassGeminiKey = configRow.content.trim();
           state.notes = notesRes.data.filter(n => n.subject !== "__CONFIG__").map(n => ({
             id: n.id, classCode: rowClass(n), subject: n.subject, type: n.type, title: n.title, content: n.content || "",
             imageData: n.image_data || "", images: parseNoteImages(n.image_data), fileName: n.file_name || "",
@@ -2411,7 +2406,7 @@
       } catch (e) {}
     }
 
-    function getActiveGeminiKey() { return localStorage.getItem("t2a_gemini_key") || sharedClassGeminiKey || ""; }
+    function getActiveGeminiKey() { return localStorage.getItem("t2a_gemini_key") || ""; }
 
     function updateAiKeyButtonBadge() {
       const btn = document.getElementById("aiKeyBtn");
@@ -2970,6 +2965,16 @@
     // CO JE NOVÉHO
     // ============================================================================
     const CHANGELOG = [
+      {
+        date: "5. prosince 2026",
+        title: "Nový sešit, vlastní AI klíč a konec automatických rozvrhů",
+        items: [
+          { tag: "Nové", text: "Úvodní stránka má nový vzhled: čtverečkovaný papír, marginála a ukázka dnešního rozvrhu s reálnými časy hodin." },
+          { tag: "Nové", text: "Přidány jemné animace při načtení stránky. Když máš v systému omezený pohyb, vypnou se." },
+          { tag: "Vylepšení", text: "AI klíč si teď nastavuje každý student sám a zůstává jen v jeho prohlížeči. Sdílení klíče přes Supabase je zrušené." },
+          { tag: "Vylepšení", text: "Automatické stahování rozvrhů z Bakalářů je zrušené. Rozvrhy zůstávají jako statický snapshot v aplikaci." }
+        ]
+      },
       {
         date: "4. prosince 2026",
         title: "Doména, vlastní jméno, OCR a podpora",
@@ -5085,9 +5090,7 @@
       syncGroupSelect();
 
       if (!hasAnyLesson) {
-        const emptyHint = TIMETABLES_GENERATED
-          ? `Rozvrh pro ${escapeHtml(activeClass)} · ${activeGroup} zatím není vyplněný.`
-          : `Rozvrh pro ${escapeHtml(activeClass)} · ${activeGroup} zatím není vyplněný. Obnov ho přes <code>bun scripts/fetch-timetables.mjs</code>.`;
+        const emptyHint = `Rozvrh pro ${escapeHtml(activeClass)} · ${activeGroup} zatím není vyplněný.`;
         grid.innerHTML = `<p class="timetable-empty">${emptyHint}</p>`;
         renderTimetableChanges([], weekChanges);
         return;
@@ -5234,17 +5237,10 @@
       document.getElementById("imageLightbox").classList.remove("flex");
     };
 
-    window.saveApiKey = async function() {
+    window.saveApiKey = function() {
       const key = document.getElementById("geminiKeyInput").value.trim();
-      const shareForClass = document.getElementById("shareKeyForClass").checked;
-      localStorage.setItem("t2a_gemini_key", key);
-      sharedClassGeminiKey = key;
-      if (sb && currentUser && shareForClass && key) {
-        try {
-          await sb.from("notes").delete().eq("subject", "__CONFIG__").eq("title", "GEMINI_KEY");
-          await sb.from("notes").insert([{ subject: "__CONFIG__", type: "Config", title: "GEMINI_KEY", content: key, author_email: currentUser.email }]);
-        } catch (e) {}
-      }
+      if (key) localStorage.setItem("t2a_gemini_key", key);
+      else localStorage.removeItem("t2a_gemini_key");
       updateAiKeyButtonBadge();
       window.toggleModal("settingsModal");
     };

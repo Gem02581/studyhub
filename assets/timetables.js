@@ -1,6 +1,6 @@
-// Vygenerováno scripts/fetch-timetables.mjs z veřejných rozvrhů školy.
+// Statický snapshot rozvrhů z veřejných stránek školy (baka.spselitdobruska.cz).
 // Datum: 2026-12-04
-// Neupravuj ručně – spusť `bun scripts/fetch-timetables.mjs`.
+// Automatické stahování je zrušené – data se upravují přímo v tomto souboru.
 window.STUDYHUB_SCHEDULES = {
   "T1A": {
     "P1": {
