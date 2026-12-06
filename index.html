@@ -22,7 +22,7 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 
   <!-- ROZVRHY Z VEŘEJNÝCH ROZVRHŮ ŠKOLY (statický snapshot v assets/timetables.js) -->
-  <script src="assets/timetables.js"></script>
+  <script src="assets/timetables.js?v=20261206"></script>
   <!-- QR PLATBA PRO PODPORU (qrcode-generator, MIT, lokální kopie) -->
   <script src="assets/qrcode-generator.js"></script>
 
@@ -1291,7 +1291,14 @@
       { code: "T3A", field: "Počítačové sítě a programování", year: 3 },
       { code: "S1E", field: "Elektrotechnika", year: 1 },
       { code: "S2E", field: "Elektrotechnika", year: 2 },
-      { code: "S3E", field: "Elektrotechnika", year: 3 }
+      { code: "S3E", field: "Elektrotechnika", year: 3 },
+      { code: "T1B", field: "Počítačové sítě a programování", year: 1 },
+      { code: "T2B", field: "Počítačové sítě a programování", year: 2 },
+      { code: "T3B", field: "Počítačové sítě a programování", year: 3 },
+      { code: "T4A", field: "Počítačové sítě a programování", year: 4 },
+      { code: "T4B", field: "Počítačové sítě a programování", year: 4 },
+      { code: "S4E", field: "Elektrotechnika", year: 4 },
+      { code: "P2", field: "Informační technologie", year: 2 }
     ];
     const DEFAULT_CLASS = "T2A";
     const CLASS_CODES = CLASSES.map(cls => cls.code);
@@ -2968,6 +2975,16 @@
     // CO JE NOVÉHO
     // ============================================================================
     const CHANGELOG = [
+      {
+        date: "6. prosince 2026",
+        title: "Rozvrhy všech 13 tříd školy",
+        items: [
+          { tag: "Nové", text: "Přepínač tříd nabízí všech 13 tříd – přibyly T1B, T2B, T3B, T4A, T4B, S4E a P2." },
+          { tag: "Vylepšení", text: "Rozvrhy jsou stažené z veřejných Bakalářů školy (baka.spselitdobruska.cz), takže sedí s tím, co učitelé opravdu učí." },
+          { tag: "Vylepšení", text: "Nové předměty (EIU, OPS, TWS, MIT, RAS a další) mají v rozvrhu i celý český název." },
+          { tag: "Odebráno", text: "Microsoft přihlášení je pryč, zůstává školní e-mail a heslo." }
+        ]
+      },
       {
         date: "5. prosince 2026",
         title: "Rozvrh do kalendáře a konec Bakalářů",
