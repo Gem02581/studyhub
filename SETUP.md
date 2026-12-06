@@ -181,6 +181,7 @@ s `--branch main` skončí jen jako Preview a `studyhub.work` se nezmění.
 
 ```
 cp index.html .deploy/index.html
+cp _worker.js .deploy/_worker.js
 cp sw.js .deploy/sw.js
 cp assets/timetables.js .deploy/assets/timetables.js
 cp assets/studyhub.css .deploy/assets/studyhub.css

@@ -21,7 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 
-  <!-- ROZVRHY Z VEŘEJNÝCH ROZVRHŮ ŠKOLY (statický snapshot v assets/timetables.js) -->
+  <!-- ROZVRHY: offline záloha (assets/timetables.js), živá data dodává /api/rozvrhy z _worker.js -->
   <script src="assets/timetables.js?v=20261206"></script>
   <!-- QR PLATBA PRO PODPORU (qrcode-generator, MIT, lokální kopie) -->
   <script src="assets/qrcode-generator.js"></script>
@@ -1286,23 +1286,32 @@
     // ============================================================================
     // Seznam tříd. Novou třídu stačí přidat sem a do SCHEDULES níže.
     const CLASSES = [
-      { code: "T1A", field: "Počítačové sítě a programování", year: 1 },
-      { code: "T2A", field: "Počítačové sítě a programování", year: 2 },
-      { code: "T3A", field: "Počítačové sítě a programování", year: 3 },
+      { code: "T1A", field: "Digitální grafická tvorba", year: 1 },
+      { code: "T2A", field: "Digitální grafická tvorba", year: 2 },
+      { code: "T3A", field: "Digitální grafická tvorba", year: 3 },
       { code: "S1E", field: "Elektrotechnika", year: 1 },
       { code: "S2E", field: "Elektrotechnika", year: 2 },
       { code: "S3E", field: "Elektrotechnika", year: 3 },
-      { code: "T1B", field: "Počítačové sítě a programování", year: 1 },
-      { code: "T2B", field: "Počítačové sítě a programování", year: 2 },
-      { code: "T3B", field: "Počítačové sítě a programování", year: 3 },
-      { code: "T4A", field: "Počítačové sítě a programování", year: 4 },
-      { code: "T4B", field: "Počítačové sítě a programování", year: 4 },
-      { code: "S4E", field: "Elektrotechnika", year: 4 },
-      { code: "P2", field: "Informační technologie", year: 2 }
+      { code: "T1B", field: "Digitální grafická tvorba", year: 1 },
+      { code: "T2B", field: "Digitální grafická tvorba", year: 2 },
+      { code: "T3B", field: "Digitální grafická tvorba", year: 3 },
+      { code: "T4A", field: "Digitální grafická tvorba", year: 4 },
+      { code: "T4B", field: "Digitální grafická tvorba", year: 4 },
+      { code: "S4E", field: "Elektrotechnika", year: 4 }
     ];
     const DEFAULT_CLASS = "T2A";
     const CLASS_CODES = CLASSES.map(cls => cls.code);
+    // Třída se dělí na dvě nebo čtyři skupiny – u některých předmětů je ve třídě
+    // málo vybavení, takže se část žáků učí jinou věc v jiné učebně. Kolik skupin
+    // třída má, se bere přímo z rozvrhu školy; tady je jen výchozí hodnota.
     const GROUPS = ["P1", "P2"];
+
+    function groupsForClass(classCode) {
+      const entry = (typeof SCHEDULES !== "undefined" && SCHEDULES && SCHEDULES[classCode]) || null;
+      const names = entry ? Object.keys(entry).filter(key => /^P\d+$/.test(key)) : [];
+      if (!names.length) return GROUPS;
+      return names.sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+    }
 
     // Rozvrh T2A · P1 (podle rozvrhu v Bakalářích).
     const T2A_P1_TIMETABLE = {
@@ -1366,7 +1375,7 @@
       "Čt": ["CIT", "CJL", "ELT", "STR", "MAT", "OBN", "", "", ""],
       "Pá": ["KSB", "ANJ", "ELE", "CJL", "CIT", "ELT", "", "", ""]
     };
-    // Záloha pro případ, že se nenačte assets/timetables.js.
+    // Záloha pro případ, že se nenačte assets/timetables.js ani nepůjde /api/rozvrhy.
     const FALLBACK_SCHEDULES = {
       T1A: { P1: T1A_P1_TIMETABLE, P2: T1A_P2_TIMETABLE },
       T2A: { P1: T2A_P1_TIMETABLE, P2: T2A_P2_TIMETABLE },
@@ -1374,8 +1383,8 @@
       S2E: { P1: S2E_P1_TIMETABLE, P2: S2E_P2_TIMETABLE }
     };
 
-    // Rozvrhy jsou statický snapshot veřejných rozvrhů školy (baka.spselitdobruska.cz).
-    // Automatické stahování je zrušené, data se upravují přímo v assets/timetables.js.
+    // Živé rozvrhy tahá server z Bakalářů (/api/rozvrhy, viz _worker.js).
+    // Tady je jen záloha, aby rozvrh fungoval i offline a při výpadku školy.
     const GENERATED_SCHEDULES = window.STUDYHUB_SCHEDULES;
     const SCHEDULES = GENERATED_SCHEDULES && Object.keys(GENERATED_SCHEDULES).length
       ? GENERATED_SCHEDULES
@@ -1385,7 +1394,7 @@
     // Aktuální týden ze školy (suplování, odpadá, změna učebny).
     // Použije se jen když vygenerovaný týden odpovídá týdnu v prohlížeči,
     // aby se příští týden neukazovaly staré změny.
-    const ACTUAL_TIMETABLES = window.STUDYHUB_ACTUAL || null;
+    let ACTUAL_TIMETABLES = window.STUDYHUB_ACTUAL || null;
 
     function isActualWeekActive() {
       if (!ACTUAL_TIMETABLES || !ACTUAL_TIMETABLES.weekStart) return false;
@@ -1397,7 +1406,7 @@
       if (!map) return null;
       const byClass = map[classCode];
       if (!byClass) return null;
-      return byClass[group] || byClass[GROUPS[0]] || null;
+      return byClass[group] || byClass[groupsForClass(classCode)[0]] || null;
     }
 
     function getActualChange(classCode, group, day, index) {
@@ -1424,7 +1433,7 @@
       const source = actualHasLessons ? ACTUAL_TIMETABLES.schedules : SCHEDULES;
       const byGroup = source[classCode];
       if (!byGroup) return emptyTimetable();
-      return byGroup[group] || byGroup[GROUPS[0]] || emptyTimetable();
+      return byGroup[group] || byGroup[groupsForClass(classCode)[0]] || emptyTimetable();
     }
 
     // Předmět, který v katalogu není (např. kód z rozvrhu jiné třídy),
@@ -1471,8 +1480,9 @@
     function readSavedGroup() {
       try {
         const saved = String(localStorage.getItem("studyhub_group_v1") || "").toUpperCase();
-        return GROUPS.includes(saved) ? saved : GROUPS[0];
-      } catch (e) { return GROUPS[0]; }
+        const available = groupsForClass(activeClass);
+        return available.includes(saved) ? saved : available[0];
+      } catch (e) { return groupsForClass(activeClass)[0]; }
     }
 
     function rowClass(row) {
@@ -2977,9 +2987,18 @@
     const CHANGELOG = [
       {
         date: "6. prosince 2026",
-        title: "Rozvrhy všech 13 tříd školy",
+        title: "Rozvrhy se aktualizují samy",
         items: [
-          { tag: "Nové", text: "Přepínač tříd nabízí všech 13 tříd – přibyly T1B, T2B, T3B, T4A, T4B, S4E a P2." },
+          { tag: "Nové", text: "Suplování, odpadlé hodiny i změny učeben se načítají přímo z Bakalářů školy – rozvrh se sám aktualizuje, nemusíš nic obnovovat." },
+          { tag: "Vylepšení", text: "Server drží rozvrhy 15 minut v cache, takže se stránka načítá rychle a školu to nezatěžuje. Offline se použije poslední známý rozvrh." },
+          { tag: "Vylepšení", text: "Přepínač skupin nabízí přesně ty skupiny, které třída má – dvě, nebo čtyři, když se část třídy učí jinou věc v jiné učebně." }
+        ]
+      },
+      {
+        date: "6. prosince 2026",
+        title: "Rozvrhy všech tříd školy",
+        items: [
+          { tag: "Nové", text: "Přepínač tříd nabízí všech 12 tříd – přibyly T1B, T2B, T3B, T4A, T4B a S4E." },
           { tag: "Vylepšení", text: "Rozvrhy jsou stažené z veřejných Bakalářů školy (baka.spselitdobruska.cz), takže sedí s tím, co učitelé opravdu učí." },
           { tag: "Vylepšení", text: "Nové předměty (EIU, OPS, TWS, MIT, RAS a další) mají v rozvrhu i celý český název." },
           { tag: "Odebráno", text: "Microsoft přihlášení je pryč, zůstává školní e-mail a heslo." }
@@ -4551,6 +4570,12 @@
       if (!CLASS_CODES.includes(next)) return;
       const changed = next !== activeClass;
       activeClass = next;
+      // Skupiny se mezi třídami liší (dvě nebo čtyři), takže se výběr musí vejít.
+      const availableGroups = groupsForClass(next);
+      if (!availableGroups.includes(activeGroup)) {
+        activeGroup = availableGroups[0];
+        try { localStorage.setItem("studyhub_group_v1", activeGroup); } catch (e) {}
+      }
       try { localStorage.setItem("studyhub_class_v1", next); } catch (e) {}
       syncClassToUrl(next);
       if (changed && !options.keepSubject) {
@@ -4568,7 +4593,7 @@
 
     window.setActiveGroup = function(group) {
       const next = String(group || "").toUpperCase();
-      if (!GROUPS.includes(next)) return;
+      if (!groupsForClass(activeClass).includes(next)) return;
       activeGroup = next;
       try { localStorage.setItem("studyhub_group_v1", next); } catch (e) {}
       updateClassLabels();
@@ -4980,7 +5005,15 @@
 
     function syncGroupSelect() {
       const select = document.getElementById("activeGroupSelect");
-      if (select) select.value = activeGroup;
+      if (!select) return;
+      const available = groupsForClass(activeClass);
+      const wanted = available.includes(activeGroup) ? activeGroup : available[0];
+      const signature = available.join(",");
+      if (select.dataset.groups !== signature) {
+        select.innerHTML = available.map(group => `<option value="${group}">${group}</option>`).join("");
+        select.dataset.groups = signature;
+      }
+      select.value = wanted;
     }
 
     const TIMETABLE_CHANGE_LABELS = {
@@ -5133,6 +5166,27 @@
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
+
+    // Rozvrhy se stahují ze serveru (/api/rozvrhy), protože Bakaláři nedovolují
+    // přímé načtení z prohlížeče. Statický snapshot v assets/timetables.js
+    // zůstává jako záloha pro offline režim.
+    let timetableRefreshTimer = null;
+    async function refreshSchoolTimetables() {
+      if (!navigator.onLine) return;
+      try {
+        const response = await fetch("/api/rozvrhy", { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!data || !data.ok || !data.schedules) return;
+        Object.keys(data.schedules).forEach(code => { SCHEDULES[code] = data.schedules[code]; });
+        if (data.subjectNames) Object.assign(SUBJECT_NAMES, data.subjectNames);
+        if (data.actual && data.actual.weekStart) ACTUAL_TIMETABLES = data.actual;
+        renderTimetable();
+        renderAll();
+      } catch (error) {
+        // Offline nebo výpadek Bakalářů – zůstává poslední známý rozvrh.
+      }
+    }
 
     function renderTimetable() {
       const grid = document.getElementById("timetableGrid");
@@ -5449,6 +5503,11 @@
     renderTimetable();
     renderAll();
     initAuthSession();
+
+    // Čerstvé rozvrhy ze školy hned po načtení, dál každých 15 minut a po návratu online.
+    refreshSchoolTimetables();
+    timetableRefreshTimer = setInterval(refreshSchoolTimetables, 15 * 60 * 1000);
+    window.addEventListener("online", refreshSchoolTimetables);
   </script>
   <script>
     if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))) {
