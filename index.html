@@ -210,6 +210,8 @@
         </a>
         <div class="flex items-center gap-2 sm:gap-5">
           <a href="#funkce" class="hidden sm:inline text-xs font-semibold text-gray-400 hover:text-white transition">Funkce</a>
+          <a href="shop.html" class="hidden sm:inline text-xs font-semibold text-gray-400 hover:text-white transition">Obchod</a>
+          <a href="profile.html" class="hidden sm:inline text-xs font-semibold text-gray-400 hover:text-white transition">Profil</a>
           <button type="button" onclick="window.openAuthModal('login')" class="text-xs font-bold text-gray-300 hover:text-white transition">Přihlásit se</button>
           <button type="button" onclick="window.openAuthModal('register')" class="landing-button landing-button-primary !min-h-0 !px-3.5 !py-2.5 !text-[11px]">Začít používat <span aria-hidden="true">→</span></button>
         </div>
@@ -407,6 +409,8 @@
       <nav class="app-topbar-nav" aria-label="Hlavní navigace">
         <button type="button" class="app-nav-link" data-view="home" onclick="window.setAppView('home')">Home</button>
         <button type="button" class="app-nav-link" data-view="info" onclick="window.setAppView('info')">Informace</button>
+        <button type="button" class="app-nav-link" data-view="shop" onclick="window.setAppView('shop')">Obchod</button>
+        <button type="button" class="app-nav-link" data-view="profile" onclick="window.setAppView('profile')">Profil</button>
         <button type="button" class="app-nav-link" onclick="window.openDonate()"><i class="icon-heart ui-icon" aria-hidden="true"></i> Podpořit</button>
         <button type="button" class="app-nav-link" data-view="search" onclick="window.openGlobalSearch()">Hledat</button>
       <div class="app-nav">
@@ -745,6 +749,66 @@
 
             <div id="qaList" class="space-y-3"></div>
           </section>
+
+          <!-- Obchod stránka -->
+          <div id="shopPage" class="hidden">
+            <section class="bg-cardbg border border-gray-800 rounded-2xl p-6 mb-6">
+              <h2 class="text-2xl font-bold mb-4">🛒 Obchod StudyHub</h2>
+              <p class="text-gray-400 mb-6">Nakupuj a prodávej studijní materiály ve třídě</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                <div class="bg-gray-900 border border-gray-700 rounded-xl p-4 hover:border-red-500 transition">
+                  <h3 class="text-xl font-bold text-red-400">📄 Matematika - Zkoušky</h3>
+                  <p class="text-gray-400 text-sm mb-2">10 starých testů z matematiky</p>
+                  <p class="text-gray-300 text-xs">150 Kč</p>
+                  <button class="bg-red-600 hover:bg-red-500 text-white mt-2 py-1 px-3 rounded text-sm mt-auto">Koupit</button>
+                </div>
+                <div class="bg-gray-900 border border-gray-700 rounded-xl p-4 hover:border-red-500 transition">
+                  <h3 class="text-xl font-bold text-red-400">📝 Chemie - Zápisy</h3>
+                  <p class="text-gray-400 text-sm mb-2">Complete notes from chemistry</p>
+                  <p class="text-gray-300 text-xs">200 Kč</p>
+                  <button class="bg-red-600 hover:bg-red-500 text-white mt-2 py-1 px-3 rounded text-sm mt-auto">Koupit</button>
+                </div>
+                <div class="bg-gray-900 border border-gray-700 rounded-xl p-4 hover:border-red-500 transition">
+                  <h3 class="text-xl font-bold text-red-400">📚 Fyzika - Taháky</h3>
+                  <p class="text-gray-400 text-sm mb-2">AI-generated study guides</p>
+                  <p class="text-gray-300 text-xs">250 Kč</p>
+                  <button class="bg-red-600 hover:bg-red-500 text-white mt-2 py-1 px-3 rounded text-sm mt-auto">Koupit</button>
+                </div>
+              </div>
+              <div class="mt-6 p-4 bg-gray-800/50 rounded-xl text-center">
+                <p class="text-gray-400">Nemáš co prodávat? Přidej materiál a × přidej zájem</p>
+              </div>
+            </section>
+            <section class="bg-cardbg border border-gray-800 rounded-2xl p-6">
+              <h2 class="text-2xl font-bold mb-4">⭐ Nejoblíbenější materiály</h2>
+              <div class="space-y-3">
+                <article class="flex items-center justify-between p-3 border-b border-gray-700">
+                  <div>
+                    <span class="font-bold">Matematika zkoušky</span>
+                    <span class="text-xs text-gray-400">• 45 lajků</span>
+                  </div>
+                  <span class="text-red-400">⭐⭐⭐⭐⭐</span>
+                </article>
+                <article class="flex items-center justify-between p-3 border-b border-gray-700">
+                  <div>
+                    <span class="font-bold">Chemie zápisy</span>
+                    <span class="text-xs text-gray-400">• 30 lajků</span>
+                  </div>
+                  <span class="text-red-400">⭐⭐⭐⭐</span>
+                </article>
+              </div>
+            </section>
+          </div>
+
+          <!-- Profil stránka -->
+          <div id="profilePage" class="hidden">
+            <section class="bg-cardbg border border-gray-800 rounded-2xl p-8">
+              <h2 class="text-2xl font-bold mb-4">👤 Tvůj profil</h2>
+              <p class="text-gray-400 mb-6">Správa tvého profilu a nastavení</p>
+              <p id="profileStatus" class="text-gray-500"></p>
+            </section>
+          </div>
+
         </div>
 
       </div>
@@ -3224,11 +3288,11 @@
     };
 
     window.setAppView = function(view) {
-      if (view !== "home" && view !== "info") return;
+      if (view !== "home" && view !== "info" && view !== "shop" && view !== "profile") return;
       activeAppView = view;
       window.closeAppNav();
       applyAppView();
-      const heading = document.querySelector(view === "info" ? "#infoView h1" : "#homeOverviewHero h1");
+      const heading = document.querySelector(view === "info" ? "#infoView h1" : view === "shop" ? "#shopPage h2" : view === "profile" ? "#profilePage h2" : "#homeOverviewHero h1");
       heading?.focus();
     };
 
