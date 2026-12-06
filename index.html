@@ -88,7 +88,7 @@
       };
     })();
   </script>
-  <link rel="stylesheet" href="assets/studyhub.css?v=20261209" />
+  <link rel="stylesheet" href="assets/studyhub.css?v=20261211" />
 
   <script>
     tailwind.config = {
@@ -1399,20 +1399,21 @@
     // TŘÍDY, SKUPINY (P1/P2) A ROZVRHY
     // ============================================================================
     // Seznam tříd. Novou třídu stačí přidat sem a do SCHEDULES níže.
-    // Třídy seřazené po ročnících: nejdřív sítě a programování (A), pak grafika (B),
-    // nakonec elektrotechnika (S). Pořadí v poli je i pořadím v menu a v pickeru.
+    // Třídy seřazené po oborech: nejdřív sítě a programování (A) od prvního
+    // do čtvrtého ročníku, pak grafika (B), nakonec elektrotechnika (S).
+    // Pořadí v poli je i pořadím v menu a v pickeru.
     const CLASSES = [
       { code: "T1A", field: "Počítačové sítě a programování", year: 1 },
-      { code: "T1B", field: "Digitální grafická tvorba", year: 1 },
-      { code: "S1E", field: "Elektrotechnika", year: 1 },
       { code: "T2A", field: "Počítačové sítě a programování", year: 2 },
-      { code: "T2B", field: "Digitální grafická tvorba", year: 2 },
-      { code: "S2E", field: "Elektrotechnika", year: 2 },
       { code: "T3A", field: "Počítačové sítě a programování", year: 3 },
-      { code: "T3B", field: "Digitální grafická tvorba", year: 3 },
-      { code: "S3E", field: "Elektrotechnika", year: 3 },
       { code: "T4A", field: "Počítačové sítě a programování", year: 4 },
+      { code: "T1B", field: "Digitální grafická tvorba", year: 1 },
+      { code: "T2B", field: "Digitální grafická tvorba", year: 2 },
+      { code: "T3B", field: "Digitální grafická tvorba", year: 3 },
       { code: "T4B", field: "Digitální grafická tvorba", year: 4 },
+      { code: "S1E", field: "Elektrotechnika", year: 1 },
+      { code: "S2E", field: "Elektrotechnika", year: 2 },
+      { code: "S3E", field: "Elektrotechnika", year: 3 },
       { code: "S4E", field: "Elektrotechnika", year: 4 }
     ];
     const DEFAULT_CLASS = "T2A";
@@ -3196,6 +3197,15 @@
     // CO JE NOVÉHO
     // ============================================================================
     const CHANGELOG = [
+      {
+        date: "6. prosince 2026",
+        title: "Mobil a dolazení světlého tématu",
+        items: [
+          { tag: "Oprava", text: "Na mobilu přetékala horní lišta do strany a posouvala celou stránku. Lišta se teď posouvá sama a obsah zůstává na svém místě." },
+          { tag: "Oprava", text: "Ve světlém tématu byly nečitelné karty v Co je nového, na stránce Informace a v AI panelu – texty i podklady jsou teď tmavé na světlém." },
+          { tag: "Vylepšení", text: "Seznam tříd jde po oborech: T1A až T4A, pak T1B až T4B a nakonec S1E až S4E." }
+        ]
+      },
       {
         date: "6. prosince 2026",
         title: "Světlé téma je opravené",
