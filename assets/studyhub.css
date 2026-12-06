@@ -667,6 +667,19 @@
     }
     .app-nav-subject.is-active { box-shadow: inset 3px 0 var(--appearance-accent); }
     .app-subject-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
+    .app-class-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
+    .app-nav-class-year { flex: 0 0 auto; margin-left: auto; padding-left: .3rem; font-size: .58rem; font-weight: 700; opacity: .5; }
+    .app-nav-class-current {
+      display: inline-flex;
+      align-items: center;
+      padding: .05rem .34rem;
+      border-radius: 999px;
+      color: var(--appearance-accent);
+      background: var(--appearance-accent-soft);
+      font-size: .58rem;
+      font-weight: 800;
+      letter-spacing: .03em;
+    }
     .app-nav-subject { gap: .48rem; min-width: 0; font-size: .68rem; }
     .app-nav-subject-code { color: var(--appearance-accent); font-size: .63rem; font-weight: 850; }
     .app-nav-subject-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -913,6 +926,7 @@
       .app-topbar-nav { grid-area:nav; display:flex; width:100%; justify-content:space-between; min-width:0; gap:0; }
       .app-topbar-status { display:none; }
       .app-nav-link { min-height:36px; gap:.28rem; padding:.35rem .4rem; font-size:.69rem; }
+      .app-nav-class-current { display:none; }
       #appWorkspace { min-height:calc(100vh - 96px); }
     }
     @keyframes nav-pop {

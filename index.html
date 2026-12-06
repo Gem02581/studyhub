@@ -410,12 +410,22 @@
         <button type="button" class="app-nav-link" onclick="window.openDonate()"><i class="icon-heart ui-icon" aria-hidden="true"></i> Podpořit</button>
         <button type="button" class="app-nav-link" data-view="search" onclick="window.openGlobalSearch()">Hledat</button>
       <div class="app-nav">
-        <button id="appNavToggle" type="button" class="app-nav-link app-nav-toggle" aria-expanded="false" aria-controls="appNavDropdown" onclick="window.toggleAppNav()">
+        <button id="appNavToggle" type="button" class="app-nav-link app-nav-toggle" aria-expanded="false" aria-controls="appNavDropdown" onclick="window.toggleAppNav('subjects')">
           <span>Předměty</span>
           <i class="icon-chevron-down ui-icon app-nav-chevron" aria-hidden="true"></i>
         </button>
         <div id="appNavDropdown" class="app-nav-dropdown hidden">
           <div id="appSubjectMenu" class="app-subject-menu"></div>
+        </div>
+      </div>
+      <div class="app-nav">
+        <button id="appClassNavToggle" type="button" class="app-nav-link app-nav-toggle" aria-expanded="false" aria-controls="appClassDropdown" onclick="window.toggleAppNav('classes')">
+          <span>Třídy</span>
+          <span id="appClassNavCurrent" class="app-nav-class-current">T2A</span>
+          <i class="icon-chevron-down ui-icon app-nav-chevron" aria-hidden="true"></i>
+        </button>
+        <div id="appClassDropdown" class="app-nav-dropdown hidden">
+          <div id="appClassMenu" class="app-class-menu" role="listbox" aria-label="Výběr třídy"></div>
         </div>
       </div>
         <button type="button" class="app-nav-link" onclick="window.openTimetableFromNav()">Rozvrh</button>
@@ -922,6 +932,35 @@
   </div>
 
   <!-- ================= MODAL: ADMIN & TROLL PANEL ================= -->
+  <!-- NAHLÁŠENÍ OBSAHU -->
+  <div id="reportModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-[60] p-4">
+    <div class="bg-cardbg border border-amber-500/40 rounded-2xl max-w-md w-full p-5 space-y-3">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h3 class="font-bold text-base text-amber-300">⚑ Nahlásit obsah</h3>
+          <p id="reportTargetLabel" class="text-[11px] text-gray-400 truncate"></p>
+        </div>
+        <button type="button" onclick="window.closeReportModal()" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg shrink-0">✕</button>
+      </div>
+      <div>
+        <label for="reportReason" class="block text-xs text-gray-400 mb-1">Důvod</label>
+        <select id="reportReason" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm">
+          <option value="spam">Spam nebo reklama</option>
+          <option value="nevhodne">Nevhodný obsah</option>
+          <option value="spatna_trida">Nepatří do této třídy</option>
+          <option value="chyba">Chybná informace</option>
+          <option value="jine">Jiné</option>
+        </select>
+      </div>
+      <div>
+        <label for="reportNote" class="block text-xs text-gray-400 mb-1">Poznámka (nepovinné)</label>
+        <textarea id="reportNote" rows="3" maxlength="500" placeholder="Co je s obsahem špatně?" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm"></textarea>
+      </div>
+      <button type="button" id="reportSubmitBtn" onclick="window.submitReport()" class="w-full bg-amber-500 hover:bg-amber-400 text-black font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer">Odeslat nahlášení</button>
+      <p class="text-[10px] text-gray-500">Nahlášení vidí jen správce StudyHubu. Obsah se hned neskrývá, nejdřív ho zkontrolujeme.</p>
+    </div>
+  </div>
+
   <div id="adminModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
     <div class="bg-cardbg border border-red-500/40 rounded-2xl max-w-5xl w-full p-6 max-h-[92vh] flex flex-col">
       <div class="flex items-center justify-between mb-4">
@@ -942,6 +981,16 @@
         <button type="button" onclick="window.switchAdminTab('content')" id="admTabContent" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-800 text-gray-300 cursor-pointer">
           🗑️ Správa materiálů & testů
         </button>
+        <button type="button" onclick="window.switchAdminTab('reports')" id="admTabReports" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-800 text-gray-300 cursor-pointer">
+          ⚑ Nahlášení
+        </button>
+      </div>
+
+      <!-- TAB 4: NAHLÁŠENÍ OBSAHU -->
+      <div id="adminPaneReports" class="hidden overflow-y-auto flex-1 pr-1 space-y-2">
+        <p id="adminVisitStats" class="text-[11px] text-emerald-300/80"></p>
+        <p class="text-[11px] text-gray-400">Nahlášení od studentů. „Skrýt“ obsah schová všem kromě správce, data zůstávají v databázi.</p>
+        <div id="adminReportsList" class="space-y-2"></div>
       </div>
 
       <!-- TAB 1: LIVE SOUNDBOARD & CSS CHAOS -->
@@ -2330,7 +2379,7 @@
         if (!alertsRes.error && alertsRes.data) state.alerts = alertsRes.data;
 
         if (!notesRes.error && notesRes.data) {
-          state.notes = notesRes.data.filter(n => n.subject !== "__CONFIG__").map(n => ({
+          state.notes = notesRes.data.filter(n => n.subject !== "__CONFIG__" && !n.deleted_at).map(n => ({
             id: n.id, classCode: rowClass(n), subject: n.subject, type: n.type, title: n.title, content: n.content || "",
             imageData: n.image_data || "", images: parseNoteImages(n.image_data), fileName: n.file_name || "",
             ocrText: n.ocr_text || "", author: n.author_email, createdAt: n.created_at
@@ -2338,14 +2387,14 @@
         }
 
         if (!examsRes.error && examsRes.data) {
-          state.exams = examsRes.data.map(e => ({ id: e.id, classCode: rowClass(e), subject: e.subject, topic: e.topic, date: e.exam_date, author: e.author_email }));
+          state.exams = examsRes.data.filter(e => !e.deleted_at).map(e => ({ id: e.id, classCode: rowClass(e), subject: e.subject, topic: e.topic, date: e.exam_date, author: e.author_email }));
         }
 
         if (!qaRes.error && qaRes.data) {
-          state.globalChat = qaRes.data.filter(q => q.subject === "__GLOBAL_CHAT__").map(q => ({
+          state.globalChat = qaRes.data.filter(q => q.subject === "__GLOBAL_CHAT__" && !q.deleted_at).map(q => ({
             id: q.id, classCode: rowClass(q), message: q.question, author: q.author_email, createdAt: q.created_at
           })).reverse();
-          state.qa = qaRes.data.filter(q => q.subject !== "__GLOBAL_CHAT__").map(q => ({
+          state.qa = qaRes.data.filter(q => q.subject !== "__GLOBAL_CHAT__" && !q.deleted_at).map(q => ({
             id: q.id, classCode: rowClass(q), subject: q.subject, question: q.question, replies: Array.isArray(q.replies) ? q.replies : [], author: q.author_email
           }));
         }
@@ -2374,8 +2423,71 @@
         delete body[missing];
         result = await sb.from(table).insert([body]);
       }
+      if (result.error && isNetworkFailure(result.error)) queueOfflineWrite(table, body);
       return result;
     }
+
+    // --- Offline fronta: zápis, který neprošel kvůli výpadku sítě, se pošle, až se připojení vrátí.
+    const OFFLINE_QUEUE_KEY = "studyhub_offline_writes_v1";
+    const OFFLINE_QUEUE_LIMIT_BYTES = 1800000;
+
+    function isNetworkFailure(error) {
+      const message = String((error && (error.message || error.error_description)) || error || "");
+      return !navigator.onLine || /failed to fetch|networkerror|load failed|network request failed|timeout/i.test(message);
+    }
+
+    function readOfflineQueue() {
+      try {
+        const list = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || "[]");
+        return Array.isArray(list) ? list : [];
+      } catch (e) { return []; }
+    }
+
+    function writeOfflineQueue(list) {
+      try { localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(list.slice(-40))); } catch (e) {}
+    }
+
+    function queueOfflineWrite(table, payload) {
+      let size = 0;
+      try { size = JSON.stringify(payload).length; } catch (e) { size = 0; }
+      if (size > OFFLINE_QUEUE_LIMIT_BYTES) {
+        window.studyhubToast?.("Jsi offline a příloha je moc velká na uložení do fronty. Zkus to, až budeš online.", { type: "error", timeout: 6000 });
+        return false;
+      }
+      const list = readOfflineQueue();
+      list.push({ table, payload, at: new Date().toISOString() });
+      writeOfflineQueue(list);
+      window.studyhubToast?.("Jsi offline. Uložil jsem to u sebe a pošlu, až se připojení vrátí.", { type: "info", timeout: 5000 });
+      return true;
+    }
+
+    let offlineFlushRunning = false;
+    window.flushOfflineQueue = async function() {
+      if (!sb || !navigator.onLine || offlineFlushRunning) return;
+      const list = readOfflineQueue();
+      if (!list.length) return;
+      offlineFlushRunning = true;
+      const remaining = [];
+      let sent = 0;
+      for (const item of list) {
+        const { error } = await sb.from(item.table).insert([item.payload]);
+        if (!error) { sent += 1; continue; }
+        if (String(error.code || "") === "23505") continue; // už tam je, neposílat znovu
+        if (isNetworkFailure(error)) { remaining.push(item); continue; }
+        console.warn("Položku z offline fronty nešlo uložit:", error.message);
+      }
+      writeOfflineQueue(remaining);
+      offlineFlushRunning = false;
+      if (sent) {
+        window.studyhubToast?.(`Offline fronta odeslána (${sent}).`, { type: "success" });
+        if (typeof window.loadAllFromSupabase === "function") await window.loadAllFromSupabase();
+      }
+    };
+
+    window.addEventListener("online", () => window.flushOfflineQueue());
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") window.flushOfflineQueue();
+    });
 
     function updateTopbarProfileButton() {
       if (!currentUser) return;
@@ -2920,6 +3032,24 @@
           </button>
         `;
       }).join("");
+      renderAppClassMenu();
+    }
+
+    function renderAppClassMenu() {
+      const menu = document.getElementById("appClassMenu");
+      if (!menu) return;
+      menu.innerHTML = CLASSES.map(cls => {
+        const isActive = cls.code === activeClass;
+        return `
+          <button type="button" class="app-nav-subject app-nav-class${isActive ? " is-active" : ""}" data-class-code="${cls.code}" role="option" aria-selected="${isActive}" title="${escapeHtml(cls.field)} · ${cls.year}. ročník">
+            <span class="app-nav-subject-code">${cls.code}</span>
+            <span class="app-nav-subject-name">${escapeHtml(cls.field)}</span>
+            <span class="app-nav-class-year">${cls.year}.</span>
+          </button>
+        `;
+      }).join("");
+      const current = document.getElementById("appClassNavCurrent");
+      if (current) current.textContent = activeClass;
     }
 
     function applyAppView() {
@@ -2950,17 +3080,31 @@
       });
     }
 
+    const APP_NAV_MENUS = [
+      { kind: "subjects", dropdown: "appNavDropdown", toggle: "appNavToggle" },
+      { kind: "classes", dropdown: "appClassDropdown", toggle: "appClassNavToggle" }
+    ];
+
     window.closeAppNav = function() {
-      const dropdown = document.getElementById("appNavDropdown");
-      const toggle = document.getElementById("appNavToggle");
-      if (!dropdown || !toggle) return;
-      dropdown.classList.add("hidden");
-      toggle.setAttribute("aria-expanded", "false");
+      APP_NAV_MENUS.forEach(({ dropdown, toggle }) => {
+        const dropdownEl = document.getElementById(dropdown);
+        const toggleEl = document.getElementById(toggle);
+        if (!dropdownEl || !toggleEl) return;
+        dropdownEl.classList.add("hidden");
+        toggleEl.setAttribute("aria-expanded", "false");
+      });
     };
 
-    window.toggleAppNav = function() {
-      const dropdown = document.getElementById("appNavDropdown");
-      const toggle = document.getElementById("appNavToggle");
+    window.toggleAppNav = function(kind) {
+      const current = APP_NAV_MENUS.find(menu => menu.kind === (kind === "classes" ? "classes" : "subjects")) || APP_NAV_MENUS[0];
+      APP_NAV_MENUS.forEach(menu => {
+        if (menu === current) return;
+        document.getElementById(menu.dropdown)?.classList.add("hidden");
+        document.getElementById(menu.toggle)?.setAttribute("aria-expanded", "false");
+      });
+      const dropdown = document.getElementById(current.dropdown);
+      const toggle = document.getElementById(current.toggle);
+      if (!dropdown || !toggle) return;
       const isOpen = toggle.getAttribute("aria-expanded") === "true";
       dropdown.classList.toggle("hidden", isOpen);
       toggle.setAttribute("aria-expanded", String(!isOpen));
@@ -2985,6 +3129,46 @@
     // CO JE NOVÉHO
     // ============================================================================
     const CHANGELOG = [
+      {
+        date: "6. prosince 2026",
+        title: "Hledání přes celou databázi",
+        items: [
+          { tag: "Nové", text: "Hledání teď běží přímo v databázi, takže najde i zápisy, testy a dotazy z ostatních tříd, a to včetně textu přečteného z fotek." },
+          { tag: "Vylepšení", text: "Hledá se i bez diakritiky – „fyzika“ najde i „FYZIKA“ a „kmitani“ najde „kmitání“. Výsledky jsou seřazené podle shody." }
+        ]
+      },
+      {
+        date: "6. prosince 2026",
+        title: "Nahlášení a moderace",
+        items: [
+          { tag: "Nové", text: "U každého zápisu, testu i dotazu je tlačítko ⚑ Nahlásit. Zápis, který někam nepatří, tak můžeš poslat ke kontrole." },
+          { tag: "Nové", text: "V administraci je nově záložka Nahlášení – správce může obsah skrýt před studenty, nebo nahlášení zamítnout." },
+          { tag: "Vylepšení", text: "Skrytý obsah se studentům přestane zobrazovat i v hledání a v přehledech, ale v databázi zůstává, takže ho jde vrátit." }
+        ]
+      },
+      {
+        date: "6. prosince 2026",
+        title: "Offline zápisy se neztratí",
+        items: [
+          { tag: "Nové", text: "Když při přidávání zápisu vypadne signál, StudyHub si ho uloží a pošle sám, až se připojení vrátí." },
+          { tag: "Vylepšení", text: "Fronta se zkouší odeslat při návratu online i při každém otevření stránky. Velké přílohy ti dá vědět, že je potřeba je nahrát znovu online." }
+        ]
+      },
+      {
+        date: "6. prosince 2026",
+        title: "Návštěvy bez cookies",
+        items: [
+          { tag: "Nové", text: "StudyHub počítá návštěvy bez cookies a bez osobních údajů – ukládá se jen jedno anonymní číslo za den." }
+        ]
+      },
+      {
+        date: "6. prosince 2026",
+        title: "Třídy v hlavním menu",
+        items: [
+          { tag: "Nové", text: "V horní liště je nové tlačítko Třídy – otevře seznam všech dvanácti tříd a přepneš třídu stejně snadno jako předmět, i když je tabulka tříd zrovna odscrollovaná." },
+          { tag: "Vylepšení", text: "Aktuální třída je vidět přímo na tlačítku a v seznamu je označená, takže vždy víš, za kterou třídu se díváš." }
+        ]
+      },
       {
         date: "6. prosince 2026",
         title: "Rozvrhy se aktualizují samy",
@@ -3216,9 +3400,23 @@
       if (button) window.selectSubject(button.dataset.subjectCode);
     });
 
+    document.getElementById("appClassMenu")?.addEventListener("click", event => {
+      const button = event.target.closest("button[data-class-code]");
+      if (!button) return;
+      window.setActiveClass(button.dataset.classCode);
+      window.closeAppNav();
+    });
+
     document.addEventListener("click", event => {
-      const nav = document.querySelector(".app-nav");
-      if (nav && !nav.contains(event.target)) window.closeAppNav();
+      // Každé menu se zavírá zvlášť, aby kliknutí na Třídy nezavřelo i Předměty a naopak.
+      APP_NAV_MENUS.forEach(({ dropdown, toggle }) => {
+        const dropdownEl = document.getElementById(dropdown);
+        const toggleEl = document.getElementById(toggle);
+        if (!dropdownEl || !toggleEl) return;
+        if (dropdownEl.contains(event.target) || toggleEl.contains(event.target)) return;
+        dropdownEl.classList.add("hidden");
+        toggleEl.setAttribute("aria-expanded", "false");
+      });
     });
     document.addEventListener("keydown", event => {
       const timetableModal = document.getElementById("timetableModal");
@@ -3544,9 +3742,12 @@
         return `
           <div id="exam-${e.id}" class="bg-gray-900 border ${diff === 1 || diff === 0 ? 'border-red-500' : 'border-gray-800'} rounded-xl p-3 flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-1.5">
                 <span class="text-[10px] text-red-400 font-bold uppercase">${e.date} (${badge})</span>
-                ${canManageItem(e.author) ? `<button type="button" onclick="window.deleteExam(${e.id})" class="text-[10px] text-gray-500 hover:text-red-400">🗑️ Smazat</button>` : ''}
+                <span class="flex items-center gap-1.5 shrink-0">
+                  ${canManageItem(e.author) ? `<button type="button" onclick="window.deleteExam(${e.id})" class="text-[10px] text-gray-500 hover:text-red-400">🗑️ Smazat</button>` : ''}
+                  <button type="button" onclick="window.reportContent('exam', ${e.id}, '${e.classCode}', '${escapeHtml(e.subject)}', '${escapeHtml(e.topic)}')" class="text-[10px] text-gray-500 hover:text-amber-400 cursor-pointer" title="Nahlásit tento test" aria-label="Nahlásit tento test">⚑</button>
+                </span>
               </div>
               <p class="text-xs font-semibold mt-1">${escapeHtml(e.topic)}</p>
             </div>
@@ -3600,6 +3801,7 @@
                 ${iLiked ? '❤️' : '🤍'} <span>${noteLikes.length}</span>
               </button>
               ${canManageItem(n.author) ? `<button type="button" onclick="window.deleteNote(${n.id})" class="text-[11px] bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 px-2 py-0.5 rounded cursor-pointer">🗑️</button>` : ''}
+              <button type="button" onclick="window.reportContent('note', ${n.id}, '${n.classCode}', '${escapeHtml(n.subject)}', '${escapeHtml(n.title)}')" class="text-[11px] text-gray-500 hover:text-amber-400 cursor-pointer" title="Nahlásit zápis" aria-label="Nahlásit zápis">⚑</button>
             </div>
           </div>
           ${n.content ? `<p class="text-xs text-gray-300 whitespace-pre-wrap pl-6">${escapeHtml(n.content)}</p>` : ''}
@@ -3624,7 +3826,10 @@
         <div id="qa-${q.id}" class="bg-gray-900 border border-gray-800 rounded-xl p-3 space-y-2">
           <div class="flex items-start justify-between gap-2">
             <p class="text-xs font-semibold">${escapeHtml(q.question)}</p>
-            ${canManageItem(q.author) ? `<button type="button" onclick="window.deleteQa(${q.id})" class="text-[10px] text-gray-500 hover:text-red-400 shrink-0">🗑️</button>` : ''}
+            <span class="flex items-center gap-1.5 shrink-0">
+              ${canManageItem(q.author) ? `<button type="button" onclick="window.deleteQa(${q.id})" class="text-[10px] text-gray-500 hover:text-red-400">🗑️</button>` : ''}
+              <button type="button" onclick="window.reportContent('qa', ${q.id}, '${q.classCode}', '${escapeHtml(q.subject)}', '${escapeHtml(q.question)}')" class="text-[10px] text-gray-500 hover:text-amber-400 cursor-pointer" title="Nahlásit dotaz" aria-label="Nahlásit dotaz">⚑</button>
+            </span>
           </div>
           <div class="text-[10px] text-gray-500">Zeptal se: ${renderUserInlineBadge(q.author)}</div>
           <div class="space-y-1 pl-2 border-l-2 border-gray-800">
@@ -3952,7 +4157,7 @@
     // ADMIN PANEL
     // ============================================================================
     window.switchAdminTab = function(tab) {
-      ["Pranks", "Nicknames", "Content"].forEach(name => {
+      ["Pranks", "Nicknames", "Content", "Reports"].forEach(name => {
         const lower = name.toLowerCase();
         document.getElementById("adminPane" + name).classList.toggle("hidden", lower !== tab);
         document.getElementById("admTab" + name).className = lower === tab
@@ -3969,6 +4174,7 @@
       updateAdminTargetDropdowns();
       renderSoundboardButtons();
       window.refreshSupabaseSoundsList();
+      loadAdminReports();
 
       const emails = getAllKnownStudentEmails();
       document.getElementById("adminNicknamesList").innerHTML = emails.length ? emails.map((em, idx) => {
@@ -4219,6 +4425,177 @@
       const myDisplay = getDisplayUser(currentUser.email).name;
       await sb.from("qa").update({ replies: [...targetQa.replies, input.value.trim() + " (" + myDisplay + ")"] }).eq("id", qaId);
       await window.loadAllFromSupabase();
+    };
+
+    // ============================================================================
+    // NÁVŠTĚVNOST (bez cookies, bez osobních údajů)
+    // ============================================================================
+    // Počítá se jen jedno anonymní číslo na den. Neukládá se IP, e-mail ani prohlížeč.
+    function registerSiteVisit() {
+      try {
+        if (sessionStorage.getItem("studyhub_visit_session")) return;
+      } catch (e) { return; }
+      const send = () => {
+        if (!sb) return;
+        try { sessionStorage.setItem("studyhub_visit_session", "1"); } catch (e) {}
+        try { sb.rpc("register_visit").then(() => {}, () => {}); } catch (e) {}
+      };
+      if (sb) send();
+      else setTimeout(send, 2000);
+    }
+
+    // ============================================================================
+    // NAHLÁŠENÍ OBSAHU A MODERACE
+    // ============================================================================
+    let pendingReport = null;
+
+    const REPORT_REASONS = {
+      spam: "Spam nebo reklama",
+      nevhodne: "Nevhodný obsah",
+      spatna_trida: "Nepatří do této třídy",
+      chyba: "Chybná informace",
+      jine: "Jiné"
+    };
+
+    window.reportContent = function(kind, id, classCode, subject, title) {
+      if (!currentUser) {
+        window.openAuthModal?.("login");
+        return;
+      }
+      pendingReport = {
+        kind,
+        id: Number(id),
+        classCode: classCode || activeClass,
+        subject: subject || activeSubject,
+        title: String(title || "")
+      };
+      document.getElementById("reportTargetLabel").textContent =
+        `${pendingReport.classCode} · ${pendingReport.subject} · ${pendingReport.title}`;
+      document.getElementById("reportNote").value = "";
+      const button = document.getElementById("reportSubmitBtn");
+      button.disabled = false;
+      button.textContent = "Odeslat nahlášení";
+      const modal = document.getElementById("reportModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      document.getElementById("reportReason").focus();
+    };
+
+    window.closeReportModal = function() {
+      const modal = document.getElementById("reportModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      pendingReport = null;
+    };
+
+    window.submitReport = async function() {
+      if (!pendingReport) return;
+      const button = document.getElementById("reportSubmitBtn");
+      if (!sb) {
+        window.studyhubToast?.("Nahlášení se teď nepodařilo odeslat, zkus to za chvíli.", { type: "error" });
+        return;
+      }
+      button.disabled = true;
+      const { error } = await sb.from("reports").insert([{
+        target_kind: pendingReport.kind,
+        target_id: pendingReport.id,
+        class_code: pendingReport.classCode,
+        subject: pendingReport.subject,
+        target_title: pendingReport.title.slice(0, 300),
+        reason: document.getElementById("reportReason").value,
+        note: document.getElementById("reportNote").value.trim(),
+        reporter_email: currentUser.email
+      }]);
+      button.disabled = false;
+      if (error) {
+        const duplicate = String(error.code || "") === "23505";
+        window.studyhubToast?.(
+          duplicate ? "Tohle už jsi nahlásil, díky. Podíváme se na to." : "Nahlášení se nepodařilo odeslat: " + error.message,
+          { type: duplicate ? "info" : "error", timeout: 4500 }
+        );
+        return;
+      }
+      window.closeReportModal();
+      window.studyhubToast?.("Nahlášení odesláno. Díky!", { type: "success" });
+    };
+
+    async function loadAdminReports() {
+      const list = document.getElementById("adminReportsList");
+      if (!list || !sb || !isAdmin()) return;
+      list.innerHTML = `<p class="text-xs text-gray-500">Načítám nahlášení…</p>`;
+      const { data, error } = await sb.from("reports").select("*").order("created_at", { ascending: false }).limit(100);
+      if (error) {
+        list.innerHTML = `<p class="text-xs text-red-400">Nahlášení nejde načíst: ${escapeHtml(error.message)}</p>`;
+        return;
+      }
+      const statsEl = document.getElementById("adminVisitStats");
+      if (statsEl) {
+        const since = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+        const { data: visits } = await sb.from("visit_stats").select("day, views").gte("day", since).order("day");
+        const total = (visits || []).reduce((sum, row) => sum + Number(row.views || 0), 0);
+        statsEl.textContent = `Návštěvy za posledních 7 dní: ${total}`;
+      }
+      if (!data || !data.length) {
+        list.innerHTML = `<p class="text-xs text-gray-500">Zatím žádná nahlášení.</p>`;
+        return;
+      }
+      const openCount = data.filter(report => report.status === "open").length;
+      list.innerHTML = `<p class="text-[11px] text-gray-400">Otevřených: <strong class="text-amber-300">${openCount}</strong> z ${data.length}</p>`
+        + data.map(report => `
+        <div class="bg-darkbg border ${report.status === "open" ? "border-amber-500/40" : "border-gray-800"} rounded-xl p-3 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span class="font-bold text-amber-300">${escapeHtml(REPORT_REASONS[report.reason] || report.reason || "Nahlášení")}</span>
+            <span class="text-gray-500">${report.class_code} · ${escapeHtml(report.subject || "")} · ${report.status === "open" ? "otevřené" : report.status === "resolved" ? "vyřešeno" : "zamítnuto"}</span>
+          </div>
+          <div class="text-xs font-semibold truncate">${escapeHtml(report.target_title || "")}</div>
+          ${report.note ? `<div class="text-[11px] text-gray-400 whitespace-pre-wrap">${escapeHtml(report.note)}</div>` : ""}
+          <div class="text-[10px] text-gray-500">Nahlásil ${escapeHtml(report.reporter_email || "")} · ${new Date(report.created_at).toLocaleString("cs-CZ")}</div>
+          ${report.status === "open" ? `
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <button type="button" onclick="window.moderationHide('${report.target_kind}', ${Number(report.target_id)}, ${Number(report.id)})" class="bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer">Skrýt obsah</button>
+              <button type="button" onclick="window.moderationDismiss(${Number(report.id)})" class="bg-gray-800 hover:bg-gray-700 text-gray-300 px-2.5 py-1 rounded text-[11px] cursor-pointer">Zamítnout</button>
+            </div>
+          ` : ""}
+        </div>
+      `).join("");
+    }
+
+    async function resolveReport(reportId, payload) {
+      if (!sb || !isAdmin()) return false;
+      const { error } = await sb.from("reports").update({
+        status: payload.status,
+        resolved_at: new Date().toISOString(),
+        resolved_by: currentUser.email
+      }).eq("id", reportId);
+      if (error) {
+        window.studyhubToast?.("Nahlášení nejde upravit: " + error.message, { type: "error" });
+        return false;
+      }
+      return true;
+    }
+
+    window.moderationHide = async function(kind, targetId, reportId) {
+      if (!sb || !isAdmin()) return;
+      const table = kind === "note" ? "notes" : kind === "exam" ? "exams" : "qa";
+      const { error } = await sb.from(table).update({
+        deleted_at: new Date().toISOString(),
+        deleted_by: currentUser.email
+      }).eq("id", targetId);
+      if (error) {
+        window.studyhubToast?.("Obsah nejde skrýt: " + error.message, { type: "error" });
+        return;
+      }
+      await resolveReport(reportId, { status: "resolved" });
+      await window.loadAllFromSupabase();
+      await loadAdminReports();
+      window.studyhubToast?.("Obsah je skrytý, studentům se už nezobrazí.", { type: "success" });
+    };
+
+    window.moderationDismiss = async function(reportId) {
+      if (await resolveReport(reportId, { status: "dismissed" })) {
+        await loadAdminReports();
+        window.studyhubToast?.("Nahlášení zamítnuto.", { type: "info" });
+      }
     };
 
     window.deleteNote = async function(noteId) {
@@ -4563,6 +4940,7 @@
         tab.classList.toggle("is-active", isActive);
         tab.setAttribute("aria-selected", String(isActive));
       });
+      renderAppClassMenu();
     }
 
     window.setActiveClass = function(code, options = {}) {
@@ -4762,8 +5140,92 @@
 
     window.queueGlobalSearch = function() {
       clearTimeout(searchDebounceTimer);
-      searchDebounceTimer = setTimeout(renderGlobalSearch, 140);
+      searchDebounceTimer = setTimeout(() => {
+        renderGlobalSearch();
+        requestServerSearch(document.getElementById("globalSearchInput")?.value || "");
+      }, 140);
     };
+
+    // Serverové hledání: databáze projde všechny zápisy, testy i dotazy
+    // (i ty, které se do prohlížeče ještě nenačetly), a to včetně textu z fotek.
+    let serverSearchState = { query: "", results: [] };
+    let serverSearchToken = 0;
+    let serverSearchTimer = null;
+
+    function mapServerSearchRow(row) {
+      const item = row && row.payload ? row.payload : null;
+      if (!item) return null;
+      const classCode = String(item.class_code || "").toUpperCase();
+      if (!classCode) return null;
+      if (row.kind === "note") {
+        return {
+          kind: "note",
+          kindLabel: item.type || "Zápis",
+          classCode,
+          subject: item.subject,
+          title: item.title,
+          preview: item.content || "",
+          meta: item.author_email,
+          id: item.id
+        };
+      }
+      if (row.kind === "exam") {
+        return {
+          kind: "exam",
+          kindLabel: "Termín testu",
+          classCode,
+          subject: item.subject,
+          title: item.topic,
+          preview: "",
+          meta: item.exam_date,
+          id: item.id
+        };
+      }
+      if (row.kind === "qa") {
+        const replies = Array.isArray(item.replies) ? item.replies : [];
+        return {
+          kind: "qa",
+          kindLabel: "Dotaz",
+          classCode,
+          subject: item.subject,
+          title: item.question,
+          preview: replies.slice(-1)[0] || "",
+          meta: item.author_email,
+          id: item.id
+        };
+      }
+      return null;
+    }
+
+    function requestServerSearch(rawQuery) {
+      clearTimeout(serverSearchTimer);
+      const query = String(rawQuery || "").trim();
+      if (!sb || query.length < 2) {
+        serverSearchToken += 1;
+        serverSearchState = { query: "", results: [] };
+        return;
+      }
+      serverSearchTimer = setTimeout(async () => {
+        const token = ++serverSearchToken;
+        try {
+          const { data, error } = await sb.rpc("search_studyhub", {
+            p_query: query,
+            p_class: searchFilters.onlyMyClass ? activeClass : null,
+            p_limit: 60
+          });
+          if (token !== serverSearchToken) return;
+          // Když databáze neodpoví (nebo funkce ještě není nasazená), hledá se dál lokálně.
+          if (error || !Array.isArray(data)) {
+            serverSearchState = { query: "", results: [] };
+            return;
+          }
+          serverSearchState = { query, results: data.map(mapServerSearchRow).filter(Boolean) };
+          renderGlobalSearch();
+        } catch (e) {
+          serverSearchState = { query: "", results: [] };
+        }
+      }, 200);
+    }
 
     window.setSearchFilter = function(key, value) {
       if (key === "kind") searchFilters.kind = value;
@@ -4778,6 +5240,7 @@
         button.setAttribute("aria-pressed", String(searchFilters.onlyMyClass));
       });
       renderGlobalSearch();
+      requestServerSearch(document.getElementById("globalSearchInput")?.value || "");
     };
 
     // Zvýraznění najde shodu i bez diakritiky a vrátí bezpečné HTML se <mark>.
@@ -4896,7 +5359,13 @@
         return;
       }
 
-      const all = buildSearchResults(query);
+      const localResults = buildSearchResults(query);
+      const serverResults = serverSearchState.query === query.trim() ? serverSearchState.results : [];
+      const seenServerResults = new Set(serverResults.map(result => `${result.kind}:${result.id}`));
+      // Serverové výsledky jdou první (jsou seřazené podle shody), lokální je doplní.
+      const all = serverResults.concat(
+        localResults.filter(result => !seenServerResults.has(`${result.kind}:${result.id}`))
+      );
       const counts = { note: 0, exam: 0, qa: 0 };
       all.forEach(result => { counts[result.kind] = (counts[result.kind] || 0) + 1; });
       const results = all
@@ -5503,6 +5972,7 @@
     renderTimetable();
     renderAll();
     initAuthSession();
+    registerSiteVisit();
 
     // Čerstvé rozvrhy ze školy hned po načtení, dál každých 15 minut a po návratu online.
     refreshSchoolTimetables();
