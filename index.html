@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="cs" class="dark">
 <head>
   <meta charset="UTF-8" />
@@ -1570,20 +1570,19 @@
     let classSubjectCodes = [];
 
     function subjectsForClass(classCode) {
+      // Jen stálý rozvrh – změny na místě (suplování) mají sám svou tabulku
+      // a nemají do seznamu předmětů vést kratší kody typu „CJ“, které je
+      // v rozvrhu jen zkratkou za předmět, který už v katalogu je.
       const seen = new Set();
-      const sources = [SCHEDULES[classCode] || {}];
-      if (ACTUAL_TIMETABLES && ACTUAL_TIMETABLES.schedules && ACTUAL_TIMETABLES.schedules[classCode]) {
-        sources.push(ACTUAL_TIMETABLES.schedules[classCode]);
-      }
-      sources.forEach(groups => {
-        Object.values(groups || {}).forEach(days => {
-          Object.values(days || {}).forEach(slots => {
-            (Array.isArray(slots) ? slots : []).forEach(code => {
-              if (typeof code === "string" && code.trim()) seen.add(code.trim().toUpperCase());
-            });
+      const byGroup = SCHEDULES[classCode] || {};
+      Object.values(byGroup).forEach(days => {
+        Object.values(days || {}).forEach(slots => {
+          (Array.isArray(slots) ? slots : []).forEach(code => {
+            if (typeof code === "string" && code.trim()) seen.add(code.trim().toUpperCase());
           });
         });
       });
+      if (!seen.size) return SUBJECTS.map(subject => subject.code);
       const known = SUBJECTS.filter(subject => seen.has(subject.code)).map(subject => subject.code);
       const extra = [...seen].filter(code => !known.includes(code)).sort();
       return known.concat(extra);
@@ -1592,7 +1591,6 @@
     function syncClassSubjects() {
       classSubjectCodes = subjectsForClass(activeClass);
       if (!classSubjectCodes.length) classSubjectCodes = SUBJECTS.map(subject => subject.code);
-      if (!classSubjectCodes.includes(activeSubject)) activeSubject = classSubjectCodes[0];
       return classSubjectCodes;
     }
 
@@ -5260,8 +5258,8 @@
       if (!CLASS_CODES.includes(next)) return;
       const changed = next !== activeClass;
       activeClass = next;
-      // Každá třída má jiné předměty – seznam se musí přepočítat hned.
       syncClassSubjects();
+      if (changed && !options.keepSubject) activeSubject = classSubjectCodes[0] || SUBJECTS[0].code;
       // Skupiny se mezi třídami liší (dvě nebo čtyři), takže se výběr musí vejít.
       const availableGroups = groupsForClass(next);
       if (!availableGroups.includes(activeGroup)) {
@@ -5270,10 +5268,6 @@
       }
       try { localStorage.setItem("studyhub_class_v1", next); } catch (e) {}
       syncClassToUrl(next);
-      if (changed && !options.keepSubject) {
-        activeSubject = classSubjectCodes[0] || SUBJECTS[0].code;
-        activeAppView = "home";
-      }
       renderClassTabs();
       updateClassLabels();
       renderAll();
