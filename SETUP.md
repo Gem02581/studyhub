@@ -202,26 +202,13 @@ Cloudflare na zóně posílá automatickou **CSP hlavičku jen v report-only re�
 (`Content-Security-Policy-Report-Only`). Web načítá Tailwind, Supabase, KaTeX
 a Tesseract z CDN, takže ji nezapínej vynuceně – jinak se aplikace nespustí.
 
-## 7. Přihlášení přes Microsoft (školní účty)
+## 7. Přihlášení (školní e-mail a heslo)
 
-Aplikace volá `supabase.auth.signInWithOAuth({ provider: "azure" })` (Microsoft Entra)
-a po návratu kontroluje, že e-mail končí na `@spselit.cz`. Dokud
-provider není zapnutý, tlačítko zobrazí: „Přihlášení přes Microsoft zatím
-není na serveru zapnuté.“
+Přihlášení je jen přes Supabase Auth e-mailem a heslem. Po přihlášení i po
+obnovení session se kontroluje, že e-mail končí na `@spselit.cz` – cizí účet
+se hned odhlásí. OAuth přes Microsoft (Entra) se nedělá, provider v Supabase
+nemusí být zapnutý.
 
-1. **Microsoft Entra admin center** → *App registrations* → **New registration**.
-   - Supported account types: *Accounts in this organizational directory only*,
-     pokud školní e-maily patří jednomu tenantu.
-   - Redirect URI (typ Web):
-     `https://rtbhjckvepkmxwlwrsld.supabase.co/auth/v1/callback`
-2. *Certificates & secrets* → **New client secret** → zkopíruj **Value**
-   (Application (client) ID najdeš v *Overview*).
-3. *API permissions* → nech souhlas pro `openid`, `email`, `profile`,
-   `User.Read` (jsou default).
-4. **Supabase** → *Authentication* → *Providers* → **Azure** → zapni, vlož
-   Application (client) ID a secret, do *Azure Tenant URL* dej
-   `https://login.microsoftonline.com/<tenant-id>` a ulož.
-5. **Supabase** → *Authentication* → *URL Configuration*: do *Redirect URLs*
-   přidej `https://studyhub.work/` (a `http://localhost:8788/`).
-
-Secret ani client ID nepatří do repozitáře – jsou jen v Entra a Supabase.
+Volitelné: **Supabase** → *Authentication* → *URL Configuration* → do
+*Redirect URLs* patří `https://studyhub.work/` a `http://localhost:8788/`
+(kvůli odkazům v e-mailech pro obnovu hesla).

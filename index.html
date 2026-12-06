@@ -330,21 +330,6 @@
       <p id="authError" class="text-xs bg-red-500/10 border border-red-500/30 text-red-400 p-2.5 rounded-lg mb-4 hidden"></p>
       <p id="authSuccess" class="text-xs bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 p-2.5 rounded-lg mb-4 hidden"></p>
 
-      <button type="button" id="microsoftAuthBtn" onclick="window.signInWithMicrosoft()" class="w-full flex items-center justify-center gap-2.5 bg-white hover:bg-gray-100 text-gray-900 font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer disabled:opacity-60">
-        <svg width="16" height="16" viewBox="0 0 23 23" aria-hidden="true" focusable="false">
-          <path fill="#f25022" d="M1 1h10v10H1z"/>
-          <path fill="#7fba00" d="M12 1h10v10H12z"/>
-          <path fill="#00a4ef" d="M1 12h10v10H1z"/>
-          <path fill="#ffb900" d="M12 12h10v10H12z"/>
-        </svg>
-        Pokračovat přes Microsoft
-      </button>
-      <div class="flex items-center gap-3 my-4" aria-hidden="true">
-        <span class="h-px flex-1 bg-gray-800"></span>
-        <span class="text-[10px] text-gray-500">nebo školním e-mailem a heslem</span>
-        <span class="h-px flex-1 bg-gray-800"></span>
-      </div>
-
       <form id="loginForm" class="space-y-4">
         <div>
           <label class="block text-xs text-gray-400 mb-1">Školní e-mail</label>
@@ -2279,33 +2264,6 @@
       chatPollingTimer = setInterval(refreshGlobalChatOnly, 6000);
     }
 
-    window.signInWithMicrosoft = async function() {
-      if (!sb) { showAuthError("Připojení k serveru se nepovedlo. Zkus to znovu."); return; }
-      const btn = document.getElementById("microsoftAuthBtn");
-      const original = btn ? btn.innerHTML : "";
-      if (btn) { btn.disabled = true; btn.textContent = "Přesměrovávám na Microsoft…"; }
-      try {
-        // Školní účty jsou v Microsoft 365, proto provider "azure" (Microsoft Entra).
-        const { error } = await sb.auth.signInWithOAuth({
-          provider: "azure",
-          options: {
-            redirectTo: location.origin + location.pathname,
-            scopes: "email openid profile",
-            queryParams: { prompt: "select_account", domain_hint: "spselit.cz" }
-          }
-        });
-        if (error) {
-          if (btn) { btn.disabled = false; btn.innerHTML = original; }
-          showAuthError(/provider is not enabled|unsupported provider/i.test(error.message || "")
-            ? "Přihlášení přes Microsoft zatím není na serveru zapnuté. Použij školní e-mail a heslo."
-            : "Přihlášení přes Microsoft se nepovedlo: " + (error.message || "neznámá chyba"));
-        }
-      } catch (e) {
-        if (btn) { btn.disabled = false; btn.innerHTML = original; }
-        showAuthError("Přihlášení přes Microsoft se nepovedlo. Zkus to znovu.");
-      }
-    };
-
     async function initAuthSession() {
       if (!sb) return;
       const { data } = await sb.auth.getSession();
@@ -3012,11 +2970,10 @@
     const CHANGELOG = [
       {
         date: "5. prosince 2026",
-        title: "Microsoft účet, rozvrh do kalendáře a konec Bakalářů",
+        title: "Rozvrh do kalendáře a konec Bakalářů",
         items: [
-          { tag: "Nové", text: "Přihlásit se jde tlačítkem „Pokračovat přes Microsoft“ – školní účet spselit.cz, stejné přihlášení jako do Teams." },
           { tag: "Nové", text: "Rozvrh si stáhneš jako soubor .ics tlačítkem „Do kalendáře“ a máš ho v Google, Apple i Outlook kalendáři." },
-          { tag: "Vylepšení", text: "Přes Microsoft se dostane jen účet s doménou @spselit.cz. Cizí účet se hned odhlásí." },
+          { tag: "Vylepšení", text: "Přihlásit se může jen účet s doménou @spselit.cz. Cizí účet se hned odhlásí." },
           { tag: "Vylepšení", text: "AI klíč si nastavuje každý student sám a zůstává jen v jeho prohlížeči. Sdílení klíče přes Supabase je zrušené." },
           { tag: "Odebráno", text: "Napojení na Bakaláře je pryč – rozvrhy jsou statický snapshot a změny hlásí studenti přes „Přidat změnu“." }
         ]
