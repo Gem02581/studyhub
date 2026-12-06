@@ -850,24 +850,28 @@
     </main>
 
     <!-- 3. PRAVÝ BOČNÍ PANEL: GLOBÁLNÍ ŽIVÝ CHAT TŘÍDY T2A -->
-    <aside id="globalChatSidebar" class="fixed inset-y-0 right-0 z-40 w-80 bg-cardbg border-l border-gray-800 flex flex-col transform translate-x-full lg:translate-x-0 lg:static lg:h-screen lg:sticky lg:top-0 transition-transform duration-200 shrink-0 shadow-2xl lg:shadow-none">
+    <aside id="globalChatSidebar" class="fixed inset-y-0 right-0 z-40 w-80 bg-cardbg border-l border-gray-800 flex flex-col shrink-0 shadow-2xl lg:shadow-none">
       <div class="p-4 border-b border-gray-800 flex items-center justify-between bg-gray-900/60">
         <div class="flex items-center gap-2.5">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
           <div>
             <h3 id="chatPanelTitle" class="font-bold text-xs uppercase tracking-wider text-white">💬 Chat T2A</h3>
-            <p class="text-[10px] text-gray-400"><span id="onlineUsersCount">1</span> online • Klikni na jméno pro profil</p>
           </div>
         </div>
         <div class="flex items-center gap-1">
           <button type="button" onclick="window.loadAllFromSupabase()" title="Obnovit zprávy" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded hover:bg-gray-800">
             🔄
           </button>
-          <button type="button" onclick="window.toggleMobileChat()" class="lg:hidden text-xs bg-gray-800 text-gray-300 px-2.5 py-1 rounded-lg">
+          <button type="button" onclick="window.toggleMobileChat()" class="lg:hidden text-xs bg-gray-800 text-gray-300 px-2.5 py-1 rounded-lg" aria-label="Zavřít chat">
             ✕
           </button>
         </div>
       </div>
+      <!-- Close button for mobile and desktop -->
+      <button type="button" onclick="window.toggleMobileChat()" class="hidden lg:block absolute top-2 right-2 text-gray-400 hover:text-white focus:outline-none focus:ring-2 focus:ring-primary-400 focus:ring-offset-2 w-8 h-8 rounded-full flex items-center justify-center transition-colors">
+        <span class="sr-only">Zavřít chat</span>
+        <i class="icon-close ui-icon" aria-hidden="true"></i>
+      </button>
 
       <div id="globalChatMessages" class="flex-1 p-3.5 overflow-y-auto space-y-3 flex flex-col">
         <p class="text-xs text-gray-500 text-center my-auto">Načítání chatu...</p>
@@ -2351,7 +2355,14 @@
     window.toggleMobileChat = function() {
       const panel = document.getElementById("globalChatSidebar");
       if (!panel) return;
-      panel.classList.toggle("translate-x-full");
+          // Toggle chat visibility - show or hide
+          const isVisible = !panel.classList.contains("hidden");
+          panel.classList.toggle("hidden", isVisible);
+          // When chat is open, focus the input
+          if (!isVisible) {
+        const input = document.getElementById("globalChatInput");
+        if (input) input.focus();
+      }
       if (panel.classList.contains("translate-x-full")) return;
       chatUnreadCount = 0;
       const messages = state.globalChat.filter(isInActiveClass);
