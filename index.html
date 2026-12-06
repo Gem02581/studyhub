@@ -863,14 +863,20 @@
             🔄
           </button>
           <button type="button" onclick="window.toggleMobileChat()" class="lg:hidden text-xs bg-gray-800 text-gray-300 px-2.5 py-1 rounded-lg" aria-label="Zavřít chat">
-            ✕
+            <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+              <path d="M6 18l6-6-6-6" />
+              <path d="M6 6l6 6-6 6" />
+            </svg>
           </button>
         </div>
       </div>
       <!-- Close button for mobile and desktop -->
       <button type="button" onclick="window.toggleMobileChat()" class="hidden lg:block absolute top-2 right-2 text-gray-400 hover:text-white focus:outline-none focus:ring-2 focus:ring-primary-400 focus:ring-offset-2 w-8 h-8 rounded-full flex items-center justify-center transition-colors">
         <span class="sr-only">Zavřít chat</span>
-        <i class="icon-close ui-icon" aria-hidden="true"></i>
+        <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+          <path d="M6 18l6-6-6-6" />
+          <path d="M6 6l6 6-6 6" />
+        </svg>
       </button>
 
       <div id="globalChatMessages" class="flex-1 p-3.5 overflow-y-auto space-y-3 flex flex-col">
