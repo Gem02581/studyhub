@@ -917,7 +917,7 @@
     </footer>
   </div>
 
-  <button type="button" id="mobileChatToggle" onclick="window.toggleMobileChat()" class="hidden lg:hidden fixed bottom-4 right-4 z-30 bg-primary-600 hover:bg-primary-500 text-white font-bold px-4 py-3 rounded-full shadow-2xl flex items-center gap-2 text-xs border border-primary-400/40">
+  <button type="button" id="mobileChatToggle" onclick="window.toggleMobileChat()" class="lg:hidden fixed bottom-4 right-4 z-30 bg-primary-600 hover:bg-primary-500 text-white font-bold px-4 py-3 rounded-full shadow-2xl flex items-center gap-2 text-xs border border-primary-400/40">
     <span id="mobileChatLabel">💬 Chat T2A</span>
   </button>
 
@@ -2366,6 +2366,11 @@
           // Toggle both 'hidden' and 'translate-x-full' classes for proper layout
           panel.classList.toggle("hidden", !isVisible);
           panel.classList.toggle("translate-x-full", !isVisible);
+          // Toggle mobile chat button visibility
+          const toggleBtn = document.getElementById("mobileChatToggle");
+          if (toggleBtn) {
+        toggleBtn.classList.toggle("hidden", isVisible);
+          }
           // When chat is open, focus the input
           if (isVisible) {
         const input = document.getElementById("globalChatInput");
