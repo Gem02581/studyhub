@@ -5260,6 +5260,7 @@
       activeClass = next;
       syncClassSubjects();
       if (changed && !options.keepSubject) activeSubject = classSubjectCodes[0] || SUBJECTS[0].code;
+      if (changed && !classSubjectCodes.includes(activeSubject)) activeSubject = classSubjectCodes[0] || SUBJECTS[0].code;
       // Skupiny se mezi třídami liší (dvě nebo čtyři), takže se výběr musí vejít.
       const availableGroups = groupsForClass(next);
       if (!availableGroups.includes(activeGroup)) {
