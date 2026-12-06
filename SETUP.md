@@ -174,6 +174,21 @@ Spusť `supabase/notes-ocr.sql` v Supabase SQL editoru. Tím vznikne sloupec
 takže hledání je okamžité (staré fotky přečte tlačítko
 „Prohledat text na fotkách“ v Hledání).
 
+## 5b. Soukromí, export dat a smazání účtu (GDPR)
+
+1. Spusť `supabase/gdpr.sql` – vznikne tabulka `account_deletions`, funkce
+   `purge_due_account_deletions()` a denní cron ve 3:30 (`pg_cron`).
+2. Nasaď Edge Function `delete-account` (`supabase/functions/delete-account`).
+   Používá `SUPABASE_SERVICE_ROLE_KEY`, který Edge Functions dostanou od
+   Supabase samy – do kódu ani do prohlížeče se nekopíruje.
+3. Funkce má akce `status`, `request` a `cancel`. Žádost hned skryje obsah
+   studenta a účet nevratně smaže po 30 dnech; do té doby jde zrušit a obsah
+   se vrátí. E-maily ze seznamu `ADMIN_EMAILS` funkce odmítne, aby StudyHub
+   nezůstal bez správce.
+
+Bez nasazené funkce web funguje dál, jen v profilu nepůjde účet smazat
+(export dat a zásady ochrany údajů fungují vždy).
+
 ## 6. Nasazení (pozor na produkční branch)
 
 Projekt Pages má jako **produkční branch `feature/class-tabs-search`**. Deploy
