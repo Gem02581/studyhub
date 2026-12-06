@@ -330,14 +330,14 @@
       <p id="authError" class="text-xs bg-red-500/10 border border-red-500/30 text-red-400 p-2.5 rounded-lg mb-4 hidden"></p>
       <p id="authSuccess" class="text-xs bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 p-2.5 rounded-lg mb-4 hidden"></p>
 
-      <button type="button" id="googleAuthBtn" onclick="window.signInWithGoogle()" class="w-full flex items-center justify-center gap-2.5 bg-white hover:bg-gray-100 text-gray-900 font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer disabled:opacity-60">
-        <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+      <button type="button" id="microsoftAuthBtn" onclick="window.signInWithMicrosoft()" class="w-full flex items-center justify-center gap-2.5 bg-white hover:bg-gray-100 text-gray-900 font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer disabled:opacity-60">
+        <svg width="16" height="16" viewBox="0 0 23 23" aria-hidden="true" focusable="false">
+          <path fill="#f25022" d="M1 1h10v10H1z"/>
+          <path fill="#7fba00" d="M12 1h10v10H12z"/>
+          <path fill="#00a4ef" d="M1 12h10v10H1z"/>
+          <path fill="#ffb900" d="M12 12h10v10H12z"/>
         </svg>
-        Pokračovat přes Google
+        Pokračovat přes Microsoft
       </button>
       <div class="flex items-center gap-3 my-4" aria-hidden="true">
         <span class="h-px flex-1 bg-gray-800"></span>
@@ -480,15 +480,15 @@
         <div class="study-hero-art" aria-hidden="true">✦</div>
       </section>
 
-      <!-- ================= BAKALÁŘI SCHEDULE ALERTS ================= -->
+      <!-- ================= ZMĚNY ROZVRHU (suplování, odpadlé hodiny, učebny) ================= -->
       <section id="homeAlertsOverview" class="bg-cardbg border border-amber-500/35 rounded-2xl p-3.5 shadow-lg">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-amber-500 text-black rounded">Bakaláři</span>
+            <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-amber-500 text-black rounded">Změny</span>
             <h2 class="text-xs font-bold text-white">Suplování, odpadlé hodiny a změny učeben</h2>
           </div>
           <button type="button" onclick="window.openBakalariModal()" class="text-[11px] bg-gray-800 hover:bg-gray-700 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg font-semibold cursor-pointer">
-            🔄 Bakaláři Sync / + Změna
+            ➕ Přidat změnu
           </button>
         </div>
         <div id="bakalariAlertsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
@@ -899,13 +899,13 @@
     </div>
   </div>
 
-  <!-- ================= MODAL: BAKALÁŘI SYNC & SPRÁVA SUPLOVÁNÍ ================= -->
+  <!-- ================= MODAL: ZMĚNY ROZVRHU ================= -->
   <div id="bakalariModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
     <div class="bg-cardbg border border-amber-500/40 rounded-2xl max-w-xl w-full p-6 max-h-[88vh] flex flex-col">
       <div class="flex items-center justify-between mb-4">
         <div>
-          <h3 class="font-bold text-lg text-amber-400">🔄 Bakaláři & Změny rozvrhu</h3>
-          <p class="text-xs text-gray-400">Přidej suplování/odpadlou hodinu nebo synchronizuj z Bakalářů</p>
+          <h3 class="font-bold text-lg text-amber-400">🔄 Změny rozvrhu</h3>
+          <p class="text-xs text-gray-400">Nahlas suplování, odpadlou hodinu nebo změnu učebny pro svoji třídu</p>
         </div>
         <button type="button" onclick="window.toggleModal('bakalariModal')" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg">✕ Zavřít</button>
       </div>
@@ -928,16 +928,10 @@
           </button>
         </form>
 
-        <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-2.5">
-          <h4 class="text-xs font-bold text-amber-300">⚡ Automatické stažení z Bakalářů (Tento + příští týden)</h4>
-          <p class="text-[11px] text-gray-400">
-            Přihlašovací údaje jsou bezpečně uložené v Netlify Environment Variables. Stačí kliknout na tlačítko:
-          </p>
-          <button type="button" onclick="window.syncFromBakalariProxy()" id="bakaSyncBtn" class="bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold px-4 py-2 rounded-lg cursor-pointer">
-            🔄 Načíst změny z Bakalářů
-          </button>
-          <p id="bakaSyncStatus" class="text-[11px] text-gray-300 hidden"></p>
-        </div>
+        <p class="text-[11px] text-gray-500">
+          Změny rozvrhu hlásí studenti sami a ukládají se do Supabase, takže je vidí celá třída.
+          Automatické napojení na Bakaláře je zrušené.
+        </p>
       </div>
     </div>
   </div>
@@ -1111,6 +1105,7 @@
             <option value="P1">P1</option>
             <option value="P2">P2</option>
           </select>
+          <button type="button" onclick="window.exportTimetableIcs()" class="text-xs bg-gray-800 hover:bg-gray-700 border border-gray-700 px-3 py-1.5 rounded-lg text-gray-200 cursor-pointer" title="Stáhne rozvrh jako .ics pro Google/Apple Kalendář">📅 Do kalendáře</button>
           <button id="timetableCloseButton" type="button" onclick="window.toggleModal('timetableModal')" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg">✕ Zavřít</button>
         </div>
       </div>
@@ -1120,7 +1115,7 @@
         <span><b class="legend-dot is-sub"></b> suplování</span>
         <span><b class="legend-dot is-room"></b> změna učebny</span>
         <span><b class="legend-dot is-cancelled"></b> odpadlá hodina</span>
-        <span class="opacity-70">Změny se načítají z Bakalářů a z upozornění (Suplování / Změny rozvrhu).</span>
+        <span class="opacity-70">Změny hlásí studenti přes tlačítko „Přidat změnu“.</span>
       </p>
     </div>
   </div>
@@ -2284,29 +2279,30 @@
       chatPollingTimer = setInterval(refreshGlobalChatOnly, 6000);
     }
 
-    window.signInWithGoogle = async function() {
+    window.signInWithMicrosoft = async function() {
       if (!sb) { showAuthError("Připojení k serveru se nepovedlo. Zkus to znovu."); return; }
-      const btn = document.getElementById("googleAuthBtn");
+      const btn = document.getElementById("microsoftAuthBtn");
       const original = btn ? btn.innerHTML : "";
-      if (btn) { btn.disabled = true; btn.textContent = "Přesměrovávám na Google…"; }
+      if (btn) { btn.disabled = true; btn.textContent = "Přesměrovávám na Microsoft…"; }
       try {
+        // Školní účty jsou v Microsoft 365, proto provider "azure" (Microsoft Entra).
         const { error } = await sb.auth.signInWithOAuth({
-          provider: "google",
+          provider: "azure",
           options: {
             redirectTo: location.origin + location.pathname,
-            scopes: "openid email profile",
-            queryParams: { prompt: "select_account", hd: "spselit.cz" }
+            scopes: "email openid profile",
+            queryParams: { prompt: "select_account", domain_hint: "spselit.cz" }
           }
         });
         if (error) {
           if (btn) { btn.disabled = false; btn.innerHTML = original; }
           showAuthError(/provider is not enabled|unsupported provider/i.test(error.message || "")
-            ? "Přihlášení přes Google zatím není na serveru zapnuté. Použij školní e-mail a heslo."
-            : "Přihlášení přes Google se nepovedlo: " + (error.message || "neznámá chyba"));
+            ? "Přihlášení přes Microsoft zatím není na serveru zapnuté. Použij školní e-mail a heslo."
+            : "Přihlášení přes Microsoft se nepovedlo: " + (error.message || "neznámá chyba"));
         }
       } catch (e) {
         if (btn) { btn.disabled = false; btn.innerHTML = original; }
-        showAuthError("Přihlášení přes Google se nepovedlo. Zkus to znovu.");
+        showAuthError("Přihlášení přes Microsoft se nepovedlo. Zkus to znovu.");
       }
     };
 
@@ -2628,7 +2624,7 @@
     });
 
     // ============================================================================
-    // BAKALÁŘI ALERTY & KOMPAKTNÍ QUICK DASHBOARD
+    // ZMĚNY ROZVRHU & KOMPAKTNÍ QUICK DASHBOARD
     // ============================================================================
     function getExamUrgency(dateStr) {
       const today = new Date();
@@ -2657,7 +2653,7 @@
         ? new Intl.DateTimeFormat("cs-CZ", { weekday: "short", day: "numeric", month: "numeric" }).format(date)
         : "";
 
-      // Změny přímo z Bakalářů pro tento týden (suplování / odpadá / změna učebny).
+      // Změny rozvrhu uložené ve snapshoutu pro tento týden (suplování / odpadá / změna učebny).
       const weekDates = getWeekDayDates();
       const todayStr = isoDateString(new Date());
       const schoolItems = collectWeekChanges(activeClass, activeGroup)
@@ -3016,12 +3012,13 @@
     const CHANGELOG = [
       {
         date: "5. prosince 2026",
-        title: "Přihlášení přes Google a vlastní AI klíč",
+        title: "Microsoft účet, rozvrh do kalendáře a konec Bakalářů",
         items: [
-          { tag: "Nové", text: "Přihlásit se jde nově tlačítkem „Pokračovat přes Google“ – stačí školní účet @spselit.cz a nemusíš si pamatovat heslo." },
-          { tag: "Vylepšení", text: "Přes Google se dostane jen účet s doménou @spselit.cz. Cizí účet se hned odhlásí." },
+          { tag: "Nové", text: "Přihlásit se jde tlačítkem „Pokračovat přes Microsoft“ – školní účet spselit.cz, stejné přihlášení jako do Teams." },
+          { tag: "Nové", text: "Rozvrh si stáhneš jako soubor .ics tlačítkem „Do kalendáře“ a máš ho v Google, Apple i Outlook kalendáři." },
+          { tag: "Vylepšení", text: "Přes Microsoft se dostane jen účet s doménou @spselit.cz. Cizí účet se hned odhlásí." },
           { tag: "Vylepšení", text: "AI klíč si nastavuje každý student sám a zůstává jen v jeho prohlížeči. Sdílení klíče přes Supabase je zrušené." },
-          { tag: "Vylepšení", text: "Automatické stahování rozvrhů z Bakalářů je zrušené. Rozvrhy zůstávají jako statický snapshot v aplikaci." }
+          { tag: "Odebráno", text: "Napojení na Bakaláře je pryč – rozvrhy jsou statický snapshot a změny hlásí studenti přes „Přidat změnu“." }
         ]
       },
       {
@@ -3924,7 +3921,7 @@
     };
 
     // ============================================================================
-    // BAKALÁŘI MODAL & SYNC PŘES NETLIFY ENVIRONMENT VARIABLES
+    // MODAL ZMĚN ROZVRHU
     // ============================================================================
     window.openBakalariModal = function() {
       const m = document.getElementById("bakalariModal");
@@ -3956,71 +3953,6 @@
       if (!currentUser || !sb) return;
       await sb.from("schedule_alerts").delete().eq("id", alertId);
       await window.loadAllFromSupabase();
-    };
-
-    async function fetchBakalariChanges() {
-      // Cloudflare Pages: /api/bakalari, stará Netlify funkce jako záloha.
-      const endpoints = ["/api/bakalari", "/.netlify/functions/bakalari"];
-      let lastResponse = null;
-      for (const endpoint of endpoints) {
-        try {
-          const response = await fetch(endpoint, { method: "POST" });
-          if (response.status === 404 || response.status === 405) { lastResponse = response; continue; }
-          return response;
-        } catch (error) { lastResponse = null; }
-      }
-      if (lastResponse) return lastResponse;
-      throw new Error("Nepodařilo se spojit s proxy pro Bakaláře (/api/bakalari).");
-    }
-
-    window.syncFromBakalariProxy = async function() {
-      const statusEl = document.getElementById("bakaSyncStatus");
-      const btn = document.getElementById("bakaSyncBtn");
-
-      btn.disabled = true;
-      btn.textContent = "⏳ Stahuji z Bakalářů...";
-      statusEl.classList.remove("hidden");
-      statusEl.textContent = "Kontroluji rozvrh na tento a příští týden...";
-
-      try {
-        const res = await fetchBakalariChanges();
-        const text = await res.text();
-        let data;
-        try { data = JSON.parse(text); } catch {
-          throw new Error(`Funkce vrátila chybu (HTTP ${res.status}). Zkontroluj Netlify Functions.`);
-        }
-        if (!res.ok || data.error) throw new Error(data.error || "Chyba komunikace s Bakaláři.");
-
-        let added = 0;
-        if (Array.isArray(data.changes) && data.changes.length > 0) {
-          for (const ch of data.changes) {
-            const exists = state.alerts.some(a =>
-              a.alert_date === ch.date && a.subject === ch.subject && a.lesson_info === ch.info
-            );
-            if (!exists) {
-              await insertRow("schedule_alerts", {
-                alert_type: ch.type || "suplovani",
-                subject: ch.subject || "",
-                alert_date: ch.date || new Date().toISOString().split("T")[0],
-                lesson_info: ch.info,
-                class_code: activeClass,
-                author_email: currentUser.email
-              });
-              added++;
-            }
-          }
-          statusEl.textContent = added > 0
-            ? `✅ Přidáno ${added} nových změn z Bakalářů!`
-            : `✅ Připojeno k Bakalářům, všechny změny už jsou na webu.`;
-          await window.loadAllFromSupabase();
-        } else {
-          statusEl.textContent = "✅ Připojeno k Bakalářům, v tomto ani příštím týdnu nejsou žádné změny.";
-        }
-      } catch (err) {
-        statusEl.textContent = "❌ " + err.message;
-      }
-      btn.disabled = false;
-      btn.textContent = "🔄 Načíst změny z Bakalářů";
     };
 
     // ============================================================================
@@ -5128,6 +5060,106 @@
       `).join("");
     }
 
+    // Rozvrh jako soubor .ics – jde vložit do Google/Apple/Outlook kalendáře.
+    const ICS_DAY_CODES = { "Po": "MO", "Út": "TU", "St": "WE", "Čt": "TH", "Pá": "FR" };
+    const ICS_DAY_OFFSET = { "Po": 0, "Út": 1, "St": 2, "Čt": 3, "Pá": 4 };
+    const ICS_TIMEZONE = [
+      "BEGIN:VTIMEZONE",
+      "TZID:Europe/Prague",
+      "BEGIN:DAYLIGHT",
+      "TZOFFSETFROM:+0100",
+      "TZOFFSETTO:+0200",
+      "TZNAME:CEST",
+      "DTSTART:19700329T020000",
+      "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU",
+      "END:DAYLIGHT",
+      "BEGIN:STANDARD",
+      "TZOFFSETFROM:+0200",
+      "TZOFFSETTO:+0100",
+      "TZNAME:CET",
+      "DTSTART:19701025T030000",
+      "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU",
+      "END:STANDARD",
+      "END:VTIMEZONE"
+    ];
+
+    function icsEscape(value) {
+      return String(value || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+    }
+
+    function icsDate(date) {
+      const pad = n => String(n).padStart(2, "0");
+      return String(date.getFullYear()) + pad(date.getMonth() + 1) + pad(date.getDate());
+    }
+
+    window.exportTimetableIcs = function() {
+      const timetable = getTimetable(activeClass, activeGroup);
+      const lessons = [];
+      Object.entries(timetable).forEach(([day, slots]) => {
+        if (!ICS_DAY_CODES[day] || !Array.isArray(slots)) return;
+        slots.forEach((code, index) => {
+          if (!code) return;
+          const match = PERIOD_TIMES[index]?.match(/\((\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})\)/);
+          if (!match) return;
+          const subj = getSubjectInfo(code);
+          lessons.push({ day, code, index, match, subj });
+        });
+      });
+      if (!lessons.length) { alert("Rozvrh pro " + activeClass + " · " + activeGroup + " zatím není vyplněný."); return; }
+
+      // Nejbližší pondělí jako začátek opakování.
+      const monday = new Date();
+      monday.setHours(0, 0, 0, 0);
+      const offsetToMonday = (8 - monday.getDay()) % 7;
+      monday.setDate(monday.getDate() + offsetToMonday);
+
+      const pad = n => String(n).padStart(2, "0");
+      const lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//StudyHub//Rozvrh//CS",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "X-WR-CALNAME:" + icsEscape("StudyHub " + activeClass + " · " + activeGroup),
+        "X-WR-TIMEZONE:Europe/Prague",
+        ...ICS_TIMEZONE
+      ];
+
+      lessons.forEach(lesson => {
+        const [sh, sm, eh, em] = [lesson.match[1], lesson.match[2], lesson.match[3], lesson.match[4]].map(v => parseInt(v, 10));
+        const dayDate = new Date(monday.getTime() + ICS_DAY_OFFSET[lesson.day] * 86400000);
+        const start = icsDate(dayDate) + "T" + pad(sh) + pad(sm) + "00";
+        const end = icsDate(dayDate) + "T" + pad(eh) + pad(em) + "00";
+        const name = lesson.subj ? lesson.subj.name : lesson.code;
+        const details = [];
+        if (lesson.subj && lesson.subj.teacher) details.push("Vyučující: " + lesson.subj.teacher);
+        details.push("Změny rozvrhu najdeš v aplikaci StudyHub.");
+        lines.push(
+          "BEGIN:VEVENT",
+          "UID:studyhub-" + activeClass + "-" + activeGroup + "-" + lesson.day + "-" + (lesson.index + 1) + "@studyhub.work",
+          "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z",
+          "DTSTART;TZID=Europe/Prague:" + start,
+          "DTEND;TZID=Europe/Prague:" + end,
+          "RRULE:FREQ=WEEKLY;BYDAY=" + ICS_DAY_CODES[lesson.day] + ";UNTIL=20270630T215959Z",
+          "SUMMARY:" + icsEscape(lesson.code + " · " + name),
+          lesson.subj && lesson.subj.room ? "LOCATION:" + icsEscape(lesson.subj.room) : "",
+          "DESCRIPTION:" + icsEscape(details.join(" · ")),
+          "END:VEVENT"
+        );
+      });
+      lines.push("END:VCALENDAR");
+
+      const blob = new Blob([lines.filter(Boolean).join("\r\n") + "\r\n"], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "rozvrh-" + activeClass + "-" + activeGroup + ".ics";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
     function renderTimetable() {
       const grid = document.getElementById("timetableGrid");
       if (!grid) return;
@@ -5152,7 +5184,7 @@
         const dayDate = weekDates[day];
         html += `<tr><th scope="row" class="p-2 border border-gray-800 font-bold bg-gray-900"><span class="block">${day}</span>${dayDate ? `<span class="block text-[9px] font-normal text-gray-500">${dayDate.getDate()}. ${dayDate.getMonth() + 1}.</span>` : ""}</th>`;
         slots.forEach((code, index) => {
-          // Změna z Bakalářů pro aktuální týden (suplování / odpadá / změna učebny).
+          // Změna rozvrhu pro aktuální týden (suplování / odpadá / změna učebny).
           const weekChange = getActualChange(activeClass, activeGroup, day, index);
           const cancelledCode = weekChange && weekChange.kind === "odpadlo" ? String(weekChange.from || "") : "";
           const cellCode = code || cancelledCode;

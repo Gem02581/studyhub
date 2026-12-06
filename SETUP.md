@@ -193,27 +193,35 @@ cp _headers .deploy/_headers
 drží assety v cache až 4 hodiny. **Když upravíš CSS, zvyš číslo verze**
 v `index.html` i v `sw.js`, jinak studenti uvidí starý vzhled.
 
+Napojení na Bakaláře (`functions/api/bakalari.js` a `netlify/functions/bakalari.js`)
+je zrušené. `BAKA_URL`, `BAKA_USER` ani `BAKA_PASS` se už nikde nečtou,
+v Cloudflare Pages je můžeš smazat. Rozvrhy jsou statický snapshot v
+`assets/timetables.js` a změny hlásí studenti v aplikaci.
+
 Cloudflare na zóně posílá automatickou **CSP hlavičku jen v report-only režimu**
 (`Content-Security-Policy-Report-Only`). Web načítá Tailwind, Supabase, KaTeX
 a Tesseract z CDN, takže ji nezapínej vynuceně – jinak se aplikace nespustí.
 
-## 7. Přihlášení přes Google
+## 7. Přihlášení přes Microsoft (školní účty)
 
-Aplikace volá `supabase.auth.signInWithOAuth({ provider: "google" })` a po
-návratu kontroluje, že e-mail končí na `@spselit.cz`. Dokud provider není
-zapnutý, tlačítko zobrazí: „Přihlášení přes Google zatím není na serveru
-zapnuté.“
+Aplikace volá `supabase.auth.signInWithOAuth({ provider: "azure" })` (Microsoft Entra)
+a po návratu kontroluje, že e-mail končí na `@spselit.cz`. Dokud
+provider není zapnutý, tlačítko zobrazí: „Přihlášení přes Microsoft zatím
+není na serveru zapnuté.“
 
-1. **Google Cloud Console** → *APIs & Services* → *OAuth consent screen*
-   (typ *Internal*, pokud je `spselit.cz` Google Workspace; jinak *External*).
-2. *Credentials* → **Create credentials** → *OAuth client ID* → *Web application*.
-   - Authorized JavaScript origins: `https://studyhub.work`
-   - Authorized redirect URI: `https://rtbhjckvepkmxwlwrsld.supabase.co/auth/v1/callback`
-   (pro lokální test i `http://localhost:8788`).
-3. Zkopíruj **Client ID** a **Client secret**.
-4. **Supabase** → *Authentication* → *Providers* → **Google** → zapni,
-   vlož Client ID a Secret a ulož.
+1. **Microsoft Entra admin center** → *App registrations* → **New registration**.
+   - Supported account types: *Accounts in this organizational directory only*,
+     pokud školní e-maily patří jednomu tenantu.
+   - Redirect URI (typ Web):
+     `https://rtbhjckvepkmxwlwrsld.supabase.co/auth/v1/callback`
+2. *Certificates & secrets* → **New client secret** → zkopíruj **Value**
+   (Application (client) ID najdeš v *Overview*).
+3. *API permissions* → nech souhlas pro `openid`, `email`, `profile`,
+   `User.Read` (jsou default).
+4. **Supabase** → *Authentication* → *Providers* → **Azure** → zapni, vlož
+   Application (client) ID a secret, do *Azure Tenant URL* dej
+   `https://login.microsoftonline.com/<tenant-id>` a ulož.
 5. **Supabase** → *Authentication* → *URL Configuration*: do *Redirect URLs*
    přidej `https://studyhub.work/` (a `http://localhost:8788/`).
 
-Heslo ani Client secret nepatří do repozitáře – jsou jen v Google/Supabase.
+Secret ani client ID nepatří do repozitáře – jsou jen v Entra a Supabase.
