@@ -2357,13 +2357,14 @@
       if (!panel) return;
           // Toggle chat visibility - show or hide
           const isVisible = !panel.classList.contains("hidden");
-          panel.classList.toggle("hidden", isVisible);
+          // Toggle both 'hidden' and 'translate-x-full' classes for proper layout
+          panel.classList.toggle("hidden", !isVisible);
+          panel.classList.toggle("translate-x-full", !isVisible);
           // When chat is open, focus the input
-          if (!isVisible) {
+          if (isVisible) {
         const input = document.getElementById("globalChatInput");
         if (input) input.focus();
       }
-      if (panel.classList.contains("translate-x-full")) return;
       chatUnreadCount = 0;
       const messages = state.globalChat.filter(isInActiveClass);
       if (messages.length) lastSeenChatId = messages[messages.length - 1].id;
