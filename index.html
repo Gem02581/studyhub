@@ -88,10 +88,7 @@
       };
     })();
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Caveat:wght@500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/studyhub.css?v=20261205" />
+  <link rel="stylesheet" href="assets/studyhub.css?v=20261206" />
 
   <script>
     tailwind.config = {
@@ -212,9 +209,9 @@
           <span>StudyHub<span class="text-red-400">.</span></span>
         </a>
         <div class="flex items-center gap-2 sm:gap-5">
-          <a href="#funkce" class="hidden sm:inline text-xs font-semibold text-gray-400 hover:text-white transition">Co v něm je</a>
+          <a href="#funkce" class="hidden sm:inline text-xs font-semibold text-gray-400 hover:text-white transition">Funkce</a>
           <button type="button" onclick="window.openAuthModal('login')" class="text-xs font-bold text-gray-300 hover:text-white transition">Přihlásit se</button>
-          <button type="button" onclick="window.openAuthModal('register')" class="landing-button landing-button-primary !min-h-0 !px-3.5 !py-2.5 !text-[11px]">Začít používat</button>
+          <button type="button" onclick="window.openAuthModal('register')" class="landing-button landing-button-primary !min-h-0 !px-3.5 !py-2.5 !text-[11px]">Začít používat <span aria-hidden="true">→</span></button>
         </div>
       </div>
     </nav>
@@ -222,60 +219,61 @@
     <main>
       <section class="landing-container landing-hero">
         <div class="landing-copy">
-          <p class="landing-margin-note">sešit tvojí třídy</p>
-          <h1 class="landing-title">
-            <span class="landing-line">Všechno ze školy.</span>
-            <span class="landing-line"><span class="landing-mark">V jednom sešitě.</span></span>
-          </h1>
-          <p class="landing-description">Zápisy od spolužáků, termíny písemek, dnešní rozvrh i rychlá odpověď, když něco chybí. StudyHub drží tvoji třídu na jedné stránce.</p>
+          <span class="landing-kicker">Pro studenty SPŠE · všechny třídy</span>
+          <h1 class="landing-title">Study portal<br /><span>made by students.</span></h1>
+          <p class="landing-description">Zápisy, termíny písemek, rozvrh i spolužáci na jednom místě. StudyHub ti pomůže držet krok s výukou a najít materiály, když je zrovna potřebuješ.</p>
           <div class="landing-actions">
-            <button type="button" onclick="window.openAuthModal('login')" class="landing-button landing-button-primary">Přihlásit se školním účtem</button>
-            <a href="#funkce" class="landing-button landing-button-secondary">Co v něm najdeš</a>
+            <button type="button" onclick="window.openAuthModal('login')" class="landing-button landing-button-primary">Otevřít StudyHub <span aria-hidden="true">↗</span></button>
+            <a href="#funkce" class="landing-button landing-button-secondary">Zjistit, co umí <span aria-hidden="true">↓</span></a>
           </div>
-          <p class="landing-proof">Registrace jen se školním e-mailem <strong>@spselit.cz</strong>, zdarma a bez reklam</p>
+          <div class="landing-proof">
+            <span>✦ <strong>15 předmětů</strong> přehledně</span>
+            <span>⌁ Materiály od spolužáků</span>
+            <span>◷ Termíny bez překvapení</span>
+          </div>
         </div>
 
-        <figure class="landing-sheet" aria-label="Ukázka dnešního rozvrhu třídy T2A">
-          <div class="sheet-head">
-            <span class="sheet-day">Dnes</span>
-            <span class="sheet-class">T2A · skupina 1</span>
+        <div class="landing-preview" aria-label="Ukázka prostředí StudyHub">
+          <div class="preview-topbar"><span class="preview-dots"><i></i><i></i><i></i></span><span>STUDYHUB · SPŠE</span><span>● online</span></div>
+          <div class="preview-grid">
+            <div class="preview-sidebar" aria-hidden="true">
+              <span class="preview-side-line active"></span><span class="preview-side-line"></span><span class="preview-side-line"></span><span class="preview-side-line"></span><span class="preview-side-line"></span><span class="preview-side-line"></span>
+            </div>
+            <div class="preview-main">
+              <div class="preview-welcome"><small>TVŮJ PROSTOR PRO UČENÍ</small><strong>Uč se chytřeji. Ne víc.</strong><span>Vše důležité pro další hodinu přehledně.</span></div>
+              <div class="preview-cards">
+                <div class="preview-card"><small>DALŠÍ PÍSEMKA</small><strong class="preview-accent">Matematika · za 2 dny</strong></div>
+                <div class="preview-card"><small>ROZVRH</small><strong>5 hodin dnes</strong></div>
+              </div>
+              <div class="preview-note"><span class="preview-note-icon">📚</span><span>SDÍLENÝ ZÁPIS<strong>IP adresace a podsítě</strong></span></div>
+            </div>
           </div>
-          <ol class="sheet-rows">
-            <li class="sheet-row"><span class="sheet-time">7:45</span><span class="sheet-code">ČJL</span><span class="sheet-name">Český jazyk a literatura</span></li>
-            <li class="sheet-row is-now"><span class="sheet-time">8:35</span><span class="sheet-code">MAT</span><span class="sheet-name">Matematika</span><span class="sheet-flag">teď</span></li>
-            <li class="sheet-row"><span class="sheet-time">9:25</span><span class="sheet-code">ETR</span><span class="sheet-name">Elektrotechnika</span></li>
-            <li class="sheet-row"><span class="sheet-time">10:30</span><span class="sheet-code">FYZ</span><span class="sheet-name">Fyzika</span></li>
-            <li class="sheet-row"><span class="sheet-time">11:25</span><span class="sheet-code">ANJ</span><span class="sheet-name">Anglický jazyk</span></li>
-          </ol>
-          <div class="sheet-foot">
-            <span class="sheet-hint">písemka z MAT ve čtvrtek</span>
-            <span class="sheet-tag">ukázka</span>
-            <span class="sheet-page">1</span>
-          </div>
-        </figure>
+          <div class="landing-float-tag"><span class="preview-note-icon">✨</span><span><strong>Všechno na jednom místě</strong><span>Rozvrh · zápisy · spolužáci</span></span></div>
+        </div>
       </section>
 
       <section id="funkce" class="landing-section">
         <div class="landing-container">
           <div class="landing-section-heading reveal">
-            <h2>Šest věcí, které ti ušetří hledání.</h2>
-            <p>Všechno, co třída řeší každý týden. Bez skupin v chatu a bez hledání, kde že ten test vlastně je.</p>
+            <span class="landing-kicker mb-4">Méně hledání, víc přehledu</span>
+            <h2>Věci do školy.<br /><span class="text-red-400">Bez zbytečného chaosu.</span></h2>
+            <p>StudyHub spojuje nástroje, které používáš každý den, do jednoho prostoru pro celou třídu.</p>
           </div>
           <div class="landing-features">
-            <article class="landing-feature reveal"><span class="landing-feature-icon"><i class="icon-book-open ui-icon" aria-hidden="true"></i></span><div><h3>Zápisy a materiály</h3><p>Fotky sešitů, testy z minulých let i vlastní poznámky. Nahraj je a třída je najde.</p></div></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon"><i class="icon-calendar-check-2 ui-icon" aria-hidden="true"></i></span><div><h3>Testy a rozvrh</h3><p>Termíny písemek, dnešní hodiny i změny z Bakalářů na jedné stránce.</p></div></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon"><i class="icon-users ui-icon" aria-hidden="true"></i></span><div><h3>Spolužáci a chat</h3><p>Zeptej se na látku v poradně nebo napiš celé třídě. Odpověď nemusí čekat do zítra.</p></div></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon"><i class="icon-sparkles ui-icon" aria-hidden="true"></i></span><div><h3>AI taháky</h3><p>Z vybraných zápisů udělá přehledný tahák na opakování. Klíč k AI si nastavíš vlastní.</p></div></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon"><i class="icon-bell ui-icon" aria-hidden="true"></i></span><div><h3>Upozornění na změny</h3><p>Suplování, jiná učebna nebo odpadlá hodina. Třída to ví dřív, než zazvoní.</p></div></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon"><i class="icon-user-round ui-icon" aria-hidden="true"></i></span><div><h3>Profil a příspěvky</h3><p>Tvoje příspěvky pod kontrolou, zobrazované jméno i lajky od spolužáků.</p></div></article>
+            <article class="landing-feature reveal"><span class="landing-feature-icon">📚</span><h3>Zápisy a materiály</h3><p>Nahraj poznámky, fotky sešitů nebo staré testy. Sdílej je se třídou a najdi užitečné materiály od ostatních.</p></article>
+            <article class="landing-feature reveal"><span class="landing-feature-icon">📅</span><h3>Testy a rozvrh</h3><p>Termíny písemek, týdenní přehled i změny v rozvrhu na jednom místě — ať tě nic nezaskočí.</p></article>
+            <article class="landing-feature reveal"><span class="landing-feature-icon">🤝</span><h3>Spolužáci na blízku</h3><p>Zeptej se na látku, prober úkol v poradně nebo napiš třídě v živém chatu.</p></article>
+            <article class="landing-feature reveal"><span class="landing-feature-icon">✨</span><h3>AI studijní taháky</h3><p>Přeměň vybrané zápisy na přehledný studijní tahák. AI funkce můžeš nastavit vlastním API klíčem.</p></article>
+            <article class="landing-feature reveal"><span class="landing-feature-icon">🔔</span><h3>Upozornění Bakalářů</h3><p>Dej třídě vědět o suplování, změně učebny nebo odpadlé hodině.</p></article>
+            <article class="landing-feature reveal"><span class="landing-feature-icon">👤</span><h3>Profil a příspěvky</h3><p>Měj své příspěvky pod kontrolou, uprav si profil a oceň užitečné zápisy spolužáků.</p></article>
           </div>
         </div>
       </section>
 
       <section class="landing-container pb-8">
         <div class="landing-bottom-cta reveal">
-          <div><h2>Připravený na další hodinu?</h2><p>Přihlas se školním účtem a měj svoji třídu na jednom listu.</p></div>
-          <button type="button" onclick="window.openAuthModal('login')" class="landing-button landing-button-primary shrink-0">Přihlásit se</button>
+          <div><h2>Připravený na další hodinu?</h2><p>Přihlas se školním účtem a měj svoji třídu na jednom místě.</p></div>
+          <button type="button" onclick="window.openAuthModal('login')" class="landing-button landing-button-primary shrink-0">Přihlásit se <span aria-hidden="true">→</span></button>
         </div>
       </section>
     </main>
@@ -331,6 +329,21 @@
 
       <p id="authError" class="text-xs bg-red-500/10 border border-red-500/30 text-red-400 p-2.5 rounded-lg mb-4 hidden"></p>
       <p id="authSuccess" class="text-xs bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 p-2.5 rounded-lg mb-4 hidden"></p>
+
+      <button type="button" id="googleAuthBtn" onclick="window.signInWithGoogle()" class="w-full flex items-center justify-center gap-2.5 bg-white hover:bg-gray-100 text-gray-900 font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer disabled:opacity-60">
+        <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        Pokračovat přes Google
+      </button>
+      <div class="flex items-center gap-3 my-4" aria-hidden="true">
+        <span class="h-px flex-1 bg-gray-800"></span>
+        <span class="text-[10px] text-gray-500">nebo školním e-mailem a heslem</span>
+        <span class="h-px flex-1 bg-gray-800"></span>
+      </div>
 
       <form id="loginForm" class="space-y-4">
         <div>
@@ -2239,6 +2252,16 @@
         window.openAuthModal("login");
         return;
       }
+      const sessionEmail = String(data.user.email || "").toLowerCase();
+      if (!sessionEmail.endsWith(ALLOWED_SCHOOL_DOMAIN)) {
+        try { await sb.auth.signOut(); } catch (e) {}
+        currentUser = null;
+        document.getElementById("publicLanding").classList.remove("hidden");
+        document.getElementById("appShell").classList.add("hidden");
+        window.openAuthModal("login");
+        showAuthError("Přihlásit se můžeš jen školním účtem " + ALLOWED_SCHOOL_DOMAIN + ".");
+        return;
+      }
       const rawName = data.user.user_metadata?.full_name || data.user.email.split("@")[0];
       const cleanName = String(rawName).replace(/[;\-'"<>\\]/g, "").trim() || data.user.email.split("@")[0];
       currentUser = { id: data.user.id, email: data.user.email.toLowerCase(), name: cleanName };
@@ -2260,6 +2283,32 @@
       if (chatPollingTimer) clearInterval(chatPollingTimer);
       chatPollingTimer = setInterval(refreshGlobalChatOnly, 6000);
     }
+
+    window.signInWithGoogle = async function() {
+      if (!sb) { showAuthError("Připojení k serveru se nepovedlo. Zkus to znovu."); return; }
+      const btn = document.getElementById("googleAuthBtn");
+      const original = btn ? btn.innerHTML : "";
+      if (btn) { btn.disabled = true; btn.textContent = "Přesměrovávám na Google…"; }
+      try {
+        const { error } = await sb.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: location.origin + location.pathname,
+            scopes: "openid email profile",
+            queryParams: { prompt: "select_account", hd: "spselit.cz" }
+          }
+        });
+        if (error) {
+          if (btn) { btn.disabled = false; btn.innerHTML = original; }
+          showAuthError(/provider is not enabled|unsupported provider/i.test(error.message || "")
+            ? "Přihlášení přes Google zatím není na serveru zapnuté. Použij školní e-mail a heslo."
+            : "Přihlášení přes Google se nepovedlo: " + (error.message || "neznámá chyba"));
+        }
+      } catch (e) {
+        if (btn) { btn.disabled = false; btn.innerHTML = original; }
+        showAuthError("Přihlášení přes Google se nepovedlo. Zkus to znovu.");
+      }
+    };
 
     async function initAuthSession() {
       if (!sb) return;
@@ -2967,11 +3016,11 @@
     const CHANGELOG = [
       {
         date: "5. prosince 2026",
-        title: "Nový sešit, vlastní AI klíč a konec automatických rozvrhů",
+        title: "Přihlášení přes Google a vlastní AI klíč",
         items: [
-          { tag: "Nové", text: "Úvodní stránka má nový vzhled: čtverečkovaný papír, marginála a ukázka dnešního rozvrhu s reálnými časy hodin." },
-          { tag: "Nové", text: "Přidány jemné animace při načtení stránky. Když máš v systému omezený pohyb, vypnou se." },
-          { tag: "Vylepšení", text: "AI klíč si teď nastavuje každý student sám a zůstává jen v jeho prohlížeči. Sdílení klíče přes Supabase je zrušené." },
+          { tag: "Nové", text: "Přihlásit se jde nově tlačítkem „Pokračovat přes Google“ – stačí školní účet @spselit.cz a nemusíš si pamatovat heslo." },
+          { tag: "Vylepšení", text: "Přes Google se dostane jen účet s doménou @spselit.cz. Cizí účet se hned odhlásí." },
+          { tag: "Vylepšení", text: "AI klíč si nastavuje každý student sám a zůstává jen v jeho prohlížeči. Sdílení klíče přes Supabase je zrušené." },
           { tag: "Vylepšení", text: "Automatické stahování rozvrhů z Bakalářů je zrušené. Rozvrhy zůstávají jako statický snapshot v aplikaci." }
         ]
       },

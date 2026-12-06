@@ -189,6 +189,31 @@ cp _headers .deploy/_headers
   --branch feature/class-tabs-search --commit-dirty=true
 ```
 
+`assets/studyhub.css` se načítá s verzí (`?v=20261206`), protože Cloudflare
+drží assety v cache až 4 hodiny. **Když upravíš CSS, zvyš číslo verze**
+v `index.html` i v `sw.js`, jinak studenti uvidí starý vzhled.
+
 Cloudflare na zóně posílá automatickou **CSP hlavičku jen v report-only režimu**
 (`Content-Security-Policy-Report-Only`). Web načítá Tailwind, Supabase, KaTeX
 a Tesseract z CDN, takže ji nezapínej vynuceně – jinak se aplikace nespustí.
+
+## 7. Přihlášení přes Google
+
+Aplikace volá `supabase.auth.signInWithOAuth({ provider: "google" })` a po
+návratu kontroluje, že e-mail končí na `@spselit.cz`. Dokud provider není
+zapnutý, tlačítko zobrazí: „Přihlášení přes Google zatím není na serveru
+zapnuté.“
+
+1. **Google Cloud Console** → *APIs & Services* → *OAuth consent screen*
+   (typ *Internal*, pokud je `spselit.cz` Google Workspace; jinak *External*).
+2. *Credentials* → **Create credentials** → *OAuth client ID* → *Web application*.
+   - Authorized JavaScript origins: `https://studyhub.work`
+   - Authorized redirect URI: `https://rtbhjckvepkmxwlwrsld.supabase.co/auth/v1/callback`
+   (pro lokální test i `http://localhost:8788`).
+3. Zkopíruj **Client ID** a **Client secret**.
+4. **Supabase** → *Authentication* → *Providers* → **Google** → zapni,
+   vlož Client ID a Secret a ulož.
+5. **Supabase** → *Authentication* → *URL Configuration*: do *Redirect URLs*
+   přidej `https://studyhub.work/` (a `http://localhost:8788/`).
+
+Heslo ani Client secret nepatří do repozitáře – jsou jen v Google/Supabase.
