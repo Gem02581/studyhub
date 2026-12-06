@@ -88,7 +88,7 @@
       };
     })();
   </script>
-  <link rel="stylesheet" href="assets/studyhub.css?v=20261206" />
+  <link rel="stylesheet" href="assets/studyhub.css?v=20261207" />
 
   <script>
     tailwind.config = {
@@ -277,7 +277,7 @@
         </div>
       </section>
     </main>
-    <footer class="landing-container landing-footer flex flex-wrap items-center justify-between gap-2"><span>© StudyHub · SPŠE</span><span>© 2026 Gem02581 and Quixdv</span><span>Školní prostor pro sdílení a studium</span><button type="button" class="footer-changelog-link" onclick="window.openDonate()"><i class="icon-heart ui-icon" aria-hidden="true"></i> Podpořit</button><button type="button" class="footer-changelog-link" onclick="window.openChangelog()">✨ Co je nového</button></footer>
+    <footer class="landing-container landing-footer flex flex-wrap items-center justify-between gap-2"><span>© StudyHub · SPŠE</span><span>© 2026 Gem02581 a Quixdv</span><span>Školní prostor pro sdílení a studium</span><button type="button" class="footer-changelog-link" onclick="window.openPrivacyNotice()">Zásady ochrany osobních údajů</button><button type="button" class="footer-changelog-link" onclick="window.openTermsNotice()">Podmínky užívání</button><button type="button" class="footer-changelog-link" onclick="window.openDonate()"><i class="icon-heart ui-icon" aria-hidden="true"></i> Podpořit</button><button type="button" class="footer-changelog-link" onclick="window.openChangelog()">✨ Co je nového</button></footer>
   </div>
 
   <!-- ================= EMINEM FLASHBANG OVERLAY ================= -->
@@ -455,7 +455,6 @@
       </div>
     </header>
 
-    <div id="classTabBar" class="class-tabbar" role="tablist" aria-label="Výběr třídy"></div>
 
     <div id="appWorkspace" class="flex flex-col lg:flex-row flex-1 min-h-0">
 
@@ -796,9 +795,17 @@
 
     </div>
     <footer class="app-copyright">
-      <span>© 2026 Gem02581 and Quixdv</span>
-      <button type="button" class="footer-changelog-link" onclick="window.openDonate()"><i class="icon-heart ui-icon" aria-hidden="true"></i> Podpořit</button>
-      <button type="button" class="footer-changelog-link" onclick="window.openChangelog()">✨ Co je nového</button>
+      <div class="app-copyright-legal">
+        <span>© 2026 Gem02581 a Quixdv · StudyHub</span>
+        <span>Studentský projekt SPŠ ELIT Dobruška, není oficiálním produktem školy.</span>
+      </div>
+      <div class="app-copyright-links">
+        <button type="button" class="footer-changelog-link" onclick="window.openPrivacyNotice()">Zásady ochrany osobních údajů</button>
+        <button type="button" class="footer-changelog-link" onclick="window.openTermsNotice()">Podmínky užívání</button>
+        <button type="button" class="footer-changelog-link" onclick="window.openChangelog()">✨ Co je nového</button>
+        <button type="button" class="footer-changelog-link" onclick="window.openDonate()"><i class="icon-heart ui-icon" aria-hidden="true"></i> Podpořit</button>
+      </div>
+      <p class="app-copyright-fineprint">Obsah nahrávají sami studenti a nemusí být přesný. Rozvrhy pocházejí z veřejných stránek školy (Bakaláři) a mohou se změnit; AI výstupy je potřeba brát s rezervou. StudyHub neodpovídá za škodu vzniklou použitím studentských materiálů.</p>
     </footer>
   </div>
 
@@ -900,6 +907,28 @@
         <p><strong class="text-white">Tvá práva.</strong> Můžeš si stáhnout všechna svá data v souboru JSON (tlačítko v profilu), požádat o opravu nepřesností a požádat o smazání účtu. Účet správce smazat nejde, aby appka nezůstala bez správy – jde ale předat jinému studentovi.</p>
         <p><strong class="text-white">Kdo nám data technicky zpracovává.</strong> Supabase (databáze a přihlášení, servery v EU), Cloudflare (hosting webu) a Google (jen pokud sám použiješ AI funkci).</p>
         <p class="text-gray-500">Poslední aktualizace: 6. prosince 2026. S dotazem napiš správci nebo použij záložku Návrhy.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: PODMÍNKY UŽÍVÁNÍ ================= -->
+  <div id="termsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-[60] p-4">
+    <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <h3 class="font-bold text-lg">📄 Podmínky užívání</h3>
+        <button type="button" onclick="window.toggleModal('termsModal')" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg shrink-0">✕ Zavřít</button>
+      </div>
+      <div class="overflow-y-auto flex-1 pr-1 space-y-3 text-xs text-gray-300 leading-relaxed">
+        <p><strong class="text-white">Co StudyHub je.</strong> Studentský projekt pro sdílení zápisů, testů a dotazů ve třídách SPŠ ELIT Dobruška. Není to oficiální systém školy – známky, omluvenky a suplování má škola v Bakalářích.</p>
+        <p><strong class="text-white">Účet.</strong> Účet si zakládáš sám školním e-mailem a jeden student má jeden účet. Přihlašovací údaje si nech pro sebe a nezapisuj se za spolužáka. Svůj účet můžeš kdykoli smazat v profilu (po 30denní lhůtě).</p>
+        <p><strong class="text-white">Co smíš nahrát.</strong> Vlastní zápisy, poznámky, fotky tabule a materiály, které smíš sdílet. Nenahrávej cizí knihy, placené kurzy, filmy ani osobní údaje jiných lidí bez jejich souhlasu.</p>
+        <p><strong class="text-white">Chování.</strong> Žádné urážky, obtěřování, vydírání ani spam. Nahlášení řeší správce, který může obsah skrýt nebo smazat a v závažných případech omezit účet. Šikanu hlas škole – StudyHub práva studenty neposuzuje.</p>
+        <p><strong class="text-white">AI funkce.</strong> AI taháky a asistent mohou být nepřesné a nejsou náhradou učení ani učitele. Do AI neposílej citlivé údaje ostatních.</p>
+        <p><strong class="text-white">Dostupnost a data.</strong> Appka je zdarma a běží bez záruky dostupnosti. Zálohu svých dat si kdykoli stáhneš v profilu (JSON). Provozovatel může službu upravit nebo ukončit; v takovém případě dá předem vědět v Co je nového.</p>
+        <p><strong class="text-white">Odpovědnost.</strong> Za obsah odpovídá ten, kdo ho nahraje. StudyHub nenese odpovědnost za škodu vzniklou použitím studentských materiálů ani za výsledky u učitele.</p>
+        <p><strong class="text-white">Soukromí.</strong> Jak pracujeme s osobními údaji popisují <button type="button" onclick="window.toggleModal('termsModal'); window.openPrivacyNotice()" class="underline hover:text-white">Zásady ochrany osobních údajů</button>.</p>
+        <p><strong class="text-white">Změny a kontakt.</strong> Podmínky se mohou měnit; datum poslední aktualizace je vždy dole. Dotazy a námitky posílej správci na <span class="text-white">palickr1@spselit.cz</span> nebo přes záložku Návrhy.</p>
+        <p class="text-gray-500">Platné od 6. prosince 2026. Užíváním StudyHubu s těmito podmínkami souhlasíš.</p>
       </div>
     </div>
   </div>
@@ -1370,17 +1399,19 @@
     // TŘÍDY, SKUPINY (P1/P2) A ROZVRHY
     // ============================================================================
     // Seznam tříd. Novou třídu stačí přidat sem a do SCHEDULES níže.
+    // Třídy seřazené po ročnících: nejdřív sítě a programování (A), pak grafika (B),
+    // nakonec elektrotechnika (S). Pořadí v poli je i pořadím v menu a v pickeru.
     const CLASSES = [
-      { code: "T1A", field: "Digitální grafická tvorba", year: 1 },
-      { code: "T2A", field: "Digitální grafická tvorba", year: 2 },
-      { code: "T3A", field: "Digitální grafická tvorba", year: 3 },
-      { code: "S1E", field: "Elektrotechnika", year: 1 },
-      { code: "S2E", field: "Elektrotechnika", year: 2 },
-      { code: "S3E", field: "Elektrotechnika", year: 3 },
+      { code: "T1A", field: "Počítačové sítě a programování", year: 1 },
       { code: "T1B", field: "Digitální grafická tvorba", year: 1 },
+      { code: "S1E", field: "Elektrotechnika", year: 1 },
+      { code: "T2A", field: "Počítačové sítě a programování", year: 2 },
       { code: "T2B", field: "Digitální grafická tvorba", year: 2 },
+      { code: "S2E", field: "Elektrotechnika", year: 2 },
+      { code: "T3A", field: "Počítačové sítě a programování", year: 3 },
       { code: "T3B", field: "Digitální grafická tvorba", year: 3 },
-      { code: "T4A", field: "Digitální grafická tvorba", year: 4 },
+      { code: "S3E", field: "Elektrotechnika", year: 3 },
+      { code: "T4A", field: "Počítačové sítě a programování", year: 4 },
       { code: "T4B", field: "Digitální grafická tvorba", year: 4 },
       { code: "S4E", field: "Elektrotechnika", year: 4 }
     ];
@@ -3167,6 +3198,16 @@
     const CHANGELOG = [
       {
         date: "6. prosince 2026",
+        title: "Správné názvy tříd a právní informace",
+        items: [
+          { tag: "Oprava", text: "Třídy T1A, T2A, T3A a T4A se jmenují Počítačové sítě a programování. Digitální grafická tvorba zůstala jen u béčkových tříd." },
+          { tag: "Vylepšení", text: "Třídy jsou v menu i v registraci seřazené po ročnících: první ročník, druhý, třetí a čtvrtý." },
+          { tag: "Vylepšení", text: "Pruh s přepínáním tříd pod hlavičkou zmizel – třídu přepneš tlačítkem Třídy v horní liště, kde je i vidět, kterou máš vybranou." },
+          { tag: "Nové", text: "V patičce přibyly Zásady ochrany osobních údajů a Podmínky užívání včetně upozornění, že StudyHub není oficiální systém školy." }
+        ]
+      },
+      {
+        date: "6. prosince 2026",
         title: "Soukromí a smazání účtu",
         items: [
           { tag: "Nové", text: "V profilu si jedním kliknutím stáhneš všechna svá data v souboru JSON – zápisy, testy, dotazy, lajky i profil." },
@@ -4223,6 +4264,10 @@
     // ============================================================================
     window.openPrivacyNotice = function() {
       window.toggleModal("privacyModal");
+    };
+
+    window.openTermsNotice = function() {
+      window.toggleModal("termsModal");
     };
 
     function downloadJsonFile(filename, data) {
