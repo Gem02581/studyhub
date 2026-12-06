@@ -667,7 +667,7 @@
     }
     .app-nav-subject.is-active { box-shadow: inset 3px 0 var(--appearance-accent); }
     .app-subject-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
-    .app-class-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; }
+    .app-class-menu { display: grid; grid-template-columns: 1fr; gap: 2px; }
     .app-nav-class-year { flex: 0 0 auto; margin-left: auto; padding-left: .3rem; font-size: .58rem; font-weight: 700; opacity: .5; }
     .app-nav-class-current {
       display: inline-flex;
@@ -1698,3 +1698,76 @@
     html[data-theme="light"] .class-picker-option[aria-selected="true"] .class-picker-option-check { color: var(--appearance-accent); }
     html[data-theme="light"] .class-picker-sheet-head { color: #101828; }
     html[data-theme="light"] .class-picker-sheet-grab { background: #d0d5dd; }
+
+    /* ================= SVĚTLÉ TÉMA – OPRAVA ZBYTKŮ (chybějící komponenty) ================= */
+    html[data-theme="light"] #globalChatSidebar {
+      background:#fff !important;
+      border-color:#e4e7ec !important;
+      backdrop-filter:none;
+      box-shadow:-12px 0 30px rgba(16,24,40,.06);
+    }
+    html[data-theme="light"] .lesson-overview {
+      color:#1d2939;
+      border-color:#e4e7ec;
+      background:linear-gradient(145deg,#fff,#f8fafc);
+      box-shadow:0 12px 32px rgba(16,24,40,.06);
+    }
+    html[data-theme="light"] .lesson-overview-heading h2 { color:#101828; }
+    html[data-theme="light"] .lesson-overview-heading p { color:#475467; }
+    html[data-theme="light"] .lesson-card { border-color:#e4e7ec; background:#f9fafb; }
+    html[data-theme="light"] .lesson-card h3 { color:#101828; }
+    html[data-theme="light"] .lesson-card-status { color:#475467; }
+    html[data-theme="light"] .lesson-subject-button { color:#101828; border-color:#d0d5dd; background:#fff; }
+    html[data-theme="light"] .lesson-subject-button:hover { background:var(--appearance-accent-soft); }
+    html[data-theme="light"] .lesson-subject-details strong { color:#101828; }
+    html[data-theme="light"] .lesson-subject-details small { color:#667085; }
+    html[data-theme="light"] .lesson-timetable-link { color:#344054; border-color:#d0d5dd; background:#f2f4f7; }
+    html[data-theme="light"] .timetable-cell { color:#101828; border-color:#d0d5dd; background:#fff; }
+    html[data-theme="light"] .timetable-cell:hover { background:#f2f4f7; }
+    html[data-theme="light"] .timetable-cell.is-cancelled { background:#fef3f2; }
+    html[data-theme="light"] #homeExamsOverview {
+      border-color:#f2b8b5;
+      background:linear-gradient(90deg, rgba(239,68,68,.08), #fff 40%, #fff);
+    }
+    /* Tmavé podklady z Tailwindu – světlé varianty */
+    html[data-theme="light"] [class~="bg-darkbg"] { background-color:#f9fafb !important; }
+    html[data-theme="light"] [class~="bg-gray-900/90"],
+    html[data-theme="light"] [class~="bg-gray-900/80"],
+    html[data-theme="light"] [class~="bg-gray-900/70"],
+    html[data-theme="light"] [class~="bg-gray-900/60"],
+    html[data-theme="light"] [class~="bg-gray-900/50"],
+    html[data-theme="light"] [class~="bg-gray-800/80"],
+    html[data-theme="light"] [class~="bg-gray-800/70"],
+    html[data-theme="light"] [class~="bg-gray-800/60"],
+    html[data-theme="light"] [class~="bg-gray-800/50"] { background-color:#f2f4f7 !important; }
+    /* Tělo stránky si nechá jemný gradient, i když má třídu bg-darkbg */
+    html[data-theme="light"] body {
+      background:radial-gradient(ellipse at 14% 0%, var(--appearance-accent-glow), transparent 34rem), #f5f7fb !important;
+    }
+    html[data-theme="light"] .app-copyright { color:#667085; border-color:#e4e7ec; background:#fff; }
+    html[data-theme="light"] .footer-changelog-link { color:#344054; border-color:#d0d5dd; background:#fff; }
+    html[data-theme="light"] .footer-changelog-link:hover { color:#101828; border-color:var(--appearance-accent); }
+    html[data-theme="light"] .changelog-entry header span { color:#667085; }
+    html[data-theme="light"] .changelog-entry li { color:#475467; }
+    html[data-theme="light"] .changelog-entry h3 { color:#101828; }
+    html[data-theme="light"] .app-search-summary,
+    html[data-theme="light"] .app-search-preview,
+    html[data-theme="light"] .app-search-empty { color:#667085; }
+    html[data-theme="light"] .app-search-field { background:#fff; }
+    html[data-theme="light"] .app-search-kind { color:#3538cd; background:rgba(99,102,241,.12); }
+    html[data-theme="light"] #modalBackdrop { background:rgba(16,24,40,.35); }
+
+    /* Světlé téma – rozvrh a drobnosti */
+    html[data-theme="light"] .timetable-changes-title { color:#344054; }
+    html[data-theme="light"] .timetable-changes-empty { color:#027a48; }
+    html[data-theme="light"] .timetable-empty,
+    html[data-theme="light"] .timetable-legend { color:#667085; }
+    html[data-theme="light"] .timetable-change.is-cancelled { color:#b42318; border-color:rgba(239,68,68,.45); background:rgba(239,68,68,.08); }
+    html[data-theme="light"] .timetable-change.is-room { color:#175cd3; border-color:rgba(59,130,246,.4); background:rgba(59,130,246,.08); }
+    html[data-theme="light"] .timetable-change.is-sub { color:#93370d; border-color:rgba(245,158,11,.4); background:rgba(245,158,11,.1); }
+    html[data-theme="light"] .timetable-flag.is-cancelled { color:#b42318; background:rgba(239,68,68,.12); }
+    html[data-theme="light"] .timetable-flag.is-room { color:#175cd3; background:rgba(59,130,246,.12); }
+    html[data-theme="light"] .timetable-flag.is-sub { color:#93370d; background:rgba(245,158,11,.14); }
+    html[data-theme="light"] .lesson-subject-change.is-sub { color:#93370d; }
+    html[data-theme="light"] .lesson-subject-change.is-room { color:#175cd3; }
+    html[data-theme="light"] .lesson-subject-change.is-cancelled { color:#b42318; }
