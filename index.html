@@ -5258,6 +5258,7 @@
       if (!CLASS_CODES.includes(next)) return;
       const changed = next !== activeClass;
       activeClass = next;
+      // Přepočet seznamu ze rozvrhu nové třídy, ne z původní.
       syncClassSubjects();
       if (changed && !options.keepSubject) activeSubject = classSubjectCodes[0] || SUBJECTS[0].code;
       // Skupiny se mezi třídami liší (dvě nebo čtyři), takže se výběr musí vejít.
