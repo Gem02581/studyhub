@@ -29,11 +29,10 @@
   <script>
     (() => {
       const storageKey = "studyhub_appearance_v1";
-      // Professional color palette - sophisticated dark theme
-      const defaults = { theme: "system", accent: "indigo", density: "comfortable" };
+      const defaults = { theme: "system", accent: "coral", density: "comfortable" };
       const valid = {
         theme: ["system", "light", "dark"],
-        accent: ["indigo", "emerald", "amber", "rose"],
+        accent: ["coral", "blue", "violet", "teal"],
         density: ["comfortable", "compact"]
       };
       const root = document.documentElement;
@@ -61,20 +60,7 @@
         root.dataset.accent = preferences.accent;
         root.dataset.density = preferences.density;
         root.classList.toggle("dark", theme === "dark");
-        // Apply accent color CSS variable
-        root.style.setProperty('--accent-color', getAccentColor(preferences.accent));
       };
-
-      const getAccentColor = (accent) => {
-        const colors = {
-          indigo: 'rgb(99 102 241 / var(--tw-accent-opacity, 1))',
-          emerald: 'rgb(34 197 94 / var(--tw-accent-opacity, 1))',
-          amber: 'rgb(251 191 36 / var(--tw-accent-opacity, 1))',
-          rose: 'rgb(244 63 94 / var(--tw-accent-opacity, 1))'
-        };
-        return colors[accent] || colors.indigo;
-      };
-
       const persist = () => {
         try {
           localStorage.setItem(storageKey, JSON.stringify(preferences));
@@ -111,37 +97,17 @@
         extend: {
           colors: {
             brand: 'rgb(var(--appearance-accent-rgb) / <alpha-value>)',
-            primary: {
-              50: '#f8fafc',
-              100: '#f1f5f9',
-              200: '#e2e8f0',
-              300: '#cbd5e1',
-              400: '#94a3b8',
-              500: 'rgb(var(--appearance-accent-rgb) / <alpha-value>)',
-              600: 'rgb(var(--appearance-accent-strong-rgb) / <alpha-value>)',
-              700: 'rgb(var(--appearance-accent-rgb) / calc(<alpha-value> * 0.8))',
-              800: 'rgb(var(--appearance-accent-rgb) / calc(<alpha-value> * 0.6))',
-              900: 'rgb(var(--appearance-accent-rgb) / calc(<alpha-value> * 0.4))',
-              950: 'rgb(var(--appearance-accent-rgb) / calc(<alpha-value> * 0.2))'
-            },
             red: {
-              50: '#fef2f2',
-              100: '#fee2e2',
-              200: '#fecaca',
-              300: '#f87171',
-              400: '#ef4444',
-              500: '#dc2626',
-              600: '#b91c1c',
-              700: '#991b1b',
-              800: '#7f1d1d',
-              900: '#450a0a',
-              950: '#1f0202'
+              200: 'rgb(var(--appearance-accent-rgb) / <alpha-value>)',
+              300: 'rgb(var(--appearance-accent-rgb) / <alpha-value>)',
+              400: 'rgb(var(--appearance-accent-rgb) / <alpha-value>)',
+              500: 'rgb(var(--appearance-accent-strong-rgb) / <alpha-value>)',
+              600: 'rgb(var(--appearance-accent-strong-rgb) / <alpha-value>)',
+              900: '#7f1d1d',
+              950: '#450a0a'
             },
             darkbg: '#0b0d11',
-            cardbg: '#151821',
-            borderbg: '#1e2328',
-            muted: '#64748b',
-            subtle: '#0f172a'
+            cardbg: '#151821'
           }
         }
       }
@@ -220,14 +186,14 @@
         document.getElementById("authDescription").textContent = "Založ si školní účet pro přístup do StudyHub";
         if (loginForm) loginForm.classList.add("hidden");
         if (regForm) regForm.classList.remove("hidden");
-        if (tabRegBtn) tabRegBtn.className = "py-2 text-xs font-bold rounded-lg bg-primary-600 text-white transition cursor-pointer";
+        if (tabRegBtn) tabRegBtn.className = "py-2 text-xs font-bold rounded-lg bg-red-600 text-white transition cursor-pointer";
         if (tabLoginBtn) tabLoginBtn.className = "py-2 text-xs font-bold rounded-lg text-gray-400 hover:text-white transition cursor-pointer";
       } else {
         document.getElementById("authTitle").textContent = "Vítej zpátky";
         document.getElementById("authDescription").textContent = "Přihlas se do svého prostoru StudyHub";
         if (loginForm) loginForm.classList.remove("hidden");
         if (regForm) regForm.classList.add("hidden");
-        if (tabLoginBtn) tabLoginBtn.className = "py-2 text-xs font-bold rounded-lg bg-primary-600 text-white transition cursor-pointer";
+        if (tabLoginBtn) tabLoginBtn.className = "py-2 text-xs font-bold rounded-lg bg-red-600 text-white transition cursor-pointer";
         if (tabRegBtn) tabRegBtn.className = "py-2 text-xs font-bold rounded-lg text-gray-400 hover:text-white transition cursor-pointer";
       }
     };
@@ -244,8 +210,6 @@
         </a>
         <div class="flex items-center gap-2 sm:gap-5">
           <a href="#funkce" class="hidden sm:inline text-xs font-semibold text-gray-400 hover:text-white transition">Funkce</a>
-          <a href="shop.html" class="hidden sm:inline text-xs font-semibold text-gray-400 hover:text-white transition">Obchod</a>
-          <a href="profile.html" class="hidden sm:inline text-xs font-semibold text-gray-400 hover:text-white transition">Profil</a>
           <button type="button" onclick="window.openAuthModal('login')" class="text-xs font-bold text-gray-300 hover:text-white transition">Přihlásit se</button>
           <button type="button" onclick="window.openAuthModal('register')" class="landing-button landing-button-primary !min-h-0 !px-3.5 !py-2.5 !text-[11px]">Začít používat <span aria-hidden="true">→</span></button>
         </div>
@@ -355,7 +319,7 @@
       </div>
 
       <div class="grid grid-cols-2 bg-gray-900 p-1 rounded-xl mb-5 border border-gray-800">
-        <button type="button" id="tabLoginBtn" onclick="window.switchAuthTab('login')" class="py-2 text-xs font-bold rounded-lg bg-primary-600 text-white transition cursor-pointer">
+        <button type="button" id="tabLoginBtn" onclick="window.switchAuthTab('login')" class="py-2 text-xs font-bold rounded-lg bg-red-600 text-white transition cursor-pointer">
           Přihlášení
         </button>
         <button type="button" id="tabRegisterBtn" onclick="window.switchAuthTab('register')" class="py-2 text-xs font-bold rounded-lg text-gray-400 hover:text-white transition cursor-pointer">
@@ -377,7 +341,7 @@
           <input id="loginPass" type="password" required placeholder="••••••••"
             class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500" />
         </div>
-        <button type="submit" id="loginSubmitBtn" class="w-full bg-primary-600 hover:bg-primary-500 text-white font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer">
+        <button type="submit" id="loginSubmitBtn" class="w-full bg-red-600 hover:bg-red-500 text-white font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer">
           Přihlásit se
         </button>
         <div class="text-[11px] text-gray-400 bg-gray-900/80 border border-gray-800 rounded-lg p-2.5 space-y-1">
@@ -426,7 +390,7 @@
             </div>
           </div>
         </div>
-        <button type="submit" id="regSubmitBtn" class="w-full bg-primary-600 hover:bg-primary-500 text-white font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer">
+        <button type="submit" id="regSubmitBtn" class="w-full bg-red-600 hover:bg-red-500 text-white font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer">
           Vytvořit školní účet
         </button>
       </form>
@@ -443,8 +407,6 @@
       <nav class="app-topbar-nav" aria-label="Hlavní navigace">
         <button type="button" class="app-nav-link" data-view="home" onclick="window.setAppView('home')">Home</button>
         <button type="button" class="app-nav-link" data-view="info" onclick="window.setAppView('info')">Informace</button>
-        <button type="button" class="app-nav-link" data-view="shop" onclick="window.setAppView('shop')">Obchod</button>
-        <button type="button" class="app-nav-link" data-view="profile" onclick="window.setAppView('profile')">Profil</button>
         <button type="button" class="app-nav-link" onclick="window.openDonate()"><i class="icon-heart ui-icon" aria-hidden="true"></i> Podpořit</button>
         <button type="button" class="app-nav-link" data-view="search" onclick="window.openGlobalSearch()">Hledat</button>
       <div class="app-nav">
@@ -632,7 +594,7 @@
           <p id="activeSubjectMeta" class="text-xs text-gray-400 mt-1">Vyučující: Li • Učebna: U31</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="window.generateAICheatSheet()" class="bg-primary-600 hover:bg-primary-500 text-white text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-lg shadow-primary-600/20 transition cursor-pointer">
+          <button type="button" onclick="window.generateAICheatSheet()" class="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-lg shadow-red-600/20 transition cursor-pointer">
             ✨ Vytvořit AI Tahák z vybraných zápisů
           </button>
           <button type="button" onclick="window.toggleModal('settingsModal')" id="aiKeyBtn" class="bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs px-3 py-2.5 rounded-xl border border-gray-700 cursor-pointer">
@@ -684,7 +646,7 @@
         <form id="examForm" class="hidden grid grid-cols-1 sm:grid-cols-4 gap-2 mb-4 bg-gray-900 p-3 rounded-xl border border-gray-800">
           <input id="examTopic" type="text" required maxlength="120" placeholder="Téma testu (např. IP adresace a podsítě)" class="bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs sm:col-span-2" />
           <input id="examDate" type="date" required class="bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs" />
-          <button type="submit" class="bg-primary-600 hover:bg-primary-500 text-white rounded-lg text-xs font-semibold py-2">Uložit termín</button>
+          <button type="submit" class="bg-red-600 hover:bg-red-500 text-white rounded-lg text-xs font-semibold py-2">Uložit termín</button>
         </form>
 
         <div id="examList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
@@ -708,7 +670,7 @@
                 <button type="button" onclick="window.toggleAllNotes(false)" class="bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-gray-200 text-[11px] font-medium px-2.5 py-1.5 rounded-lg border border-gray-700 transition cursor-pointer">
                   ☐ Odebrat vše
                 </button>
-                <button type="button" onclick="window.toggleForm('noteForm')" class="bg-primary-600 hover:bg-primary-500 text-white text-xs font-semibold px-3 py-1.5 rounded-xl transition cursor-pointer">
+                <button type="button" onclick="window.toggleForm('noteForm')" class="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-xl transition cursor-pointer">
                   + Nahrát zápis / fotky
                 </button>
               </div>
@@ -737,7 +699,7 @@
                   </div>
                   <ul id="noteFileList" class="note-file-list"></ul>
                 </div>
-                <button type="submit" id="uploadSubmitBtn" class="bg-primary-600 hover:bg-primary-500 text-white px-4 py-2 rounded-lg text-xs font-semibold shrink-0 cursor-pointer">
+                <button type="submit" id="uploadSubmitBtn" class="bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-lg text-xs font-semibold shrink-0 cursor-pointer">
                   Nahrát do předmětu
                 </button>
               </div>
@@ -783,66 +745,6 @@
 
             <div id="qaList" class="space-y-3"></div>
           </section>
-
-          <!-- Obchod stránka -->
-          <div id="shopPage" class="hidden">
-            <section class="bg-cardbg border border-gray-800 rounded-2xl p-6 mb-6">
-              <h2 class="text-2xl font-bold mb-4">🛒 Obchod StudyHub</h2>
-              <p class="text-gray-400 mb-6">Nakupuj a prodávej studijní materiály ve třídě</p>
-              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                <div class="bg-gray-900 border border-gray-700 rounded-xl p-4 hover:border-primary-500 transition">
-                  <h3 class="text-xl font-bold text-primary-500">📄 Matematika - Zkoušky</h3>
-                  <p class="text-gray-400 text-sm mb-2">10 starých testů z matematiky</p>
-                  <p class="text-gray-300 text-xs">150 Kč</p>
-                  <button class="bg-primary-600 hover:bg-primary-500 text-white mt-2 py-1 px-3 rounded text-sm mt-auto">Koupit</button>
-                </div>
-                <div class="bg-gray-900 border border-gray-700 rounded-xl p-4 hover:border-primary-500 transition">
-                  <h3 class="text-xl font-bold text-primary-500">📝 Chemie - Zápisy</h3>
-                  <p class="text-gray-400 text-sm mb-2">Complete notes from chemistry</p>
-                  <p class="text-gray-300 text-xs">200 Kč</p>
-                  <button class="bg-primary-600 hover:bg-primary-500 text-white mt-2 py-1 px-3 rounded text-sm mt-auto">Koupit</button>
-                </div>
-                <div class="bg-gray-900 border border-gray-700 rounded-xl p-4 hover:border-primary-500 transition">
-                  <h3 class="text-xl font-bold text-primary-500">📚 Fyzika - Taháky</h3>
-                  <p class="text-gray-400 text-sm mb-2">AI-generated study guides</p>
-                  <p class="text-gray-300 text-xs">250 Kč</p>
-                  <button class="bg-primary-600 hover:bg-primary-500 text-white mt-2 py-1 px-3 rounded text-sm mt-auto">Koupit</button>
-                </div>
-              </div>
-              <div class="mt-6 p-4 bg-gray-800/50 rounded-xl text-center">
-                <p class="text-gray-400">Nemáš co prodávat? Přidej materiál a × přidej zájem</p>
-              </div>
-            </section>
-            <section class="bg-cardbg border border-gray-800 rounded-2xl p-6">
-              <h2 class="text-2xl font-bold mb-4">⭐ Nejoblíbenější materiály</h2>
-              <div class="space-y-3">
-                <article class="flex items-center justify-between p-3 border-b border-gray-700">
-                  <div>
-                    <span class="font-bold">Matematika zkoušky</span>
-                    <span class="text-xs text-gray-400">• 45 lajků</span>
-                  </div>
-                  <span class="text-red-400">⭐⭐⭐⭐⭐</span>
-                </article>
-                <article class="flex items-center justify-between p-3 border-b border-gray-700">
-                  <div>
-                    <span class="font-bold">Chemie zápisy</span>
-                    <span class="text-xs text-gray-400">• 30 lajků</span>
-                  </div>
-                  <span class="text-red-400">⭐⭐⭐⭐</span>
-                </article>
-              </div>
-            </section>
-          </div>
-
-          <!-- Profil stránka -->
-          <div id="profilePage" class="hidden">
-            <section class="bg-cardbg border border-gray-800 rounded-2xl p-8">
-              <h2 class="text-2xl font-bold mb-4">👤 Tvůj profil</h2>
-              <p class="text-gray-400 mb-6">Správa tvého profilu a nastavení</p>
-              <p id="profileStatus" class="text-gray-500"></p>
-            </section>
-          </div>
-
         </div>
 
       </div>
@@ -850,34 +752,24 @@
     </main>
 
     <!-- 3. PRAVÝ BOČNÍ PANEL: GLOBÁLNÍ ŽIVÝ CHAT TŘÍDY T2A -->
-    <aside id="globalChatSidebar" class="fixed inset-y-0 right-0 z-40 w-80 bg-cardbg border-l border-gray-800 flex flex-col shrink-0 shadow-2xl lg:shadow-none">
+    <aside id="globalChatSidebar" class="fixed inset-y-0 right-0 z-40 w-80 bg-cardbg border-l border-gray-800 flex flex-col transform translate-x-full lg:translate-x-0 lg:static lg:h-screen lg:sticky lg:top-0 transition-transform duration-200 shrink-0 shadow-2xl lg:shadow-none">
       <div class="p-4 border-b border-gray-800 flex items-center justify-between bg-gray-900/60">
         <div class="flex items-center gap-2.5">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
           <div>
             <h3 id="chatPanelTitle" class="font-bold text-xs uppercase tracking-wider text-white">💬 Chat T2A</h3>
+            <p class="text-[10px] text-gray-400"><span id="onlineUsersCount">1</span> online • Klikni na jméno pro profil</p>
           </div>
         </div>
         <div class="flex items-center gap-1">
           <button type="button" onclick="window.loadAllFromSupabase()" title="Obnovit zprávy" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded hover:bg-gray-800">
             🔄
           </button>
-          <button type="button" onclick="window.toggleMobileChat()" class="lg:hidden text-xs bg-gray-800 text-gray-300 px-2.5 py-1 rounded-lg" aria-label="Zavřít chat">
-            <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-              <path d="M6 18l6-6-6-6" />
-              <path d="M6 6l6 6-6 6" />
-            </svg>
+          <button type="button" onclick="window.toggleMobileChat()" class="lg:hidden text-xs bg-gray-800 text-gray-300 px-2.5 py-1 rounded-lg">
+            ✕
           </button>
         </div>
       </div>
-      <!-- Close button for mobile and desktop -->
-      <button type="button" onclick="window.toggleMobileChat()" class="hidden lg:block absolute top-2 right-2 text-gray-400 hover:text-white focus:outline-none focus:ring-2 focus:ring-primary-400 focus:ring-offset-2 w-8 h-8 rounded-full flex items-center justify-center transition-colors">
-        <span class="sr-only">Zavřít chat</span>
-        <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-          <path d="M6 18l6-6-6-6" />
-          <path d="M6 6l6 6-6 6" />
-        </svg>
-      </button>
 
       <div id="globalChatMessages" class="flex-1 p-3.5 overflow-y-auto space-y-3 flex flex-col">
         <p class="text-xs text-gray-500 text-center my-auto">Načítání chatu...</p>
@@ -895,7 +787,7 @@
       <form id="globalChatForm" class="p-3 border-t border-gray-800 bg-gray-900/70 flex gap-2">
         <input id="globalChatInput" type="text" required maxlength="350" autocomplete="off" placeholder="Napiš zprávu celé třídě..."
           class="flex-1 bg-darkbg border border-gray-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500" />
-        <button type="submit" id="globalChatSendBtn" class="bg-primary-600 hover:bg-primary-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition shrink-0 cursor-pointer">
+        <button type="submit" id="globalChatSendBtn" class="bg-red-600 hover:bg-red-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition shrink-0 cursor-pointer">
           ➤
         </button>
       </form>
@@ -917,7 +809,7 @@
     </footer>
   </div>
 
-  <button type="button" id="mobileChatToggle" onclick="window.toggleMobileChat()" class="lg:hidden fixed bottom-4 right-4 z-30 bg-primary-600 hover:bg-primary-500 text-white font-bold px-4 py-3 rounded-full shadow-2xl flex items-center gap-2 text-xs border border-primary-400/40">
+  <button type="button" id="mobileChatToggle" onclick="window.toggleMobileChat()" class="hidden lg:hidden fixed bottom-4 right-4 z-30 bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-3 rounded-full shadow-2xl flex items-center gap-2 text-xs border border-red-400/40">
     <span id="mobileChatLabel">💬 Chat T2A</span>
   </button>
 
@@ -950,7 +842,7 @@
             </div>
           </div>
           <div class="flex items-center gap-3">
-            <button type="submit" id="saveProfileBtn" class="bg-primary-600 hover:bg-primary-500 text-white text-xs font-bold px-4 py-2 rounded-lg cursor-pointer">
+            <button type="submit" id="saveProfileBtn" class="bg-red-600 hover:bg-red-500 text-white text-xs font-bold px-4 py-2 rounded-lg cursor-pointer">
               Uložit profil
             </button>
             <span id="profileSaveMsg" class="text-xs hidden"></span>
@@ -1145,7 +1037,7 @@
       </div>
 
       <div class="flex flex-wrap gap-2 mb-4 border-b border-gray-800 pb-3">
-        <button type="button" onclick="window.switchAdminTab('pranks')" id="admTabPranks" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-primary-600 text-white cursor-pointer">
+        <button type="button" onclick="window.switchAdminTab('pranks')" id="admTabPranks" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white cursor-pointer">
           🔊 Soundboard & CSS Chaos
         </button>
         <button type="button" onclick="window.switchAdminTab('nicknames')" id="admTabNicknames" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-800 text-gray-300 cursor-pointer">
@@ -1279,7 +1171,7 @@
           <input id="manualNickEmail" type="email" required placeholder="E-mail spolužáka (např. novakj@spselit.cz)" class="flex-1 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
           <input id="manualNickName" type="text" placeholder="Vtipná přezdívka..." class="flex-1 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
           <input id="manualNickTag" type="text" placeholder="Tag (např. 🤡)" class="w-full sm:w-28 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
-          <button type="submit" class="bg-primary-600 hover:bg-primary-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0 cursor-pointer">+ Nastavit</button>
+          <button type="submit" class="bg-red-600 hover:bg-red-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0 cursor-pointer">+ Nastavit</button>
         </form>
         <div id="adminNicknamesList" class="space-y-2"></div>
       </div>
@@ -1377,7 +1269,7 @@
       <p class="text-[11px] text-gray-500 mb-4">Klíč zůstává jen v tomto prohlížeči. Každý student si nastaví svůj vlastní, přes Supabase se už nesdílí.</p>
       <div class="flex justify-end gap-2">
         <button type="button" onclick="window.toggleModal('settingsModal')" class="text-xs px-3 py-2 rounded-lg bg-gray-800">Zavřít</button>
-        <button type="button" onclick="window.saveApiKey()" class="text-xs px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-500 text-white font-semibold">Uložit a aktivovat AI</button>
+        <button type="button" onclick="window.saveApiKey()" class="text-xs px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold">Uložit a aktivovat AI</button>
       </div>
     </div>
   </div>
@@ -2361,21 +2253,8 @@
     window.toggleMobileChat = function() {
       const panel = document.getElementById("globalChatSidebar");
       if (!panel) return;
-          // Toggle chat visibility - show or hide
-          const isVisible = !panel.classList.contains("hidden");
-          // Toggle both 'hidden' and 'translate-x-full' classes for proper layout
-          panel.classList.toggle("hidden", !isVisible);
-          panel.classList.toggle("translate-x-full", !isVisible);
-          // Toggle mobile chat button visibility
-          const toggleBtn = document.getElementById("mobileChatToggle");
-          if (toggleBtn) {
-        toggleBtn.classList.toggle("hidden", isVisible);
-          }
-          // When chat is open, focus the input
-          if (isVisible) {
-        const input = document.getElementById("globalChatInput");
-        if (input) input.focus();
-      }
+      panel.classList.toggle("translate-x-full");
+      if (panel.classList.contains("translate-x-full")) return;
       chatUnreadCount = 0;
       const messages = state.globalChat.filter(isInActiveClass);
       if (messages.length) lastSeenChatId = messages[messages.length - 1].id;
@@ -3066,7 +2945,7 @@
                 </div>
                 <p class="text-xs font-bold text-white truncate mt-1">${escapeHtml(e.topic)}</p>
               </div>
-              <button type="button" onclick="window.jumpToSubjectAndCheatSheet('${e.subject}')" class="bg-primary-600 hover:bg-primary-500 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition shrink-0 cursor-pointer">
+              <button type="button" onclick="window.jumpToSubjectAndCheatSheet('${e.subject}')" class="bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition shrink-0 cursor-pointer">
                 ⚡ Tahák
               </button>
             </div>
@@ -3345,11 +3224,11 @@
     };
 
     window.setAppView = function(view) {
-      if (view !== "home" && view !== "info" && view !== "shop" && view !== "profile") return;
+      if (view !== "home" && view !== "info") return;
       activeAppView = view;
       window.closeAppNav();
       applyAppView();
-      const heading = document.querySelector(view === "info" ? "#infoView h1" : view === "shop" ? "#shopPage h2" : view === "profile" ? "#profilePage h2" : "#homeOverviewHero h1");
+      const heading = document.querySelector(view === "info" ? "#infoView h1" : "#homeOverviewHero h1");
       heading?.focus();
     };
 
@@ -4632,7 +4511,7 @@
             <input id="nick-in-${idx}" type="text" value="${escapeHtml(origNick)}" placeholder="Vtipná přezdívka..." class="flex-1 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
             <input id="tag-in-${idx}" type="text" value="${escapeHtml(origTag)}" placeholder="Tag (např. 🤡)" class="w-full sm:w-32 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
             <div class="flex gap-1.5 shrink-0">
-              <button type="button" onclick="window.saveCustomNickname('${escapeHtml(em)}', ${idx})" class="bg-primary-600 hover:bg-primary-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg cursor-pointer">Uložit</button>
+              <button type="button" onclick="window.saveCustomNickname('${escapeHtml(em)}', ${idx})" class="bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg cursor-pointer">Uložit</button>
               <button type="button" onclick="window.resetCustomNickname('${escapeHtml(em)}')" class="bg-gray-800 hover:bg-gray-700 text-gray-300 text-[11px] px-2.5 py-1.5 rounded-lg cursor-pointer">Reset</button>
             </div>
           </div>
