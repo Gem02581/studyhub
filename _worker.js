@@ -354,15 +354,16 @@ function jsonResponse(body, headers, status = 200) {
   });
 }
 
-// Limit požadavků na IP (best-effort: počítadlo platí pro jeden Worker isolate).
-// Primární ochranu dělá Cloudflare před Workerem a 15min cache odpovědi;
-// tenhle limit zastaví hlavně skript, který si vynutí opakované přestavby.
+// Limit požadavků na IP proti zahlcení API a Bakalářů.
+// Počítadlo v paměti isolate nestačilo (Cloudflare jich při zátěži pustí víc),
+// takže se počet drží ve sdílené edge cache, kterou vidí všechny instance
+// v dané lokalitě. Je to best-effort, ne náhrada DDoS ochrany Cloudflare.
 const RATE_WINDOW_MS = 60000;
 // 240 za minutu zvládne i celá třída za jedním školním NATem najednou.
 const RATE_MAX = 240;
 const rateHits = new Map();
 
-function isRateLimited(ip) {
+function isRateLimitedLocal(ip) {
   const bucket = Math.floor(Date.now() / RATE_WINDOW_MS);
   const key = `${ip}|${bucket}`;
   const count = (rateHits.get(key) || 0) + 1;
@@ -373,6 +374,23 @@ function isRateLimited(ip) {
     }
   }
   return count > RATE_MAX;
+}
+
+async function countSharedHit(ip) {
+  const bucket = Math.floor(Date.now() / RATE_WINDOW_MS);
+  const key = new Request(`https://studyhub.work/__rate/${bucket}/${encodeURIComponent(ip)}`);
+  let seen = 0;
+  try {
+    const cached = await caches.default.match(key);
+    if (cached) seen = Number(await cached.text()) || 0;
+  } catch (error) {}
+  seen += 1;
+  try {
+    await caches.default.put(key, new Response(String(seen), {
+      headers: { "cache-control": `public, max-age=${Math.ceil(RATE_WINDOW_MS / 1000) * 2}` }
+    }));
+  } catch (error) {}
+  return seen;
 }
 
 // Souběžné požadavky sdílí jedno stažení z Bakalářů/žádná stampede.
@@ -389,7 +407,7 @@ export default {
     }
 
     const clientIp = request.headers.get("cf-connecting-ip") || "neznama";
-    if (isRateLimited(clientIp)) {
+    if (isRateLimitedLocal(clientIp) || (await countSharedHit(clientIp)) > RATE_MAX) {
       return jsonResponse(
         { ok: false, error: "Příliš mnoho požadavků. Zkus to za minutu." },
         { "cache-control": "no-store", "retry-after": "60" },
