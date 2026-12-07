@@ -1053,3 +1053,131 @@ html[data-theme="dark"] .sh-cta { background: var(--sh-surface); border: 1px sol
 @media (min-width: 1024px) {
   .app-nav-dropdown { left: calc(100% + 34px) !important; }
 }
+
+/* ============================== katalog materiálů ======================== */
+.sh-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+  padding: 7px 7px 7px 4px;
+  border-radius: 12px;
+  background: var(--sh-surface);
+}
+.sh-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--sh-ink);
+  font: inherit;
+  font-size: 0.92rem;
+}
+.sh-search input::placeholder { color: var(--sh-ink-3); }
+.sh-search input:focus { outline: none; }
+.sh-search .sh-btn { min-height: 38px; border-radius: 8px; padding-inline: 1.1rem; }
+.sh-search:focus-within { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.28); }
+.sh-hint { margin: 10px 0 0; color: rgba(255, 255, 255, 0.66); font-size: 0.75rem; }
+
+.sh-catalog-list { margin: 0; padding: 0; list-style: none; }
+.sh-catalog-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 10px;
+  padding: 11px 2px;
+  border-bottom: 1px solid var(--sh-line);
+}
+.sh-catalog-list li:last-child { border-bottom: 0; }
+.sh-catalog-list strong { grid-column: 2; color: var(--sh-ink); font-size: 0.87rem; font-weight: 600; }
+.sh-catalog-meta { grid-column: 2; color: var(--sh-ink-3); font-size: 0.74rem; }
+
+.sh-type {
+  grid-row: span 2;
+  align-self: center;
+  padding: 3px 7px;
+  border-radius: 5px;
+  font-family: var(--sh-mono);
+  font-size: 0.62rem;
+  white-space: nowrap;
+}
+.sh-type.is-worksheet { background: var(--sh-blue); color: #fff; }
+.sh-type.is-note { background: rgba(46, 125, 91, 0.14); color: #1f6246; }
+.sh-type.is-solution { background: rgba(107, 79, 187, 0.14); color: #4c3596; }
+.sh-type.is-test { background: rgba(194, 69, 45, 0.14); color: #9c3320; }
+html[data-theme="dark"] .sh-type.is-note { color: #7fc4a5; }
+html[data-theme="dark"] .sh-type.is-solution { color: #b8a4ee; }
+html[data-theme="dark"] .sh-type.is-test { color: #e59c88; }
+
+/* Předměty */
+.sh-subjects {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.sh-subject {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px;
+  border: 1px solid var(--sh-line);
+  border-radius: 10px;
+  background: var(--sh-surface);
+  color: var(--sh-ink);
+  font: inherit;
+  font-size: 0.86rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms var(--sh-ease), background-color 150ms var(--sh-ease);
+}
+.sh-subject:hover { border-color: var(--sh-blue); background: var(--sh-surface-2); }
+.sh-subject-code {
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: var(--sh-blue);
+  color: #fff;
+  font-family: var(--sh-mono);
+  font-size: 0.62rem;
+}
+
+/* Kroky */
+.sh-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sh-step { padding-top: 16px; border-top: 2px solid var(--sh-ink); }
+.sh-step-no { color: var(--sh-ink-3); font-family: var(--sh-mono); font-size: 0.68rem; }
+.sh-step h3 { margin: 6px 0 6px; font-family: var(--sh-display); font-size: 1.1rem; font-weight: 600; letter-spacing: -0.02em; }
+.sh-step p { margin: 0; color: var(--sh-ink-2); font-size: 0.85rem; line-height: 1.6; }
+
+@media (max-width: 900px) {
+  .sh-subjects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sh-steps { grid-template-columns: 1fr; gap: 18px; }
+}
+
+@media (max-width: 560px) {
+  .sh-subjects { grid-template-columns: 1fr; }
+  .sh-search { flex-wrap: wrap; }
+  .sh-search input { flex: 1 1 100%; }
+  .sh-search .sh-btn { width: 100%; }
+  .sh-search { padding: 10px; }
+}
+
+/* Katalog se nemá schovávat: obsah musí být vidět hned, i při tisku
+   nebo když prohlížeč animace pozastaví. */
+.sh-reveal,
+.sh-reveal.is-in { opacity: 1 !important; transform: none !important; transition: none !important; }
+
+#publicLanding.landing-page .sh-hero .sh-hint { color: rgba(255, 255, 255, 0.7) !important; }
+
+/* Dlaždice předmětu: kód a název na jednom řádku, bez skoku při hoveru. */
+.sh-subject-code { min-width: 2.4rem; text-align: center; }
+
+/* Závěrečný pruh je tmavý v obou režimech, text musí být světlý. */
+#publicLanding.landing-page .sh-cta p { color: rgba(255, 255, 255, 0.78) !important; }
+#publicLanding.landing-page .sh-cta h2 { color: #fff !important; }

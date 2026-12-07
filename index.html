@@ -91,7 +91,7 @@
   <link rel="stylesheet" href="assets/studyhub.css?v=20261207" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="assets/redesign.css?v=20261214" />
+  <link rel="stylesheet" href="assets/redesign.css?v=20261217" />
 
   <script>
     tailwind.config = {
@@ -215,15 +215,15 @@
 </head>
 <body class="bg-darkbg text-gray-100 min-h-screen font-sans">
 
-    <div id="publicLanding" class="landing-page sh-landing">
+      <div id="publicLanding" class="landing-page sh-landing">
     <header class="sh-nav">
       <div class="sh-wrap sh-nav-inner">
         <a href="#" class="sh-brand" aria-label="StudyHub – úvod">
           <span class="sh-brand-name">StudyHub</span>
-          <span class="sh-brand-sub">školní portál</span>
+          <span class="sh-brand-sub">knihovna materiálů</span>
         </a>
         <nav class="sh-nav-links" aria-label="Hlavní navigace">
-          <a href="#funkce">Co v tom je</a>
+          <a href="#jak">Jak to funguje</a>
           <button type="button" onclick="window.openAuthModal('login')">Přihlásit se</button>
           <button type="button" class="sh-btn sh-btn-primary" onclick="window.openAuthModal('register')">Vytvořit účet</button>
         </nav>
@@ -233,91 +233,99 @@
     <main class="sh-main">
       <section class="sh-wrap sh-hero">
         <div class="sh-hero-copy">
-          <p class="sh-eyebrow">Školní portál pro studenty a třídy</p>
-          <h1>Materiály, termíny a <mark>rozvrh</mark> pro tvoji třídu</h1>
-          <p class="sh-lead">StudyHub drží pohromadě zápisy z hodin, termíny písemek, změny v rozvrhu a třídní chat. Přihlásíš se školním účtem a vidíš svoji třídu.</p>
-          <div class="sh-actions">
-            <button type="button" class="sh-btn sh-btn-primary" onclick="window.openAuthModal('login')">Přihlásit se</button>
-            <a href="#funkce" class="sh-link">Co v StudyHubu najdeš</a>
-          </div>
-          <dl class="sh-facts">
-            <div><dt>Pro koho</dt><dd>studenti a třídy</dd></div>
-            <div><dt>Přístup</dt><dd>školní účet</dd></div>
-            <div><dt>Rozvrh</dt><dd>z Bakalářů</dd></div>
-          </dl>
+          <p class="sh-eyebrow">Knihovna pracovních listů a zápisů</p>
+          <h1>Pracovní listy, zápisy a <mark>řešení</mark> na jednom místě</h1>
+          <p class="sh-lead">Každý materiál má předmět, ročník a typ. Když potřebuješ pracovní list k fyzice pro druhý ročník, najdeš ho podle toho — nebo nahraješ vlastní.</p>
+          <form class="sh-search" onsubmit="return window.landingSearch(event)" role="search">
+            <label class="sr-only" for="landingSearchInput">Hledat materiál</label>
+            <input id="landingSearchInput" type="search" autocomplete="off" placeholder="Téma, předmět nebo typ materiálu" />
+            <button type="submit" class="sh-btn sh-btn-primary">Hledat</button>
+          </form>
+          <p class="sh-hint">Hledání projde názvy, text zápisů i text přečtený z fotek.</p>
         </div>
 
         <div>
-          <div class="sh-preview" aria-label="Ukázka rozvrhu a materiálů ve StudyHubu">
+          <div class="sh-preview sh-catalog" aria-label="Ukázka knihovny materiálů">
             <div class="sh-preview-head">
-              <span class="sh-preview-title">Rozvrh třídy</span>
+              <span class="sh-preview-title">Knihovna</span>
               <span class="sh-preview-meta">ukázka</span>
             </div>
-            <table class="sh-periods">
-              <caption class="sr-only">Ukázka rozvrhu a materiálů</caption>
-              <thead>
-                <tr><th scope="col">Hodina</th><th scope="col">Předmět</th><th scope="col">Učebna</th></tr>
-              </thead>
-              <tbody>
-                <tr><td class="sh-period-no">1 · 7:45</td><td><span class="sh-period-code">MAT</span><span class="sh-period-name">Matematika</span></td><td class="sh-period-room">U31</td></tr>
-                <tr><td class="sh-period-no">2 · 8:35</td><td><span class="sh-period-code">CJL</span><span class="sh-period-name">Český jazyk a literatura</span></td><td class="sh-period-room">U31</td></tr>
-                <tr><td class="sh-period-no">3 · 9:25</td><td><span class="sh-period-code">ANJ</span><span class="sh-period-name">Anglický jazyk</span></td><td class="sh-period-room">JAZ2</td></tr>
-                <tr><td class="sh-period-no">4 · 10:30</td><td><span class="sh-period-code">TEV</span><span class="sh-period-name">Tělesná výchova</span></td><td class="sh-period-room">TEV</td></tr>
-              </tbody>
-            </table>
-            <div class="sh-preview-foot">
-              <p class="sh-preview-note"><span class="sh-tag">Zápis</span><strong>Lineární funkce</strong> · 4 fotky sešitu</p>
-            </div>
+            <ul class="sh-catalog-list">
+              <li>
+                <span class="sh-type is-worksheet">Pracovní list</span>
+                <strong>Lineární funkce</strong>
+                <span class="sh-catalog-meta">Matematika · 2. ročník</span>
+              </li>
+              <li>
+                <span class="sh-type is-note">Zápis</span>
+                <strong>Skladba věty</strong>
+                <span class="sh-catalog-meta">Český jazyk · 1. ročník</span>
+              </li>
+              <li>
+                <span class="sh-type is-solution">Řešení</span>
+                <strong>Lineární funkce – výsledky</strong>
+                <span class="sh-catalog-meta">Matematika · 2. ročník</span>
+              </li>
+              <li>
+                <span class="sh-type is-test">Test</span>
+                <strong>Pololetní písemka</strong>
+                <span class="sh-catalog-meta">Fyzika · 3. ročník</span>
+              </li>
+            </ul>
           </div>
-          <p class="sh-preview-caption">Ukázka prostředí. Po přihlášení uvidíš data svojí třídy.</p>
+          <p class="sh-preview-caption">Ukázka materiálů. Po přihlášení uvidíš knihovnu svojí třídy.</p>
         </div>
       </section>
 
-      <section id="funkce" class="sh-section">
+      <section id="predmety" class="sh-section">
         <div class="sh-wrap">
           <div class="sh-section-head sh-reveal">
-            <h2>Co v StudyHubu je</h2>
-            <p>Šest věcí, které studenti používají každý den. Všechno je rozdělené po třídách a předmětech, takže se nehledá v cizích materiálech.</p>
+            <h2>Hlavní předměty</h2>
+            <p>Materiály jsou rozdělené po předmětech. Vyber předmět a hledání se zúží jen na něj.</p>
           </div>
-          <div class="sh-features">
-            <article class="sh-feature sh-reveal">
-<i class="icon-book-open ui-icon sh-feature-icon" aria-hidden="true"></i>
-              <h3>Materiály předmětů</h3>
-              <p>Zápisy, fotky sešitů a staré testy od spolužáků, rozdělené po předmětech a třídách.</p>
-            </article>
-            <article class="sh-feature sh-reveal">
-<i class="icon-calendar-days ui-icon sh-feature-icon" aria-hidden="true"></i>
-              <h3>Termíny písemek</h3>
-              <p>Přehled testů s datem, předmětem a počtem dní, které do termínu zbývají.</p>
-            </article>
-            <article class="sh-feature sh-reveal">
-<i class="icon-clock ui-icon sh-feature-icon" aria-hidden="true"></i>
-              <h3>Rozvrh a jeho změny</h3>
-              <p>Rozvrh z Bakalářů včetně suplování, odpadlých hodin a změn učeben.</p>
-            </article>
-            <article class="sh-feature sh-reveal">
-<i class="icon-message-square ui-icon sh-feature-icon" aria-hidden="true"></i>
-              <h3>Chat a poradna</h3>
-              <p>Napiš celé třídě nebo se zeptej na látku přímo u předmětu, ke kterému patří.</p>
-            </article>
-            <article class="sh-feature sh-reveal">
-<i class="icon-sparkles ui-icon sh-feature-icon" aria-hidden="true"></i>
-              <h3>Studijní tahák</h3>
-              <p>Z vybraných zápisů sestaví přehled na test. AI běží na tvůj vlastní klíč.</p>
-            </article>
-            <article class="sh-feature sh-reveal">
-<i class="icon-user-round ui-icon sh-feature-icon" aria-hidden="true"></i>
-              <h3>Profil a příspěvky</h3>
-              <p>Vlastní materiály, lajky a přehled o tom, co jsi do třídy nahrál.</p>
-            </article>
+          <div class="sh-subjects sh-reveal">
+            <button type="button" class="sh-subject" onclick="window.landingSubject('Matematika')"><span class="sh-subject-code">MAT</span>Matematika</button>
+            <button type="button" class="sh-subject" onclick="window.landingSubject('Český jazyk')"><span class="sh-subject-code">CJL</span>Český jazyk</button>
+            <button type="button" class="sh-subject" onclick="window.landingSubject('Anglický jazyk')"><span class="sh-subject-code">ANJ</span>Anglický jazyk</button>
+            <button type="button" class="sh-subject" onclick="window.landingSubject('Fyzika')"><span class="sh-subject-code">FYZ</span>Fyzika</button>
+            <button type="button" class="sh-subject" onclick="window.landingSubject('Programování')"><span class="sh-subject-code">PRG</span>Programování</button>
+            <button type="button" class="sh-subject" onclick="window.landingSubject('Elektrotechnika')"><span class="sh-subject-code">ETR</span>Elektrotechnika</button>
+            <button type="button" class="sh-subject" onclick="window.landingSubject('Ekonomika')"><span class="sh-subject-code">EKO</span>Ekonomika</button>
+            <button type="button" class="sh-subject" onclick="window.landingSubject('Technika počítačů')"><span class="sh-subject-code">TPS</span>Technika počítačů</button>
           </div>
+        </div>
+      </section>
+
+      <section id="jak" class="sh-section">
+        <div class="sh-wrap">
+          <div class="sh-section-head sh-reveal">
+            <h2>Jak to funguje</h2>
+            <p>Tři kroky od nahrání k nalezení. Kategorie jsou důležité — díky nim se v knihovně vyzná i někdo, kdo materiál neviděl.</p>
+          </div>
+          <ol class="sh-steps">
+            <li class="sh-step sh-reveal">
+              <span class="sh-step-no">01</span>
+              <h3>Nahraj materiál</h3>
+              <p>Fotky sešitu, PDF nebo text. Jde nahrát víc souborů najednou a text z fotek se přečte.</p>
+            </li>
+            <li class="sh-step sh-reveal">
+              <span class="sh-step-no">02</span>
+              <h3>Přidej kategorii</h3>
+              <p>Při nahrávání vybereš typ: pracovní list, zápis, řešení nebo test. Předmět a ročník nese materiál podle předmětu, ke kterému patří.</p>
+            </li>
+            <li class="sh-step sh-reveal">
+              <span class="sh-step-no">03</span>
+              <h3>Najdi, co potřebuješ</h3>
+              <p>Hledej podle tématu, předmětu nebo typu. Výsledky jdou filtrovat, takže se nemusí procházet všechno.</p>
+            </li>
+          </ol>
         </div>
       </section>
 
       <section class="sh-wrap sh-cta sh-reveal">
         <div>
-          <h2>Přihlas se školním účtem</h2>
-          <p>Přístup mají jen studenti s adresou na školní doméně.</p>
+          <h2>Nahraj první materiál</h2>
+          <p>Přihlas se školním účtem a přidej pracovní list nebo zápis, který bude chybět ostatním.</p>
         </div>
         <button type="button" class="sh-btn sh-btn-primary" onclick="window.openAuthModal('login')">Přihlásit se</button>
       </section>
@@ -332,6 +340,29 @@
         <button type="button" class="footer-changelog-link" onclick="window.openChangelog()">Co je nového</button>
       </nav>
     </footer>
+
+    <script>
+      (function () {
+        function landingGo(query) {
+          var shell = document.getElementById("appShell");
+          var signedIn = shell && !shell.classList.contains("hidden");
+          if (!signedIn) { window.openAuthModal("login"); return; }
+          window.openGlobalSearch();
+          var field = document.getElementById("globalSearchInput");
+          if (field && query) { field.value = query; }
+          if (typeof window.queueGlobalSearch === "function") window.queueGlobalSearch();
+        }
+        window.landingSearch = function (event) {
+          if (event) event.preventDefault();
+          var input = document.getElementById("landingSearchInput");
+          landingGo(input ? input.value.trim() : "");
+          return false;
+        };
+        window.landingSubject = function (label) {
+          landingGo(label);
+        };
+      })();
+    </script>
   </div>
 
   <!-- ================= EMINEM FLASHBANG OVERLAY ================= -->
@@ -576,8 +607,8 @@
       <section id="homeOverviewHero" class="study-hero">
         <div class="study-hero-content">
           <span class="study-hero-eyebrow" id="heroEyebrow">T2A · přehled třídy</span>
-          <h1 tabindex="-1">Tvoje třída<br /><mark>na jednom místě</mark></h1>
-          <p>Materiály, termíny písemek, rozvrh se změnami a chat se spolužáky.</p>
+          <h1 tabindex="-1">Materiály a termíny<br /><mark>pro tvoji třídu</mark></h1>
+          <p>Pracovní listy, zápisy, řešení a testy. Hledej podle tématu, předmětu nebo typu.</p>
           <div class="study-hero-actions">
             <button type="button" onclick="window.openNoteFormFromHome()">Přidat materiál</button>
             <button type="button" onclick="window.toggleModal('timetableModal')">Rozvrh</button>
@@ -673,11 +704,11 @@
       <section id="globalSearchView" class="hidden app-search-view">
         <div class="app-search-header">
           <span class="study-hero-eyebrow">Hledání</span>
-          <h1 tabindex="-1">Najdi zápis, test nebo dotaz</h1>
-          <p>Prohledá všechny třídy a předměty – názvy, obsah zápisů, termíny testů i poradnu.</p>
+          <h1 tabindex="-1">Najdi materiál</h1>
+          <p>Prohledá knihovnu: pracovní listy, zápisy, řešení, testy i poradnu. Podle názvu, obsahu a textu z fotek.</p>
           <div class="app-search-field">
             <i class="icon-search ui-icon" aria-hidden="true"></i>
-            <input id="globalSearchInput" type="search" autocomplete="off" placeholder="Např. IP adresace, harmonické kmitání, maturita…" oninput="window.queueGlobalSearch()" />
+            <input id="globalSearchInput" type="search" autocomplete="off" placeholder="Např. lineární funkce, pracovní list, fyzika…" oninput="window.queueGlobalSearch()" />
             <button type="button" class="app-search-clear" aria-label="Vymazat hledání" onclick="window.clearGlobalSearch()">✕</button>
           </div>
           <p id="globalSearchSummary" class="app-search-summary" role="status" aria-live="polite"></p>
@@ -686,7 +717,8 @@
             <button type="button" class="search-chip" data-search-kind="note" aria-pressed="false" onclick="window.setSearchFilter('kind', 'note')">Zápisy</button>
             <button type="button" class="search-chip" data-search-kind="exam" aria-pressed="false" onclick="window.setSearchFilter('kind', 'exam')">Testy</button>
             <button type="button" class="search-chip" data-search-kind="qa" aria-pressed="false" onclick="window.setSearchFilter('kind', 'qa')">Dotazy</button>
-            <button type="button" class="search-chip" data-search-class="mine" aria-pressed="false" onclick="window.setSearchFilter('onlyMyClass', !this.classList.contains('is-active'))">Jen moje třída</button>
+            <button type="button" class="search-chip" data-search-material="Pracovní list" aria-pressed="false" onclick="window.setSearchFilter('material', this.classList.contains('is-active') ? 'all' : 'Pracovní list')">Pracovní listy</button>
+            <button type="button" class="search-chip" data-search-material="Řešení" aria-pressed="false" onclick="window.setSearchFilter('material', this.classList.contains('is-active') ? 'all' : 'Řešení')">Řešení</button>
           </div>
           <div class="app-search-ocr">
             <button type="button" id="ocrIndexBtn" class="app-search-ocr-button" onclick="window.indexPhotosForSearch()">
@@ -796,9 +828,11 @@
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <input id="noteTitle" type="text" required maxlength="100" placeholder="Název (např. Harmonické kmitání - 3 strany)" class="bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs sm:col-span-2" />
                 <select id="noteType" class="bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs">
+                  <option value="Pracovní list">Pracovní list</option>
                   <option value="Zápis">Zápis z hodiny</option>
-                  <option value="Fotka">Fotky sešitu / tabule</option>
-                  <option value="Test">Starý test / zadání</option>
+                  <option value="Řešení">Řešení</option>
+                  <option value="Test">Test / zadání</option>
+                  <option value="Fotka">Fotky sešitu</option>
                 </select>
               </div>
 
@@ -3846,7 +3880,9 @@
           { tag: "Nové", text: "Veřejná stránka je postavená nad skutečným rozvrhem a materiály, ne nad dekorativní ukázkou. Rovnou z ní vidíš, co StudyHub umí." },
           { tag: "Vylepšení", text: "Na počítači se z horní lišty stal svislý rejstřík vlevo. Přehled třídy má dnešní výuku a termíny testů vedle sebe." },
           { tag: "Vylepšení", text: "Z nadpisů a tlačítek zmizely emoji a zbytečné vykřičníky. Texty jsou kratší a věcné." },
-          { tag: "Vylepšení", text: "Veřejná stránka popisuje StudyHub obecně: mluví o třídě a školním účtu, ne o jedné konkrétní škole." }
+          { tag: "Vylepšení", text: "Veřejná stránka popisuje StudyHub obecně: mluví o třídě a školním účtu, ne o jedné konkrétní škole." },
+          { tag: "Nové", text: "Veřejná stránka je nově katalog materiálů: hledání nahoře, dlaždice hlavních předmětů a vysvětlení kategorií." },
+          { tag: "Nové", text: "Při nahrávání jde vybrat pracovní list, zápis, řešení nebo test. Hledání se dá zúžit na pracovní listy a řešení." }
         ]
       },
       {
@@ -6118,7 +6154,7 @@
       renderGlobalSearch();
     };
 
-    let searchFilters = { kind: "all", onlyMyClass: false };
+    let searchFilters = { kind: "all", onlyMyClass: false, material: "all" };
     let searchDebounceTimer = null;
 
     window.queueGlobalSearch = function() {
@@ -6214,6 +6250,12 @@
     window.setSearchFilter = function(key, value) {
       if (key === "kind") searchFilters.kind = value;
       else if (key === "onlyMyClass") searchFilters.onlyMyClass = Boolean(value);
+      else if (key === "material") searchFilters.material = value;
+      document.querySelectorAll("[data-search-material]").forEach(button => {
+        const active = searchFilters.material === button.dataset.searchMaterial;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
       document.querySelectorAll("[data-search-kind]").forEach(button => {
         const active = button.dataset.searchKind === searchFilters.kind;
         button.classList.toggle("is-active", active);
@@ -6355,6 +6397,7 @@
       all.forEach(result => { counts[result.kind] = (counts[result.kind] || 0) + 1; });
       const results = all
         .filter(result => searchFilters.kind === "all" || result.kind === searchFilters.kind)
+        .filter(result => searchFilters.material === "all" || String(result.kindLabel || "").toLowerCase() === searchFilters.material.toLowerCase())
         .filter(result => !searchFilters.onlyMyClass || result.classCode === activeClass)
         .sort((a, b) => a.classCode.localeCompare(b.classCode) || a.subject.localeCompare(b.subject));
 
