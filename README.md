@@ -1,22 +1,19 @@
-<div align="center">
+<h1 align="center">📚 StudyHub</h1>
 
-# 📚 StudyHub
+<p align="center">
+  Aplikace je momentálně v beta verzi. 🚧
+</p>
 
-[![GitHub stars](https://img.shields.io/github/stars/UZIVATEL/NAZEV-REPOZITARE?style=for-the-badge&logo=github&color=yellow)](https://github.com/UZIVATEL/NAZEV-REPOZITARE/stargazers)
-[![GitHub forks](https://img.shields.io/github/forks/UZIVATEL/NAZEV-REPOZITARE?style=for-the-badge&logo=github&color=blue)](https://github.com/UZIVATEL/NAZEV-REPOZITARE/network/members)
+<p align="center">
+  <a href="https://github.com/UZIVATEL/NAZEV-REPOZITARE/stargazers">
+    <img src="https://img.shields.io/github/stars/UZIVATEL/NAZEV-REPOZITARE?style=flat&logo=github" alt="GitHub Stars" />
+  </a>
+  <a href="https://github.com/UZIVATEL/NAZEV-REPOZITARE/network/members">
+    <img src="https://img.shields.io/github/forks/UZIVATEL/NAZEV-REPOZITARE?style=flat&logo=github" alt="GitHub Forks" />
+  </a>
+  <img src="https://img.shields.io/badge/status-beta-orange.svg" alt="Status: Beta" />
+</p>
 
----
+<br />
 
-### ⚠️ Stav projektu
-
-> **Aplikace je momentálně v beta verzi.** 🚧
-
----
-
-### 🚀 Co chystáme?
-
-# ✨ StudyHub 2.0 — Coming Soon! ✨
-
-*Nová generace se blíží. Sleduj tento repozitář (⭐ Star), ať ti nic neuteče!*
-
-</div>
+<h2 align="center">🚀 StudyHub 2.0 — Coming Soon!</h2>
