@@ -1,0 +1,27 @@
+name = "studyhub"
+main = "worker/index.ts"
+compatibility_date = "2024-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "studyhub"
+database_id = "your-database-id-here"
+
+[vars]
+JWT_SECRET = "your-super-secret-jwt-key-change-in-production-min-32-chars"
+
+# Secrets should be set via wrangler secret put
+# JWT_SECRET, GEMINI_API_KEY, OPENAI_API_KEY
+
+[triggers]
+crons = []
+
+# For local development
+[local]
+persist_to = ".wrangler/state"
