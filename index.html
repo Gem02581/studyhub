@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0d11" />
+  <meta name="theme-color" content="#09090b" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -12,7 +12,49 @@
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png" />
   <title>StudyHub — Zápisy, testy & AI taháky</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter (UI) + JetBrains Mono (časy, rozvrh, čísla) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS v4 (Play CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+  <!-- Tailwind v4 @theme konfigurace -->
+  <style type="text/tailwindcss">
+    @theme {
+      /* Dark surfaces - moderní černo-červený styl */
+      --color-surface-950: #09090b;
+      --color-surface-900: #111115;
+      --color-surface-800: #18181d;
+      --color-surface-700: #1f1f27;
+
+      /* Červený akcent */
+      --color-red-500: #ef4444;
+      --color-red-600: #dc2626;
+      --color-red-700: #b91c1c;
+      --color-red-400: #f87171;
+      --color-red-300: #fca5a5;
+      --color-red-200: #fecaca;
+      --color-red-100: #fee2e2;
+      --color-red-50: #fef2f2;
+      --color-red-900: #7f1d1d;
+      --color-red-950: #450a0a;
+
+      /* Fonty */
+      --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      /* Animace pro auto-animate */
+      --animate-duration-fast: 150ms;
+      --animate-duration-normal: 200ms;
+      --animate-duration-slow: 300ms;
+      --animate-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --animate-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <!-- KNIHOVNY PRO ČISTÉ VYKRESLENÍ AI ODPOVĚDÍ A MATEMATICKÝCH VZORCŮ -->
@@ -23,8 +65,8 @@
 
   <!-- ROZVRHY: offline záloha (assets/timetables.js), živá data dodává /api/rozvrhy z _worker.js -->
   <script src="assets/timetables.js?v=20261206"></script>
-  <!-- QR PLATBA PRO PODPORU (qrcode-generator, MIT, lokální kopie) -->
-  <script src="assets/qrcode-generator.js"></script>
+  <!-- QR PLATBA PRO PODPORU (qrcode-generator, MIT, lokální kopie) - LAZY LOADED -->
+  <!-- <script src="assets/qrcode-generator.js"></script> -->
 
   <script>
     (() => {
@@ -91,28 +133,6 @@
   <link rel="stylesheet" href="assets/studyhub.css?v=20261215" />
 
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: 'rgb(var(--appearance-accent-rgb) / <alpha-value>)',
-            red: {
-              200: 'rgb(var(--appearance-accent-rgb) / <alpha-value>)',
-              300: 'rgb(var(--appearance-accent-rgb) / <alpha-value>)',
-              400: 'rgb(var(--appearance-accent-rgb) / <alpha-value>)',
-              500: 'rgb(var(--appearance-accent-strong-rgb) / <alpha-value>)',
-              600: 'rgb(var(--appearance-accent-strong-rgb) / <alpha-value>)',
-              900: '#7f1d1d',
-              950: '#450a0a'
-            },
-            darkbg: '#0b0d11',
-            cardbg: '#151821'
-          }
-        }
-      }
-    };
-
     window.openAuthModal = function(tab = "login") {
       const modal = document.getElementById("authModal");
       if (!modal) return;
@@ -186,20 +206,20 @@
         document.getElementById("authDescription").textContent = "Založ si školní účet pro přístup do StudyHub";
         if (loginForm) loginForm.classList.add("hidden");
         if (regForm) regForm.classList.remove("hidden");
-        if (tabRegBtn) tabRegBtn.className = "py-2 text-xs font-bold rounded-lg bg-red-600 text-white transition cursor-pointer";
-        if (tabLoginBtn) tabLoginBtn.className = "py-2 text-xs font-bold rounded-lg text-gray-400 hover:text-white transition cursor-pointer";
+        if (tabRegBtn) tabRegBtn.className = "py-2 text-xs font-bold rounded-lg btn-primary transition cursor-pointer";
+        if (tabLoginBtn) tabLoginBtn.className = "py-2 text-xs font-bold rounded-lg bg-transparent text-gray-400 hover:text-white hover:bg-white/5 transition cursor-pointer";
       } else {
         document.getElementById("authTitle").textContent = "Vítej zpátky";
         document.getElementById("authDescription").textContent = "Přihlas se do svého prostoru StudyHub";
         if (loginForm) loginForm.classList.remove("hidden");
         if (regForm) regForm.classList.add("hidden");
-        if (tabLoginBtn) tabLoginBtn.className = "py-2 text-xs font-bold rounded-lg bg-red-600 text-white transition cursor-pointer";
-        if (tabRegBtn) tabRegBtn.className = "py-2 text-xs font-bold rounded-lg text-gray-400 hover:text-white transition cursor-pointer";
+        if (tabLoginBtn) tabLoginBtn.className = "py-2 text-xs font-bold rounded-lg btn-primary transition cursor-pointer";
+        if (tabRegBtn) tabRegBtn.className = "py-2 text-xs font-bold rounded-lg bg-transparent text-gray-400 hover:text-white hover:bg-white/5 transition cursor-pointer";
       }
     };
   </script>
 </head>
-<body class="bg-darkbg text-gray-100 min-h-screen font-sans">
+<body class="min-h-screen font-sans antialiased bg-surface-950">
 
   <div id="publicLanding" class="landing-page">
     <nav class="landing-nav">
@@ -210,21 +230,21 @@
         </a>
         <div class="flex items-center gap-2 sm:gap-5">
           <a href="#funkce" class="hidden sm:inline text-xs font-semibold text-gray-400 hover:text-white transition">Funkce</a>
-          <button type="button" onclick="window.openAuthModal('login')" class="text-xs font-bold text-gray-300 hover:text-white transition">Přihlásit se</button>
-          <button type="button" onclick="window.openAuthModal('register')" class="landing-button landing-button-primary !min-h-0 !px-3.5 !py-2.5 !text-[11px]">Začít používat <span aria-hidden="true">→</span></button>
+          <button type="button" onclick="window.openAuthModal('login')" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300">Přihlásit se</button>
+          <button type="button" onclick="window.openAuthModal('register')" class="btn-primary px-3.5 py-2.5 text-[11px] font-semibold">Začít používat <span aria-hidden="true">→</span></button>
         </div>
       </div>
     </nav>
 
     <main>
-      <section class="landing-container landing-hero">
+      <section class="landing-container landing-hero glass-panel rounded-2xl p-8 md:p-12 animate-slide-up">
         <div class="landing-copy">
           <span class="landing-kicker">Pro studenty SPŠE · všechny třídy</span>
           <h1 class="landing-title">Study portal<br /><span>made by students.</span></h1>
           <p class="landing-description">Zápisy, termíny písemek, rozvrh i spolužáci na jednom místě. StudyHub ti pomůže držet krok s výukou a najít materiály, když je zrovna potřebuješ.</p>
           <div class="landing-actions">
-            <button type="button" onclick="window.openAuthModal('login')" class="landing-button landing-button-primary">Otevřít StudyHub <span aria-hidden="true">↗</span></button>
-            <a href="#funkce" class="landing-button landing-button-secondary">Zjistit, co umí <span aria-hidden="true">↓</span></a>
+            <button type="button" onclick="window.openAuthModal('login')" class="btn-primary px-6 py-3 rounded-xl font-semibold">Otevřít StudyHub <span aria-hidden="true">↗</span></button>
+            <a href="#funkce" class="bg-cardbg border border-white/10 px-6 py-3 rounded-xl font-semibold text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300">Zjistit, co umí <span aria-hidden="true">↓</span></a>
           </div>
           <div class="landing-proof">
             <span>✦ <strong>15 předmětů</strong> přehledně</span>
@@ -233,22 +253,22 @@
           </div>
         </div>
 
-        <div class="landing-preview" aria-label="Ukázka prostředí StudyHub">
-          <div class="preview-topbar"><span class="preview-dots"><i></i><i></i><i></i></span><span>STUDYHUB · SPŠE</span><span>● online</span></div>
-          <div class="preview-grid">
+        <div class="landing-preview bg-cardbg border border-white/10 rounded-2xl overflow-hidden glass-panel" aria-label="Ukázka prostředí StudyHub">
+          <div class="preview-topbar bg-surface-800/50 border-b border-white/10"><span class="preview-dots"><i></i><i></i><i></i></span><span>STUDYHUB · SPŠE</span><span class="text-red-400 font-mono tabular-nums">● online</span></div>
+          <div class="preview-grid p-4">
             <div class="preview-sidebar" aria-hidden="true">
-              <span class="preview-side-line active"></span><span class="preview-side-line"></span><span class="preview-side-line"></span><span class="preview-side-line"></span><span class="preview-side-line"></span><span class="preview-side-line"></span>
+              <span class="preview-side-line active bg-red-400"></span><span class="preview-side-line bg-white/10"></span><span class="preview-side-line bg-white/10"></span><span class="preview-side-line bg-white/10"></span><span class="preview-side-line bg-white/10"></span><span class="preview-side-line bg-white/10"></span>
             </div>
             <div class="preview-main">
-              <div class="preview-welcome"><small>TVŮJ PROSTOR PRO UČENÍ</small><strong>Uč se chytřeji. Ne víc.</strong><span>Vše důležité pro další hodinu přehledně.</span></div>
+              <div class="preview-welcome"><small class="text-gray-400">TVŮJ PROSTOR PRO UČENÍ</small><strong class="heading-gradient">Uč se chytřeji. Ne víc.</strong><span class="text-gray-400">Vše důležité pro další hodinu přehledně.</span></div>
               <div class="preview-cards">
-                <div class="preview-card"><small>DALŠÍ PÍSEMKA</small><strong class="preview-accent">Matematika · za 2 dny</strong></div>
-                <div class="preview-card"><small>ROZVRH</small><strong>5 hodin dnes</strong></div>
+                <div class="preview-card bg-cardbg border border-white/10 rounded-xl p-3"><small class="text-gray-400">DALŠÍ PÍSEMKA</small><strong class="preview-accent text-red-400 font-mono tabular-nums">Matematika · za 2 dny</strong></div>
+                <div class="preview-card bg-cardbg border border-white/10 rounded-xl p-3"><small class="text-gray-400">ROZVRH</small><strong class="font-mono tabular-nums">5 hodin dnes</strong></div>
               </div>
-              <div class="preview-note"><span class="preview-note-icon">📚</span><span>SDÍLENÝ ZÁPIS<strong>IP adresace a podsítě</strong></span></div>
+              <div class="preview-note bg-cardbg border border-white/10 rounded-xl p-3"><span class="preview-note-icon">📚</span><span>SDÍLENÝ ZÁPIS<strong class="font-mono tabular-nums">IP adresace a podsítě</strong></span></div>
             </div>
           </div>
-          <div class="landing-float-tag"><span class="preview-note-icon">✨</span><span><strong>Všechno na jednom místě</strong><span>Rozvrh · zápisy · spolužáci</span></span></div>
+          <div class="landing-float-tag bg-red-500/10 border border-red-500/30 rounded-xl p-3"><span class="preview-note-icon">✨</span><span><strong>Všechno na jednom místě</strong><span class="text-gray-400">Rozvrh · zápisy · spolužáci</span></span></div>
         </div>
       </section>
 
@@ -259,25 +279,25 @@
             <h2>Věci do školy.<br /><span class="text-red-400">Bez zbytečného chaosu.</span></h2>
             <p>StudyHub spojuje nástroje, které používáš každý den, do jednoho prostoru pro celou třídu.</p>
           </div>
-          <div class="landing-features">
-            <article class="landing-feature reveal"><span class="landing-feature-icon">📚</span><h3>Zápisy a materiály</h3><p>Nahraj poznámky, fotky sešitů nebo staré testy. Sdílej je se třídou a najdi užitečné materiály od ostatních.</p></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon">📅</span><h3>Testy a rozvrh</h3><p>Termíny písemek, týdenní přehled i změny v rozvrhu na jednom místě — ať tě nic nezaskočí.</p></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon">🤝</span><h3>Spolužáci na blízku</h3><p>Zeptej se na látku, prober úkol v poradně nebo napiš třídě v živém chatu.</p></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon">✨</span><h3>AI studijní taháky</h3><p>Přeměň vybrané zápisy na přehledný studijní tahák. AI funkce můžeš nastavit vlastním API klíčem.</p></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon">🔔</span><h3>Upozornění Bakalářů</h3><p>Dej třídě vědět o suplování, změně učebny nebo odpadlé hodině.</p></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon">👤</span><h3>Profil a příspěvky</h3><p>Měj své příspěvky pod kontrolou, uprav si profil a oceň užitečné zápisy spolužáků.</p></article>
+          <div class="landing-features grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <article class="landing-feature reveal bg-cardbg border border-white/10 rounded-2xl p-6 glass-panel animate-slide-up hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300"><span class="landing-feature-icon">📚</span><h3>Zápisy a materiály</h3><p>Nahraj poznámky, fotky sešitů nebo staré testy. Sdílej je se třídou a najdi užitečné materiály od ostatních.</p></article>
+            <article class="landing-feature reveal bg-cardbg border border-white/10 rounded-2xl p-6 glass-panel animate-slide-up hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300" style="animation-delay: 100ms;"><span class="landing-feature-icon">📅</span><h3>Testy a rozvrh</h3><p>Termíny písemek, týdenní přehled i změny v rozvrhu na jednom místě — ať tě nic nezaskočí.</p></article>
+            <article class="landing-feature reveal bg-cardbg border border-white/10 rounded-2xl p-6 glass-panel animate-slide-up hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300" style="animation-delay: 200ms;"><span class="landing-feature-icon">🤝</span><h3>Spolužáci na blízku</h3><p>Zeptej se na látku, prober úkol v poradně nebo napiš třídě v živém chatu.</p></article>
+            <article class="landing-feature reveal bg-cardbg border border-white/10 rounded-2xl p-6 glass-panel animate-slide-up hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300" style="animation-delay: 300ms;"><span class="landing-feature-icon">✨</span><h3>AI studijní taháky</h3><p>Přeměň vybrané zápisy na přehledný studijní tahák. AI funkce můžeš nastavit vlastním API klíčem.</p></article>
+            <article class="landing-feature reveal bg-cardbg border border-white/10 rounded-2xl p-6 glass-panel animate-slide-up hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300" style="animation-delay: 400ms;"><span class="landing-feature-icon">🔔</span><h3>Upozornění Bakalářů</h3><p>Dej třídě vědět o suplování, změně učebny nebo odpadlé hodině.</p></article>
+            <article class="landing-feature reveal bg-cardbg border border-white/10 rounded-2xl p-6 glass-panel animate-slide-up hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300" style="animation-delay: 500ms;"><span class="landing-feature-icon">👤</span><h3>Profil a příspěvky</h3><p>Měj své příspěvky pod kontrolou, uprav si profil a oceň užitečné zápisy spolužáků.</p></article>
           </div>
         </div>
       </section>
 
       <section class="landing-container pb-8">
-        <div class="landing-bottom-cta reveal">
-          <div><h2>Připravený na další hodinu?</h2><p>Přihlas se školním účtem a měj svoji třídu na jednom místě.</p></div>
-          <button type="button" onclick="window.openAuthModal('login')" class="landing-button landing-button-primary shrink-0">Přihlásit se <span aria-hidden="true">→</span></button>
+        <div class="landing-bottom-cta reveal glass-panel rounded-2xl p-8 md:p-12 animate-slide-up text-center">
+          <div><h2 class="text-3xl md:text-4xl font-bold heading-gradient mb-3">Připravený na další hodinu?</h2><p class="text-lg text-gray-300 mb-6">Přihlas se školním účtem a měj svoji třídu na jednom místě.</p></div>
+          <button type="button" onclick="window.openAuthModal('login')" class="btn-primary px-8 py-3.5 rounded-xl font-semibold text-base shrink-0">Přihlásit se <span aria-hidden="true">→</span></button>
         </div>
       </section>
     </main>
-    <footer class="landing-container landing-footer flex flex-wrap items-center justify-between gap-2"><span>© StudyHub · SPŠE</span><span>© 2026 Gem02581 a Quixdv</span><span>Školní prostor pro sdílení a studium</span><button type="button" class="footer-changelog-link" onclick="window.openPrivacyNotice()">Zásady ochrany osobních údajů</button><button type="button" class="footer-changelog-link" onclick="window.openTermsNotice()">Podmínky užívání</button><button type="button" class="footer-changelog-link" onclick="window.openDonate()"><i class="icon-heart ui-icon" aria-hidden="true"></i> Podpořit</button><button type="button" class="footer-changelog-link" onclick="window.openChangelog()">✨ Co je nového</button></footer>
+    <footer class="landing-container landing-footer flex flex-wrap items-center justify-between gap-2"><span>© StudyHub · SPŠE</span><span>© 2026 Gem02581 a Quixdv</span><span>Školní prostor pro sdílení a studium</span><button type="button" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-xs text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300" onclick="window.openPrivacyNotice()">Zásady ochrany osobních údajů</button><button type="button" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-xs text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300" onclick="window.openTermsNotice()">Podmínky užívání</button><button type="button" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-xs text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300" onclick="window.openDonate()"><i class="icon-heart ui-icon" aria-hidden="true"></i> Podpořit</button><button type="button" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-xs text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300" onclick="window.openChangelog()">✨ Co je nového</button></footer>
   </div>
 
   <!-- ================= EMINEM FLASHBANG OVERLAY ================= -->
@@ -309,7 +329,7 @@
 
   <!-- ================= LOGIN & REGISTER MODAL ================= -->
   <div id="authModal" class="fixed inset-0 bg-black/85 backdrop-blur-md hidden items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-    <div class="auth-panel relative bg-cardbg border border-gray-800 rounded-2xl w-full p-6 shadow-2xl">
+    <div class="auth-panel relative bg-cardbg border border-white/10 rounded-2xl w-full p-6 shadow-2xl glass-panel">
       <button type="button" class="auth-close" onclick="window.closeAuthModal()" aria-label="Zavřít přihlášení">✕</button>
       <div class="auth-brand mb-5">
         <div class="auth-brand-mark" id="authClassMark">T2A</div>
@@ -318,11 +338,11 @@
         <p class="text-[10px] text-gray-500 mt-1">SPŠE · <span id="connStatusText" class="text-emerald-400">Připraveno</span></p>
       </div>
 
-      <div class="grid grid-cols-2 bg-gray-900 p-1 rounded-xl mb-5 border border-gray-800">
-        <button type="button" id="tabLoginBtn" onclick="window.switchAuthTab('login')" class="py-2 text-xs font-bold rounded-lg bg-red-600 text-white transition cursor-pointer">
+      <div class="grid grid-cols-2 bg-cardbg border border-white/10 p-1 rounded-xl mb-5">
+        <button type="button" id="tabLoginBtn" onclick="window.switchAuthTab('login')" class="py-2 text-xs font-bold rounded-lg btn-primary transition cursor-pointer">
           Přihlášení
         </button>
-        <button type="button" id="tabRegisterBtn" onclick="window.switchAuthTab('register')" class="py-2 text-xs font-bold rounded-lg text-gray-400 hover:text-white transition cursor-pointer">
+        <button type="button" id="tabRegisterBtn" onclick="window.switchAuthTab('register')" class="py-2 text-xs font-bold rounded-lg bg-transparent text-gray-400 hover:text-white hover:bg-white/5 transition cursor-pointer">
           Registrace účtu
         </button>
       </div>
@@ -334,17 +354,17 @@
         <div>
           <label class="block text-xs text-gray-400 mb-1">Školní e-mail</label>
           <input id="loginEmail" type="email" required placeholder="student@spselit.cz"
-            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500" />
+            class="w-full bg-cardbg border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500/40 transition-all duration-300" />
         </div>
         <div>
           <label class="block text-xs text-gray-400 mb-1">Heslo</label>
           <input id="loginPass" type="password" required placeholder="••••••••"
-            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500" />
+            class="w-full bg-cardbg border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500/40 transition-all duration-300" />
         </div>
-        <button type="submit" id="loginSubmitBtn" class="w-full bg-red-600 hover:bg-red-500 text-white font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer">
+        <button type="submit" id="loginSubmitBtn" class="w-full btn-primary font-semibold py-2.5 rounded-lg text-sm cursor-pointer">
           Přihlásit se
         </button>
-        <div class="text-[11px] text-gray-400 bg-gray-900/80 border border-gray-800 rounded-lg p-2.5 space-y-1">
+        <div class="text-[11px] text-gray-400 bg-cardbg border border-white/10 rounded-lg p-2.5 space-y-1 glass-panel">
           <div>🔒 <b>Ochrana aktivní:</b> Max 5 pokusů, filtrování SQL znaků a ověření přes Supabase Auth.</div>
           <div>💡 Povolená doména: <code id="domainHint" class="text-red-400">@spselit.cz</code></div>
         </div>
@@ -354,22 +374,22 @@
         <div>
           <label class="block text-xs text-gray-400 mb-1">Jméno a příjmení (pouze písmena a číslice)</label>
           <input id="regName" type="text" required maxlength="35" placeholder="např. Jan Novák"
-            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500" />
+            class="w-full bg-cardbg border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500/40 transition-all duration-300" />
         </div>
         <div>
           <label class="block text-xs text-gray-400 mb-1">Školní e-mail (@spselit.cz)</label>
           <input id="regEmail" type="email" required placeholder="novakj@spselit.cz"
-            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500" />
+            class="w-full bg-cardbg border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500/40 transition-all duration-300" />
         </div>
         <div>
           <label class="block text-xs text-gray-400 mb-1">Silné heslo (min. 6 znaků)</label>
           <input id="regPass" type="password" required minlength="6" placeholder="••••••••"
-            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500" />
+            class="w-full bg-cardbg border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500/40 transition-all duration-300" />
         </div>
         <div>
           <label id="regClassLabel" for="regClassTrigger" class="block text-xs text-gray-400 mb-1">Třída</label>
           <div id="regClassPicker" class="class-picker" data-open="false">
-            <button type="button" id="regClassTrigger" class="class-picker-trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="regClassLabel regClassTriggerField">
+            <button type="button" id="regClassTrigger" class="class-picker-trigger bg-cardbg border border-white/10 rounded-lg px-3 py-2 w-full text-left transition-all duration-300 hover:border-red-500/40" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="regClassLabel regClassTriggerField">
               <span class="class-picker-value">
                 <span class="class-picker-code" id="regClassTriggerCode">T2A</span>
                 <span class="class-picker-text">
@@ -390,7 +410,7 @@
             </div>
           </div>
         </div>
-        <button type="submit" id="regSubmitBtn" class="w-full bg-red-600 hover:bg-red-500 text-white font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer">
+        <button type="submit" id="regSubmitBtn" class="w-full btn-primary font-semibold py-2.5 rounded-lg text-sm cursor-pointer">
           Vytvořit školní účet
         </button>
       </form>
@@ -440,6 +460,26 @@
         <span id="appViewLabel">Home</span>
       </div>
       <div class="app-topbar-actions" role="group" aria-label="Účet a nastavení">
+        <!-- Focus Mode Toggle -->
+        <button type="button" id="focusModeToggle" class="app-topbar-icon" aria-label="Focus Mode: Studuji / Nerušit" title="Focus Mode (Alt+F)" onclick="window.FocusMode.toggle()">
+          <i class="icon-target ui-icon" aria-hidden="true"></i>
+          <span id="focusModeBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 bg-red-600/30 border border-red-500/50 rounded-full text-red-300 text-[10px] font-bold ml-1">
+            <span class="w-1.5 h-1.5 bg-red-400 rounded-full animate-pulse"></span>
+            Focus
+          </span>
+        </button>
+        
+        <!-- Quick Capture Input -->
+        <div class="relative hidden sm:block">
+          <input type="text" id="quickCaptureInput" placeholder="Rychlá poznámka / úkol... (Alt+N)" 
+            class="bg-cardbg/50 border border-white/10 rounded-xl px-3 py-1.5 pr-10 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-red-500/40 w-48 transition-all hover:w-64"
+            aria-label="Rychlá poznámka" title="Alt+N pro rychlý vstup" />
+          <button type="button" onclick="window.QuickCapture.openInput()" 
+            class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-red-400" aria-label="Přidat do inboxu">
+            <i class="icon-plus ui-icon" aria-hidden="true"></i>
+          </button>
+        </div>
+        
         <button type="button" id="profileNavButton" class="app-topbar-icon" aria-label="Můj profil" title="Můj profil" onclick="window.openProfileModal()">
           <i class="icon-user-round ui-icon" aria-hidden="true"></i>
         </button>
@@ -460,40 +500,64 @@
 
     <!-- HLAVNÍ OBSAH -->
     <main class="flex-1 p-4 lg:p-6 max-w-5xl mx-auto w-full space-y-4 overflow-x-hidden">
-
-      <section id="homeOverviewHero" class="study-hero">
+          <section id="homeOverviewHero" class="study-hero glass-panel rounded-2xl p-6 md:p-8 animate-slide-up">
         <div class="study-hero-content">
           <span class="study-hero-eyebrow" id="heroEyebrow">T2A • Tvůj prostor pro učení</span>
           <h1 tabindex="-1">Uč se chytřeji.<br /><span>Ne víc.</span></h1>
           <p>Všechny zápisy, testy a spolužáci na jednom místě. Připrav se na další hodinu s přehledem.</p>
           <div class="study-hero-actions">
-            <button type="button" onclick="window.openNoteFormFromHome()">＋ Přidat zápis</button>
-            <button type="button" onclick="window.toggleModal('timetableModal')">Zobrazit rozvrh&nbsp; ↗</button>
+            <button type="button" onclick="window.openNoteFormFromHome()" class="btn-primary px-6 py-3 rounded-xl font-semibold">＋ Přidat zápis</button>
+            <button type="button" onclick="window.toggleModal('timetableModal')" class="bg-cardbg border border-white/10 px-6 py-3 rounded-xl font-semibold text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300">Zobrazit rozvrh&nbsp; ↗</button>
           </div>
         </div>
         <div class="study-hero-art" aria-hidden="true">✦</div>
       </section>
 
       <!-- ================= ZMĚNY ROZVRHU (suplování, odpadlé hodiny, učebny) ================= -->
-      <section id="homeAlertsOverview" class="bg-cardbg border border-amber-500/35 rounded-2xl p-3.5 shadow-lg">
+      <section id="homeAlertsOverview" class="bg-cardbg border border-amber-500/35 rounded-2xl p-4 md:p-5 shadow-lg glass-panel animate-slide-up">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div class="flex items-center gap-2">
             <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-amber-500 text-black rounded">Změny</span>
             <h2 class="text-xs font-bold text-white">Suplování, odpadlé hodiny a změny učeben</h2>
           </div>
-          <button type="button" onclick="window.openBakalariModal()" class="text-[11px] bg-gray-800 hover:bg-gray-700 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg font-semibold cursor-pointer">
+          <button type="button" onclick="window.openBakalariModal()" class="text-[11px] bg-cardbg hover:bg-[var(--color-card-surface-hover)] text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-all duration-300">
             ➕ Přidat změnu
           </button>
         </div>
         <div id="bakalariAlertsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
       </section>
 
+      <!-- ================= NEXT CLASS & DEADLINE WIDGET ================= -->
+      <section id="nextClassWidgetSection" class="bg-cardbg border border-white/10 rounded-2xl p-4 md:p-5 shadow-lg mb-4 glass-panel animate-slide-up">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-red-600 text-white rounded">Co mě teď čeká</span>
+            <h2 class="text-xs sm:text-sm font-bold text-white">Příští hodina &amp; nejbližší zkouška</h2>
+          </div>
+        </div>
+        <div id="nextClassWidget" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </section>
+
+      <!-- ================= QUICK CAPTURE INBOX ================= -->
+      <section id="quickCaptureSection" class="bg-cardbg border border-white/10 rounded-2xl p-4 md:p-5 shadow-lg mb-4 glass-panel animate-slide-up">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-amber-500 text-black rounded">Inbox</span>
+            <h2 class="text-xs sm:text-sm font-bold text-white">Rychlé poznámky &amp; úkoly</h2>
+          </div>
+          <button type="button" onclick="window.QuickCapture.openInput()" class="text-[10px] bg-amber-600/30 hover:bg-amber-600/50 text-amber-300 border border-amber-500/30 px-2 py-1 rounded-lg font-semibold cursor-pointer">
+            + Přidat (Alt+N)
+          </button>
+        </div>
+        <div id="quickCaptureInbox" class="space-y-2"></div>
+      </section>
+
       <!-- ================= KOMPAKTNÍ QUICK DASHBOARD ================= -->
-      <section id="homeExamsOverview" class="bg-gradient-to-r from-red-500/10 via-cardbg to-cardbg border border-red-500/30 rounded-2xl p-3.5 shadow-lg">
+      <section id="homeExamsOverview" class="bg-cardbg border border-white/10 rounded-2xl p-4 md:p-5 shadow-lg glass-panel animate-slide-up">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
           <div class="flex items-center gap-2">
             <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-red-600 text-white rounded">Quick Dashboard</span>
-            <h2 class="text-xs sm:text-sm font-bold text-white">Nadcházející písemky a testy</h2>
+            <h2 class="textxs sm:text-sm font-bold text-white">Nadcházející písemky a testy</h2>
           </div>
           <span id="todayDateLabel" class="text-[11px] text-gray-400"></span>
         </div>
@@ -501,24 +565,24 @@
         <div id="quickDashboardGrid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 items-start"></div>
       </section>
 
-      <section id="homeLessonOverview" class="lesson-overview" aria-labelledby="lessonOverviewHeading">
+      <section id="homeLessonOverview" class="lesson-overview bg-cardbg border border-white/10 rounded-2xl p-4 md:p-5 shadow-lg glass-panel animate-slide-up" aria-labelledby="lessonOverviewHeading">
         <div class="lesson-overview-heading">
           <div>
             <span class="lesson-overview-eyebrow" id="lessonOverviewEyebrow">ROZVRH T2A</span>
             <h2 id="lessonOverviewHeading">Výuka právě teď</h2>
-            <p id="lessonOverviewDate"></p>
+            <p id="lessonOverviewDate" class="font-mono tabular-nums"></p>
           </div>
           <button type="button" class="lesson-timetable-link" onclick="window.openTimetableFromNav()">Celý rozvrh</button>
         </div>
         <div class="lesson-overview-grid">
           <article class="lesson-card lesson-card-current">
             <h3>Teď</h3>
-            <p id="currentLessonStatus" class="lesson-card-status"></p>
+            <p id="currentLessonStatus" class="lesson-card-status font-mono tabular-nums"></p>
             <button id="currentLessonButton" type="button" class="lesson-subject-button" hidden></button>
           </article>
           <article class="lesson-card lesson-card-next">
             <h3 id="nextLessonHeading">Následuje</h3>
-            <p id="nextLessonWhen" class="lesson-card-status"></p>
+            <p id="nextLessonWhen" class="lesson-card-status font-mono tabular-nums"></p>
             <button id="nextLessonButton" type="button" class="lesson-subject-button" hidden></button>
           </article>
         </div>
@@ -526,12 +590,13 @@
       </section>
 
       <section id="infoView" class="hidden app-info-view space-y-4">
+        <div class="app-info-intro glass-panel rounded-2xl p-6 md:p-8 animate-slide-up">
         <div class="app-info-intro">
           <span class="study-hero-eyebrow">STUDY PORTAL MADE BY STUDENTS</span>
           <h1 tabindex="-1">Všechno pro školu<br /><span>na jednom místě.</span></h1>
           <p>StudyHub propojuje třídní přehled, studijní materiály a spolužáky v jednom přehledném prostoru.</p>
         </div>
-        <div class="app-info-grid">
+        <div class="app-info-grid glass-panel rounded-2xl p-6 md:p-8 animate-slide-up" style="animation-delay: 100ms;">
           <article class="app-info-card">
             <i class="icon-layout-dashboard ui-icon" aria-hidden="true"></i>
             <h2>Rychlý přehled</h2>
@@ -548,13 +613,15 @@
             <p>Sdílej užitečné podklady a domluv se se spolužáky v třídním chatu.</p>
           </article>
         </div>
-        <div class="app-info-note">
+      </div>
+        <div class="app-info-note glass-panel rounded-2xl p-4 md:p-5 animate-slide-up" style="animation-delay: 200ms;">
           <strong>Jak začít</strong>
           <span>V horní liště otevři Předměty nebo Rozvrh a přejdi rovnou k tomu, co právě potřebuješ.</span>
         </div>
+      </div>
       </section>
 
-      <section id="globalSearchView" class="hidden app-search-view">
+      <section id="globalSearchView" class="hidden app-search-view glass-panel rounded-2xl p-6 md:p-8 animate-slide-up">
         <div class="app-search-header">
           <span class="study-hero-eyebrow">GLOBÁLNÍ HLEDÁNÍ</span>
           <h1 tabindex="-1">Najdi zápis, test nebo dotaz</h1>
@@ -585,7 +652,7 @@
       <div id="subjectContentView" class="hidden space-y-4">
       <!-- HLAVIČKA VYBRANÉHO PŘEDMĚTU -->
       <h1 id="subjectViewHeading" class="sr-only subject-page-heading" tabindex="-1"></h1>
-      <header class="bg-cardbg border border-gray-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <header class="bg-cardbg border border-white/10 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-panel animate-slide-up">
         <div>
           <div class="flex items-center gap-3">
             <span id="activeSubjectCode" class="px-3 py-1 rounded-lg bg-red-600/20 text-red-400 border border-red-500/30 font-bold text-lg">TPS</span>
@@ -594,16 +661,16 @@
           <p id="activeSubjectMeta" class="text-xs text-gray-400 mt-1">Vyučující: Li • Učebna: U31</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="window.generateAICheatSheet()" class="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-lg shadow-red-600/20 transition cursor-pointer">
+          <button type="button" onclick="window.generateAICheatSheet()" class="btn-primary px-4 py-2.5 rounded-xl font-semibold text-xs flex items-center gap-2 cursor-pointer">
             ✨ Vytvořit AI Tahák z vybraných zápisů
           </button>
-          <button type="button" onclick="window.toggleModal('settingsModal')" id="aiKeyBtn" class="bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs px-3 py-2.5 rounded-xl border border-gray-700 cursor-pointer">
+          <button type="button" onclick="window.toggleModal('settingsModal')" id="aiKeyBtn" class="bg-cardbg hover:bg-[var(--color-card-surface-hover)] text-gray-300 text-xs px-3 py-2.5 rounded-xl border border-white/10 cursor-pointer transition-all duration-300">
             🔑 AI Klíč
           </button>
         </div>
       </header>
 
-      <section class="subject-ai-studio">
+      <section class="subject-ai-studio bg-cardbg border border-white/10 rounded-2xl p-4 md:p-5 glass-panel animate-slide-up" style="animation-delay: 100ms;">
         <div class="subject-ai-heading">
           <div>
             <span class="subject-ai-eyebrow">STUDYHUB AI LAB</span>
@@ -635,18 +702,18 @@
       </section>
 
       <!-- TERMÍNY TESTŮ PRO VYBRANÝ PŘEDMĚT -->
-      <section class="bg-cardbg border border-gray-800 rounded-2xl p-4 sm:p-5">
+      <section class="bg-cardbg border border-white/10 rounded-2xl p-4 sm:p-5 glass-panel animate-slide-up">
         <div class="flex items-center justify-between mb-3">
           <h3 class="font-bold text-sm flex items-center gap-2">📅 Termíny testů v předmětu <span id="examSubjectLabel" class="text-red-400">TPS</span></h3>
-          <button type="button" onclick="window.toggleForm('examForm')" class="text-xs bg-gray-800 hover:bg-gray-700 px-3 py-1.5 rounded-lg border border-gray-700 text-red-400 font-semibold">
+          <button type="button" onclick="window.toggleForm('examForm')" class="text-xs bg-cardbg hover:bg-[var(--color-card-surface-hover)] px-3 py-1.5 rounded-lg border border-white/10 text-red-400 font-semibold hover:border-red-500/40 transition-all duration-300">
             + Přidat termín testu
           </button>
         </div>
 
-        <form id="examForm" class="hidden grid grid-cols-1 sm:grid-cols-4 gap-2 mb-4 bg-gray-900 p-3 rounded-xl border border-gray-800">
-          <input id="examTopic" type="text" required maxlength="120" placeholder="Téma testu (např. IP adresace a podsítě)" class="bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs sm:col-span-2" />
-          <input id="examDate" type="date" required class="bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs" />
-          <button type="submit" class="bg-red-600 hover:bg-red-500 text-white rounded-lg text-xs font-semibold py-2">Uložit termín</button>
+        <form id="examForm" class="hidden grid grid-cols-1 sm:grid-cols-4 gap-2 mb-4 bg-cardbg p-3 rounded-xl border border-white/10 glass-panel">
+          <input id="examTopic" type="text" required maxlength="120" placeholder="Téma testu (např. IP adresace a podsítě)" class="bg-cardbg border border-white/10 rounded-lg px-3 py-2 text-xs sm:col-span-2 focus:outline-none focus:border-red-500/40 transition-all duration-300" />
+          <input id="examDate" type="date" required class="bg-cardbg border border-white/10 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-red-500/40 transition-all duration-300" />
+          <button type="submit" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold">Uložit termín</button>
         </form>
 
         <div id="examList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
@@ -657,49 +724,49 @@
 
         <!-- LEVÉ 2 SLOUPCE: ZÁPISY, FOTKY A AI TAHÁK -->
         <div class="xl:col-span-2 space-y-5">
-          <section class="bg-cardbg border border-gray-800 rounded-2xl p-5">
+          <section class="bg-cardbg border border-white/10 rounded-2xl p-5 glass-panel animate-slide-up">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div>
                 <h3 class="font-bold text-sm">📚 Nahrané zápisy, fotky sešitů a testy</h3>
                 <p class="text-xs text-gray-400">Podporuje více fotek najednou i lajkování (❤️) užitečných materiálů.</p>
               </div>
               <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                <button type="button" onclick="window.toggleAllNotes(true)" class="bg-gray-800 hover:bg-gray-700 text-gray-200 text-[11px] font-medium px-2.5 py-1.5 rounded-lg border border-gray-700 transition cursor-pointer">
+                <button type="button" onclick="window.toggleAllNotes(true)" class="bg-cardbg hover:bg-[var(--color-card-surface-hover)] text-gray-200 text-[11px] font-medium px-2.5 py-1.5 rounded-lg border border-white/10 transition-all duration-300 cursor-pointer">
                   ☑ Vybrat vše
                 </button>
-                <button type="button" onclick="window.toggleAllNotes(false)" class="bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-gray-200 text-[11px] font-medium px-2.5 py-1.5 rounded-lg border border-gray-700 transition cursor-pointer">
+                <button type="button" onclick="window.toggleAllNotes(false)" class="bg-cardbg hover:bg-[var(--color-card-surface-hover)] text-gray-400 hover:text-gray-200 text-[11px] font-medium px-2.5 py-1.5 rounded-lg border border-white/10 transition-all duration-300 cursor-pointer">
                   ☐ Odebrat vše
                 </button>
-                <button type="button" onclick="window.toggleForm('noteForm')" class="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-xl transition cursor-pointer">
+                <button type="button" onclick="window.toggleForm('noteForm')" class="btn-primary px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer">
                   + Nahrát zápis / fotky
                 </button>
               </div>
             </div>
 
-            <form id="noteForm" class="hidden space-y-3 mb-5 bg-gray-900 p-4 rounded-xl border border-gray-800">
+            <form id="noteForm" class="hidden space-y-3 mb-5 bg-cardbg p-4 rounded-xl border border-white/10 glass-panel">
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <input id="noteTitle" type="text" required maxlength="100" placeholder="Název (např. Harmonické kmitání - 3 strany)" class="bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs sm:col-span-2" />
-                <select id="noteType" class="bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs">
+                <input id="noteTitle" type="text" required maxlength="100" placeholder="Název (např. Harmonické kmitání - 3 strany)" class="bg-cardbg border border-white/10 rounded-lg px-3 py-2 text-xs sm:col-span-2 focus:outline-none focus:border-red-500/40 transition-all duration-300" />
+                <select id="noteType" class="bg-cardbg border border-white/10 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-red-500/40 transition-all duration-300">
                   <option value="Zápis">📝 Zápis z hodiny</option>
                   <option value="Fotka">📷 Fotky sešitu / tabule</option>
                   <option value="Test">📄 Starý test / Zadání</option>
                 </select>
               </div>
 
-              <textarea id="noteContent" rows="4" maxlength="5000" placeholder="Volitelné: Napiš nebo vlož text zápisu (pokud nahráváš jen fotky, klidně nech prázdné)..." class="w-full bg-darkbg border border-gray-700 rounded-lg p-3 text-xs"></textarea>
+              <textarea id="noteContent" rows="4" maxlength="5000" placeholder="Volitelné: Napiš nebo vlož text zápisu (pokud nahráváš jen fotky, klidně nech prázdné)..." class="w-full bg-cardbg border border-white/10 rounded-lg p-3 text-xs focus:outline-none focus:border-red-500/40 transition-all duration-300"></textarea>
 
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-darkbg p-3 rounded-lg border border-gray-800">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-cardbg p-3 rounded-lg border border-white/10 glass-panel">
                 <div class="note-upload-zone flex-1" id="noteUploadZone">
                   <label class="block text-[11px] text-gray-400 mb-1" for="noteFile">📷 Přiložit fotky – vyber, vyfoť, přetáhni nebo vlož přes Ctrl+V:</label>
                   <input id="noteFile" type="file" multiple accept="image/*,.pdf,.txt" class="text-xs text-gray-300" />
                   <input id="noteCamera" type="file" accept="image/*" capture="environment" class="hidden" />
                   <div class="flex flex-wrap items-center gap-2 mt-2">
-                    <button type="button" class="bg-gray-800 hover:bg-gray-700 text-gray-200 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-gray-700 lg:hidden" onclick="document.getElementById('noteCamera').click()">📸 Vyfotit</button>
+                    <button type="button" class="bg-cardbg border border-white/10 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] text-gray-200 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition-all duration-300 lg:hidden" onclick="document.getElementById('noteCamera').click()">📸 Vyfotit</button>
                     <span id="noteFileHint" class="text-[10px] text-gray-500">Screenshot z clipboardu stačí vložit do formuláře.</span>
                   </div>
                   <ul id="noteFileList" class="note-file-list"></ul>
                 </div>
-                <button type="submit" id="uploadSubmitBtn" class="bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-lg text-xs font-semibold shrink-0 cursor-pointer">
+                <button type="submit" id="uploadSubmitBtn" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold shrink-0 cursor-pointer">
                   Nahrát do předmětu
                 </button>
               </div>
@@ -715,16 +782,16 @@
           </section>
 
           <!-- VÝSTUP AI TAHÁKU -->
-          <section class="bg-cardbg border border-red-500/40 rounded-2xl p-5">
+          <section class="bg-cardbg border border-red-500/40 rounded-2xl p-5 glass-panel animate-slide-up" style="animation-delay: 100ms;">
             <div class="flex items-center justify-between mb-3">
               <h3 class="font-bold text-sm text-red-400 flex items-center gap-2">
                 ✨ AI Tahák na test (<span id="cheatSheetSubject">TPS</span>)
               </h3>
-              <button type="button" onclick="window.print()" class="text-xs bg-gray-800 hover:bg-gray-700 px-2.5 py-1 rounded border border-gray-700">
+              <button type="button" onclick="window.print()" class="text-xs bg-cardbg hover:bg-[var(--color-card-surface-hover)] px-2.5 py-1 rounded border border-white/10 transition-all duration-300">
                 🖨️ Vytisknout / Uložit PDF
               </button>
             </div>
-            <div id="cheatSheetContent" class="ai-formatted-output text-xs text-gray-200 leading-relaxed bg-gray-900/90 p-5 rounded-xl border border-gray-800">
+            <div id="cheatSheetContent" class="ai-formatted-output text-xs text-gray-200 leading-relaxed bg-cardbg/90 p-5 rounded-xl border border-white/10 glass-panel">
               Klikni na <strong>„✨ Vytvořit AI Tahák z vybraných zápisů“</strong> nahoře. AI přečte všechny zaškrtnuté zápisy, testy i vyfocené sešity a vytvoří z nich přehledně zformátovaný tahák se vzorci!
             </div>
           </section>
@@ -732,13 +799,13 @@
 
         <!-- SLOUPEC: PORADNA K VYBRANÉMU PŘEDMĚTU -->
         <div class="space-y-5">
-          <section class="bg-cardbg border border-gray-800 rounded-2xl p-5 flex flex-col">
+          <section class="bg-cardbg border border-white/10 rounded-2xl p-5 flex flex-col glass-panel animate-slide-up" style="animation-delay: 150ms;">
             <h3 class="font-bold text-sm mb-1">❓ Otázky k předmětu (<span id="qaSubjectBadge" class="text-red-400">TPS</span>)</h3>
             <p class="text-xs text-gray-400 mb-4">Dotazy přímo k látce nebo úkolům z tohoto předmětu.</p>
 
             <form id="qaForm" class="space-y-2 mb-4">
-              <textarea id="qaQuestion" rows="2" required maxlength="500" placeholder="Napiš dotaz k tomuto předmětu..." class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-xs"></textarea>
-              <button type="submit" class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 text-xs font-semibold py-2 rounded-lg">
+              <textarea id="qaQuestion" rows="2" required maxlength="500" placeholder="Napiš dotaz k tomuto předmětu..." class="w-full bg-cardbg border border-white/10 rounded-lg p-2.5 text-xs focus:outline-none focus:border-red-500/40 transition-all duration-300"></textarea>
+              <button type="submit" class="w-full btn-primary text-xs font-semibold py-2 rounded-lg">
                 Přidat dotaz k předmětu
               </button>
             </form>
@@ -752,8 +819,8 @@
     </main>
 
     <!-- 3. PRAVÝ BOČNÍ PANEL: GLOBÁLNÍ ŽIVÝ CHAT TŘÍDY T2A -->
-    <aside id="globalChatSidebar" class="fixed inset-y-0 right-0 z-40 w-80 bg-cardbg border-l border-gray-800 flex flex-col transform translate-x-full lg:translate-x-0 lg:static lg:h-screen lg:sticky lg:top-0 transition-transform duration-200 shrink-0 shadow-2xl lg:shadow-none">
-      <div class="p-4 border-b border-gray-800 flex items-center justify-between bg-gray-900/60">
+    <aside id="globalChatSidebar" class="fixed inset-y-0 right-0 z-40 w-80 bg-cardbg border-l border-white/10 flex flex-col transform translate-x-full lg:translate-x-0 lg:static lg:h-screen lg:sticky lg:top-0 transition-transform duration-200 shrink-0 shadow-2xl lg:shadow-none glass-panel">
+      <div class="p-4 border-b border-white/10 flex items-center justify-between bg-cardbg/60 glass-panel">
         <div class="flex items-center gap-2.5">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
           <div>
@@ -762,10 +829,10 @@
           </div>
         </div>
         <div class="flex items-center gap-1">
-          <button type="button" onclick="window.loadAllFromSupabase()" title="Obnovit zprávy" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded hover:bg-gray-800">
+          <button type="button" onclick="window.loadAllFromSupabase()" title="Obnovit zprávy" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded hover:bg-cardbg transition-colors">
             🔄
           </button>
-          <button type="button" onclick="window.toggleMobileChat()" class="lg:hidden text-xs bg-gray-800 text-gray-300 px-2.5 py-1 rounded-lg">
+          <button type="button" onclick="window.toggleMobileChat()" class="lg:hidden bg-cardbg border border-white/10 px-2.5 py-1 rounded-lg text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300">
             ✕
           </button>
         </div>
@@ -776,18 +843,18 @@
       </div>
 
       <!-- ADMIN CHAT IMPERSONATION ROLETKA -->
-      <div id="adminImpersonateBar" class="hidden px-3 pt-2.5 pb-1 bg-red-950/30 border-t border-red-500/30">
+      <div id="adminImpersonateBar" class="hidden px-3 pt-2.5 pb-1 bg-red-950/30 border-t border-red-500/30 glass-panel">
         <label class="block text-[10px] font-bold text-red-300 mb-1">🎭 Admin Impersonation — Psát jako:</label>
-        <select id="impersonateSelect" class="w-full bg-darkbg border border-red-500/40 rounded-lg px-2 py-1 text-[11px] text-gray-200 focus:outline-none">
+        <select id="impersonateSelect" class="w-full bg-cardbg border border-red-500/40 rounded-lg px-2 py-1 text-[11px] text-gray-200 focus:outline-none focus:border-red-500/60 transition-all duration-300">
           <option value="">Já (Normálně)</option>
         </select>
       </div>
 
       <button type="button" id="chatJumpToLatest" class="chat-jump" hidden onclick="window.jumpToLatestChat()">↓ Nové zprávy</button>
-      <form id="globalChatForm" class="p-3 border-t border-gray-800 bg-gray-900/70 flex gap-2">
+      <form id="globalChatForm" class="p-3 border-t border-white/10 bg-cardbg/70 glass-panel flex gap-2">
         <input id="globalChatInput" type="text" required maxlength="350" autocomplete="off" placeholder="Napiš zprávu celé třídě..."
-          class="flex-1 bg-darkbg border border-gray-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500" />
-        <button type="submit" id="globalChatSendBtn" class="bg-red-600 hover:bg-red-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition shrink-0 cursor-pointer">
+          class="flex-1 bg-cardbg border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500/40 transition-all duration-300" />
+        <button type="submit" id="globalChatSendBtn" class="btn-primary px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 cursor-pointer">
           ➤
         </button>
       </form>
@@ -800,10 +867,10 @@
         <span>Studentský projekt SPŠ ELIT Dobruška, není oficiálním produktem školy.</span>
       </div>
       <div class="app-copyright-links">
-        <button type="button" class="footer-changelog-link" onclick="window.openPrivacyNotice()">Zásady ochrany osobních údajů</button>
-        <button type="button" class="footer-changelog-link" onclick="window.openTermsNotice()">Podmínky užívání</button>
-        <button type="button" class="footer-changelog-link" onclick="window.openChangelog()">✨ Co je nového</button>
-        <button type="button" class="footer-changelog-link" onclick="window.openDonate()"><i class="icon-heart ui-icon" aria-hidden="true"></i> Podpořit</button>
+        <button type="button" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-xs text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300" onclick="window.openPrivacyNotice()">Zásady ochrany osobních údajů</button>
+        <button type="button" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-xs text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300" onclick="window.openTermsNotice()">Podmínky užívání</button>
+        <button type="button" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-xs text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300" onclick="window.openChangelog()">✨ Co je nového</button>
+        <button type="button" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-xs text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300" onclick="window.openDonate()"><i class="icon-heart ui-icon" aria-hidden="true"></i> Podpořit</button>
       </div>
       <p class="app-copyright-fineprint">Obsah nahrávají sami studenti a nemusí být přesný. Rozvrhy pocházejí z veřejných stránek školy (Bakaláři) a mohou se změnit; AI výstupy je potřeba brát s rezervou. StudyHub neodpovídá za škodu vzniklou použitím studentských materiálů.</p>
     </footer>
@@ -815,22 +882,22 @@
 
   <!-- ================= MODAL: PROFIL STUDENTA ================= -->
   <div id="profileModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-    <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] flex flex-col">
+    <div class="bg-cardbg border border-white/10 rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] flex flex-col glass-panel animate-slide-up">
       <div class="flex items-center justify-between mb-4">
         <h3 id="profileModalTitle" class="font-bold text-lg flex items-center gap-2">👤 Profil studenta</h3>
-        <button type="button" onclick="window.toggleModal('profileModal')" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg">✕ Zavřít</button>
+        <button type="button" onclick="window.toggleModal('profileModal')" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300">✕ Zavřít</button>
       </div>
 
       <div class="overflow-y-auto flex-1 pr-1 space-y-5">
-        <div id="profileHeaderCard" class="bg-gray-900 border border-gray-800 rounded-2xl p-4"></div>
+        <div id="profileHeaderCard" class="bg-cardbg border border-white/10 rounded-2xl p-4 glass-panel"></div>
 
         <!-- EDITACE PROFILU -->
-        <form id="editProfileForm" class="hidden bg-gray-900/70 border border-gray-800 rounded-2xl p-4 space-y-3">
+        <form id="editProfileForm" class="hidden bg-cardbg/70 border border-white/10 rounded-2xl p-4 space-y-3 glass-panel">
           <h4 class="text-xs font-bold uppercase text-gray-400">✏️ Upravit můj profil</h4>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="block text-[11px] text-gray-400 mb-1" for="profileNameInput">Zobrazované jméno (vidí ho celá třída):</label>
-              <input id="profileNameInput" type="text" maxlength="32" minlength="2" placeholder="Např. Kuba N." class="w-full bg-darkbg border border-gray-700 rounded-lg px-3 py-1.5 text-xs" />
+              <input id="profileNameInput" type="text" maxlength="32" minlength="2" placeholder="Např. Kuba N." class="w-full bg-cardbg border border-white/10 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-red-500/40 transition-all duration-300" />
             </div>
             <div>
               <label class="block text-[11px] text-gray-400 mb-1">Nová profilová fotka (Avatar):</label>
@@ -838,11 +905,11 @@
             </div>
             <div>
               <label class="block text-[11px] text-gray-400 mb-1">Krátké bio:</label>
-              <input id="profileBioInput" type="text" maxlength="140" placeholder="Napiš něco o sobě..." class="w-full bg-darkbg border border-gray-700 rounded-lg px-3 py-1.5 text-xs" />
+              <input id="profileBioInput" type="text" maxlength="140" placeholder="Napiš něco o sobě..." class="w-full bg-cardbg border border-white/10 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-red-500/40 transition-all duration-300" />
             </div>
           </div>
           <div class="flex items-center gap-3">
-            <button type="submit" id="saveProfileBtn" class="bg-red-600 hover:bg-red-500 text-white text-xs font-bold px-4 py-2 rounded-lg cursor-pointer">
+            <button type="submit" id="saveProfileBtn" class="btn-primary px-4 py-2 rounded-lg text-xs font-bold cursor-pointer">
               Uložit profil
             </button>
             <span id="profileSaveMsg" class="text-xs hidden"></span>
@@ -873,16 +940,16 @@
         </div>
 
         <!-- SOUKROMÍ A MOJE DATA (GDPR) -->
-        <div id="profilePrivacyBlock" class="hidden bg-gray-900/70 border border-gray-800 rounded-2xl p-4 space-y-3">
+        <div id="profilePrivacyBlock" class="hidden bg-cardbg/50 border border-white/10 rounded-2xl p-4 space-y-3 glass-panel">
           <h4 class="text-xs font-bold uppercase text-gray-400">🔐 Soukromí a moje data</h4>
           <p class="text-[11px] text-gray-400">Tvoje data vidí jen spolužáci přihlášení školním e-mailem. Žádné reklamní cookies, žádné sledování.</p>
           <p id="profileDeletionState" class="text-[11px] text-gray-300"></p>
           <p id="profileDeletionAdminNote" class="hidden text-[11px] text-amber-300">Účet správce nejde smazat – StudyHub musí mít vždy alespoň jednoho správce.</p>
           <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="window.exportMyData()" class="text-[11px] font-semibold bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 px-3 py-2 rounded-lg cursor-pointer">⬇ Stáhnout moje data (JSON)</button>
-            <button type="button" onclick="window.openPrivacyNotice()" class="text-[11px] font-semibold bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 px-3 py-2 rounded-lg cursor-pointer">Zásady ochrany osobních údajů</button>
-            <button type="button" id="deleteAccountBtn" onclick="window.requestAccountDeletion()" class="text-[11px] font-semibold bg-red-600/15 hover:bg-red-600/30 border border-red-500/40 text-red-300 px-3 py-2 rounded-lg cursor-pointer">Smazat můj účet</button>
-            <button type="button" id="cancelDeletionBtn" onclick="window.cancelAccountDeletion()" class="hidden text-[11px] font-semibold bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 px-3 py-2 rounded-lg cursor-pointer">Zrušit plánované smazání</button>
+            <button type="button" onclick="window.exportMyData()" class="text-[11px] font-semibold bg-cardbg hover:bg-[var(--color-card-surface-hover)] border border-white/10 text-gray-200 px-3 py-2 rounded-lg cursor-pointer transition-all duration-300">⬇ Stáhnout moje data (JSON)</button>
+            <button type="button" onclick="window.openPrivacyNotice()" class="text-[11px] font-semibold bg-cardbg hover:bg-[var(--color-card-surface-hover)] border border-white/10 text-gray-200 px-3 py-2 rounded-lg cursor-pointer transition-all duration-300">Zásady ochrany osobních údajů</button>
+            <button type="button" id="deleteAccountBtn" onclick="window.requestAccountDeletion()" class="text-[11px] font-semibold bg-red-600/15 hover:bg-red-600/30 border border-red-500/40 text-red-300 px-3 py-2 rounded-lg cursor-pointer transition-all duration-300">Smazat můj účet</button>
+            <button type="button" id="cancelDeletionBtn" onclick="window.cancelAccountDeletion()" class="hidden text-[11px] font-semibold bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 px-3 py-2 rounded-lg cursor-pointer transition-all duration-300">Zrušit plánované smazání</button>
           </div>
         </div>
       </div>
@@ -891,10 +958,10 @@
 
   <!-- ================= MODAL: ZÁSADY OCHRANY OSOBNÍCH ÚDAJŮ ================= -->
   <div id="privacyModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-[60] p-4">
-    <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] flex flex-col">
+    <div class="bg-cardbg border border-white/10 rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] flex flex-col glass-panel animate-slide-up">
       <div class="flex items-center justify-between gap-3 mb-3">
         <h3 class="font-bold text-lg">🔐 Zásady ochrany osobních údajů</h3>
-        <button type="button" onclick="window.toggleModal('privacyModal')" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg shrink-0">✕ Zavřít</button>
+        <button type="button" onclick="window.toggleModal('privacyModal')" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300 shrink-0">✕ Zavřít</button>
       </div>
       <div class="overflow-y-auto flex-1 pr-1 space-y-3 text-xs text-gray-300 leading-relaxed">
         <p><strong class="text-white">Kdo data spravuje.</strong> StudyHub je studentský projekt pro SPŠ ELIT Dobruška. Správcem dat je jeho provozovatel (studentský tým) a správce účtu na adrese <span class="text-white">palickr1@spselit.cz</span>.</p>
@@ -913,10 +980,10 @@
 
   <!-- ================= MODAL: PODMÍNKY UŽÍVÁNÍ ================= -->
   <div id="termsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-[60] p-4">
-    <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] flex flex-col">
+    <div class="bg-cardbg border border-white/10 rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] flex flex-col glass-panel animate-slide-up">
       <div class="flex items-center justify-between gap-3 mb-3">
         <h3 class="font-bold text-lg">📄 Podmínky užívání</h3>
-        <button type="button" onclick="window.toggleModal('termsModal')" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg shrink-0">✕ Zavřít</button>
+        <button type="button" onclick="window.toggleModal('termsModal')" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300 shrink-0">✕ Zavřít</button>
       </div>
       <div class="overflow-y-auto flex-1 pr-1 space-y-3 text-xs text-gray-300 leading-relaxed">
         <p><strong class="text-white">Co StudyHub je.</strong> Studentský projekt pro sdílení zápisů, testů a dotazů ve třídách SPŠ ELIT Dobruška. Není to oficiální systém školy – známky, omluvenky a suplování má škola v Bakalářích.</p>
@@ -935,20 +1002,20 @@
 
   <!-- ================= MODAL: NÁVRHY NA VYLEPŠENÍ ================= -->
   <div id="suggestionsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-    <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-2xl w-full p-6 max-h-[88vh] flex flex-col">
+    <div class="bg-cardbg border border-white/10 rounded-2xl max-w-2xl w-full p-6 max-h-[88vh] flex flex-col glass-panel animate-slide-up">
       <div class="flex items-center justify-between mb-4">
         <div>
           <h3 class="font-bold text-lg text-amber-400">💡 Návrhy na vylepšení StudyHubu</h3>
           <p class="text-xs text-gray-400">Navrhni novou funkci nebo hlasuj pro nejlepší nápady spolužáků</p>
         </div>
-        <button type="button" onclick="window.toggleModal('suggestionsModal')" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg">✕ Zavřít</button>
+        <button type="button" onclick="window.toggleModal('suggestionsModal')" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300">✕ Zavřít</button>
       </div>
 
-      <form id="suggestionForm" class="bg-gray-900 border border-gray-800 rounded-xl p-3.5 mb-4 space-y-2.5">
-        <input id="suggTitle" type="text" required maxlength="80" placeholder="Název nápadu (např. Kalkulačka průměru známek)" class="w-full bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs" />
-        <textarea id="suggDesc" rows="2" maxlength="300" placeholder="Stručný popis, jak by to mělo fungovat..." class="w-full bg-darkbg border border-gray-700 rounded-lg p-2.5 text-xs"></textarea>
+      <form id="suggestionForm" class="bg-cardbg border border-white/10 rounded-xl p-3.5 mb-4 space-y-2.5 glass-panel">
+        <input id="suggTitle" type="text" required maxlength="80" placeholder="Název nápadu (např. Kalkulačka průměru známek)" class="w-full bg-cardbg border border-white/10 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-red-500/40 transition-all duration-300" />
+        <textarea id="suggDesc" rows="2" maxlength="300" placeholder="Stručný popis, jak by to mělo fungovat..." class="w-full bg-cardbg border border-white/10 rounded-lg p-2.5 text-xs focus:outline-none focus:border-red-500/40 transition-all duration-300"></textarea>
         <div class="flex items-center gap-3">
-          <button type="submit" id="suggSubmitBtn" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-4 py-1.5 rounded-lg text-xs cursor-pointer">
+          <button type="submit" id="suggSubmitBtn" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-4 py-1.5 rounded-lg text-xs cursor-pointer transition-colors">
             + Odeslat návrh
           </button>
           <span id="suggErrorMsg" class="text-xs text-red-400 hidden"></span>
@@ -961,29 +1028,29 @@
 
   <!-- ================= MODAL: ZMĚNY ROZVRHU ================= -->
   <div id="bakalariModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-    <div class="bg-cardbg border border-amber-500/40 rounded-2xl max-w-xl w-full p-6 max-h-[88vh] flex flex-col">
+    <div class="bg-cardbg border border-amber-500/40 rounded-2xl max-w-xl w-full p-6 max-h-[88vh] flex flex-col glass-panel animate-slide-up">
       <div class="flex items-center justify-between mb-4">
         <div>
           <h3 class="font-bold text-lg text-amber-400">🔄 Změny rozvrhu</h3>
           <p class="text-xs text-gray-400">Nahlas suplování, odpadlou hodinu nebo změnu učebny pro svoji třídu</p>
         </div>
-        <button type="button" onclick="window.toggleModal('bakalariModal')" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg">✕ Zavřít</button>
+        <button type="button" onclick="window.toggleModal('bakalariModal')" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300">✕ Zavřít</button>
       </div>
 
       <div class="overflow-y-auto space-y-4 pr-1">
-        <form id="alertForm" class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-2.5">
+        <form id="alertForm" class="bg-cardbg border border-white/10 rounded-xl p-4 space-y-2.5 glass-panel">
           <h4 class="text-xs font-bold text-white">➕ Přidat upozornění o změně rozvrhu</h4>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <select id="alertType" class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-2 text-xs">
+            <select id="alertType" class="bg-cardbg border border-white/10 rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:border-red-500/40 transition-all duration-300">
               <option value="suplovani">🔄 Suplování</option>
               <option value="odpadlo">❌ Odpadlá hodina</option>
               <option value="zmena_mistnosti">🚪 Změna učebny</option>
             </select>
-            <select id="alertSubject" class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-2 text-xs"></select>
-            <input id="alertDate" type="date" required class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-2 text-xs" />
+            <select id="alertSubject" class="bg-cardbg border border-white/10 rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:border-red-500/40 transition-all duration-300"></select>
+            <input id="alertDate" type="date" required class="bg-cardbg border border-white/10 rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:border-red-500/40 transition-all duration-300" />
           </div>
-          <input id="alertInfo" type="text" required maxlength="120" placeholder="Detail (např. 3. hodina supluje Novák v U12 / 6. hodina odpadá)" class="w-full bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs" />
-          <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-4 py-2 rounded-lg text-xs cursor-pointer">
+          <input id="alertInfo" type="text" required maxlength="120" placeholder="Detail (např. 3. hodina supluje Novák v U12 / 6. hodina odpadá)" class="w-full bg-cardbg border border-white/10 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-red-500/40 transition-all duration-300" />
+          <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-4 py-2 rounded-lg text-xs cursor-pointer transition-colors">
             Zveřejnit alert pro moji třídu
           </button>
         </form>
@@ -999,17 +1066,17 @@
   <!-- ================= MODAL: ADMIN & TROLL PANEL ================= -->
   <!-- NAHLÁŠENÍ OBSAHU -->
   <div id="reportModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-[60] p-4">
-    <div class="bg-cardbg border border-amber-500/40 rounded-2xl max-w-md w-full p-5 space-y-3">
+    <div class="bg-cardbg border border-amber-500/40 rounded-2xl max-w-md w-full p-5 space-y-3 glass-panel animate-slide-up">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
           <h3 class="font-bold text-base text-amber-300">⚑ Nahlásit obsah</h3>
           <p id="reportTargetLabel" class="text-[11px] text-gray-400 truncate"></p>
         </div>
-        <button type="button" onclick="window.closeReportModal()" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg shrink-0">✕</button>
+        <button type="button" onclick="window.closeReportModal()" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300 shrink-0">✕</button>
       </div>
       <div>
         <label for="reportReason" class="block text-xs text-gray-400 mb-1">Důvod</label>
-        <select id="reportReason" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm">
+        <select id="reportReason" class="w-full bg-cardbg border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500/40 transition-all duration-300">
           <option value="spam">Spam nebo reklama</option>
           <option value="nevhodne">Nevhodný obsah</option>
           <option value="spatna_trida">Nepatří do této třídy</option>
@@ -1019,7 +1086,7 @@
       </div>
       <div>
         <label for="reportNote" class="block text-xs text-gray-400 mb-1">Poznámka (nepovinné)</label>
-        <textarea id="reportNote" rows="3" maxlength="500" placeholder="Co je s obsahem špatně?" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm"></textarea>
+        <textarea id="reportNote" rows="3" maxlength="500" placeholder="Co je s obsahem špatně?" class="w-full bg-cardbg border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500/40 transition-all duration-300"></textarea>
       </div>
       <button type="button" id="reportSubmitBtn" onclick="window.submitReport()" class="w-full bg-amber-500 hover:bg-amber-400 text-black font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer">Odeslat nahlášení</button>
       <p class="text-[10px] text-gray-500">Nahlášení vidí jen správce StudyHubu. Obsah se hned neskrývá, nejdřív ho zkontrolujeme.</p>
@@ -1027,26 +1094,26 @@
   </div>
 
   <div id="adminModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-    <div class="bg-cardbg border border-red-500/40 rounded-2xl max-w-5xl w-full p-6 max-h-[92vh] flex flex-col">
+    <div class="bg-cardbg border border-red-500/40 rounded-2xl max-w-5xl w-full p-6 max-h-[92vh] flex flex-col glass-panel animate-slide-up">
       <div class="flex items-center justify-between mb-4">
         <div>
           <h3 class="font-bold text-lg text-red-400">🛡️ Administrace & Live Troll Panel</h3>
           <p class="text-xs text-gray-400">Ovládání zvuků, CSS chaosu, přezdívek a správa obsahu</p>
         </div>
-        <button type="button" onclick="window.toggleModal('adminModal')" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg">✕ Zavřít</button>
+        <button type="button" onclick="window.toggleModal('adminModal')" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300">✕ Zavřít</button>
       </div>
 
-      <div class="flex flex-wrap gap-2 mb-4 border-b border-gray-800 pb-3">
-        <button type="button" onclick="window.switchAdminTab('pranks')" id="admTabPranks" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white cursor-pointer">
+      <div class="flex flex-wrap gap-2 mb-4 border-b border-white/10 pb-3">
+        <button type="button" onclick="window.switchAdminTab('pranks')" id="admTabPranks" class="px-3 py-1.5 rounded-lg text-xs font-bold btn-primary cursor-pointer">
           🔊 Soundboard & CSS Chaos
         </button>
-        <button type="button" onclick="window.switchAdminTab('nicknames')" id="admTabNicknames" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-800 text-gray-300 cursor-pointer">
+        <button type="button" onclick="window.switchAdminTab('nicknames')" id="admTabNicknames" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-cardbg border border-white/10 text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] cursor-pointer transition-all duration-300">
           🏷️ Přezdívky & Tagy
         </button>
-        <button type="button" onclick="window.switchAdminTab('content')" id="admTabContent" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-800 text-gray-300 cursor-pointer">
+        <button type="button" onclick="window.switchAdminTab('content')" id="admTabContent" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-cardbg border border-white/10 text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] cursor-pointer transition-all duration-300">
           🗑️ Správa materiálů & testů
         </button>
-        <button type="button" onclick="window.switchAdminTab('reports')" id="admTabReports" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-800 text-gray-300 cursor-pointer">
+        <button type="button" onclick="window.switchAdminTab('reports')" id="admTabReports" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-cardbg border border-white/10 text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] cursor-pointer transition-all duration-300">
           ⚑ Nahlášení
         </button>
       </div>
@@ -1060,21 +1127,21 @@
 
       <!-- TAB 1: LIVE SOUNDBOARD & CSS CHAOS -->
       <div id="adminPanePranks" class="grid grid-cols-1 md:grid-cols-2 gap-4 overflow-y-auto flex-1 pr-1">
-        <div class="md:col-span-2 bg-gray-900 border border-gray-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="md:col-span-2 bg-cardbg border border-white/10 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 glass-panel">
           <div>
             <div class="text-xs font-bold text-white">🎯 Cíl pranku (Právě online: <span id="adminOnlineListCount" class="text-emerald-400">0</span>)</div>
             <p class="text-[11px] text-gray-400">Vyber konkrétního spolužáka nebo pusť efekt všem najednou</p>
           </div>
-          <select id="prankTargetSelect" class="bg-darkbg border border-red-500/40 rounded-lg px-3 py-2 text-xs text-white min-w-[220px]">
+          <select id="prankTargetSelect" class="bg-cardbg/50 border border-white/10 rounded-lg px-3 py-2 text-xs text-white min-w-[220px] focus:outline-none focus:border-red-500/40">
             <option value="ALL">🌐 VŠICHNI ONLINE</option>
           </select>
         </div>
 
-        <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-3">
+        <div class="bg-cardbg border border-white/10 rounded-xl p-4 space-y-3 glass-panel">
           <h4 class="text-xs font-bold uppercase text-red-400">🔊 Live Soundboard (Vlastní MP3)</h4>
           <div id="soundboardButtons" class="grid grid-cols-2 gap-2"></div>
 
-          <div class="pt-3 mt-2 border-t border-gray-800 space-y-2.5">
+          <div class="pt-3 mt-2 border-t border-white/10 space-y-2.5">
             <div class="text-[11px] font-bold uppercase text-amber-400">☁️ Custom Supabase MP3 (Type Name)</div>
 
             <!-- Play by typing the filename -->
@@ -1082,26 +1149,26 @@
               <input id="customSoundNameInput" list="supabaseSoundsDatalist" type="text"
                 placeholder="Type sound name (e.g. bruh)"
                 onkeydown="if(event.key==='Enter'){event.preventDefault();window.sendCustomSupabaseSound();}"
-                class="flex-1 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500" />
+                class="flex-1 bg-cardbg/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500/40" />
               <datalist id="supabaseSoundsDatalist"></datalist>
               <button type="button" onclick="window.sendCustomSupabaseSound()"
-                class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-3 py-1.5 rounded-lg text-xs shrink-0 cursor-pointer">
+                class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-3 py-1.5 rounded-lg text-xs shrink-0 cursor-pointer btn-primary">
                 ▶ Play
               </button>
             </div>
 
             <!-- Quick upload directly to Supabase Storage -->
-            <div class="bg-darkbg/80 border border-gray-800 rounded-lg p-2 space-y-1.5">
+            <div class="bg-cardbg/50 border border-white/10 rounded-lg p-2 space-y-1.5">
               <div class="flex gap-1.5">
                 <input id="customSoundUploadName" type="text" placeholder="Short name (optional)"
-                  class="w-36 bg-gray-900 border border-gray-700 rounded px-2 py-1 text-[11px] text-white" />
+                  class="w-36 bg-cardbg/50 border border-white/10 rounded px-2 py-1 text-[11px] text-white" />
                 <input id="customSoundFile" type="file" accept="audio/mpeg,audio/mp3,audio/*"
                   class="flex-1 text-[10px] text-gray-300" />
               </div>
               <div class="flex items-center justify-between gap-2">
                 <span id="customSoundStatus" class="text-[10px] text-gray-400 truncate"></span>
                 <button type="button" id="customSoundUploadBtn" onclick="window.uploadCustomSoundToSupabase()"
-                  class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 text-[11px] font-semibold px-2.5 py-1 rounded cursor-pointer shrink-0">
+                  class="bg-cardbg border border-white/10 text-gray-200 text-[11px] font-semibold px-2.5 py-1 rounded cursor-pointer shrink-0 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300">
                   ⬆ Upload MP3
                 </button>
               </div>
@@ -1109,56 +1176,56 @@
           </div>
         </div>
 
-        <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-3">
+        <div class="bg-cardbg border border-white/10 rounded-xl p-4 space-y-3 glass-panel">
           <div class="flex items-center justify-between">
             <h4 class="text-xs font-bold uppercase text-purple-400">🌀 CSS Chaos & Special Pranks</h4>
             <label class="text-[11px] text-gray-400 flex items-center gap-1.5">
               Délka (s):
-              <input id="chaosDuration" type="number" min="2" max="30" value="8" class="w-14 bg-darkbg border border-gray-700 rounded px-2 py-0.5 text-xs text-white" />
+              <input id="chaosDuration" type="number" min="2" max="30" value="8" class="w-14 bg-cardbg/50 border border-white/10 rounded px-2 py-0.5 text-xs text-white focus:outline-none focus:border-purple-500/40" />
             </label>
           </div>
           <div class="grid grid-cols-1 gap-2">
-            <button type="button" onclick="window.sendPrankFlashbang()" class="bg-darkbg hover:bg-white/20 border border-yellow-500/70 hover:border-white rounded-xl p-3 text-left text-xs font-bold text-yellow-200 transition cursor-pointer">
+            <button type="button" onclick="window.sendPrankFlashbang()" class="bg-cardbg hover:bg-yellow-500/10 border border-yellow-500/70 hover:border-yellow-400 rounded-xl p-3 text-left text-xs font-bold text-yellow-200 transition cursor-pointer hover:border-yellow-400 hover:bg-yellow-500/20">
               💥 Eminem Flashbang (Obrázek + Zvuk + Bílé oslepení)
             </button>
-            <button type="button" onclick="window.sendPrankYaris()" class="bg-darkbg hover:bg-emerald-600/20 border border-emerald-500/70 hover:border-emerald-400 rounded-xl p-3 text-left text-xs font-bold text-emerald-300 transition cursor-pointer">
+            <button type="button" onclick="window.sendPrankYaris()" class="bg-cardbg hover:bg-emerald-500/10 border border-emerald-500/70 hover:border-emerald-400 rounded-xl p-3 text-left text-xs font-bold text-emerald-300 transition cursor-pointer hover:border-emerald-400 hover:bg-emerald-500/20">
               🚗 Toyota Yaris (Zvuk + Skákající GIF po 3s)
             </button>
-            <button type="button" onclick="window.sendPrankChaos('flip')" class="bg-darkbg hover:bg-purple-600/20 border border-gray-700 hover:border-purple-500 rounded-xl p-3 text-left text-xs font-bold transition cursor-pointer">
+            <button type="button" onclick="window.sendPrankChaos('flip')" class="bg-cardbg hover:bg-purple-500/10 border border-white/10 hover:border-purple-500 rounded-xl p-3 text-left text-xs font-bold text-purple-300 transition cursor-pointer hover:border-purple-500 hover:bg-purple-500/20">
               🙃 Otočit obrazovku o 180° (Vzhůru nohama)
             </button>
-            <button type="button" onclick="window.sendPrankChaos('comic')" class="bg-darkbg hover:bg-pink-600/20 border border-gray-700 hover:border-pink-500 rounded-xl p-3 text-left text-xs font-bold transition cursor-pointer">
+            <button type="button" onclick="window.sendPrankChaos('comic')" class="bg-cardbg hover:bg-pink-500/10 border border-white/10 hover:border-pink-500 rounded-xl p-3 text-left text-xs font-bold text-pink-300 transition cursor-pointer hover:border-pink-500 hover:bg-pink-500/20">
               🎨 Comic Sans + Růžový/Zelený chaos
             </button>
-            <button type="button" onclick="window.sendPrankChaos('shake')" class="bg-darkbg hover:bg-red-600/20 border border-gray-700 hover:border-red-500 rounded-xl p-3 text-left text-xs font-bold transition cursor-pointer">
+            <button type="button" onclick="window.sendPrankChaos('shake')" class="bg-cardbg hover:bg-red-500/10 border border-white/10 hover:border-red-500 rounded-xl p-3 text-left text-xs font-bold text-red-300 transition cursor-pointer hover:border-red-500 hover:bg-red-500/20">
               🫨 Zemětřesení obrazovky (Shake)
             </button>
-            <button type="button" onclick="window.sendPrankChaos('invert')" class="bg-darkbg hover:bg-cyan-600/20 border border-gray-700 hover:border-cyan-500 rounded-xl p-3 text-left text-xs font-bold transition cursor-pointer">
+            <button type="button" onclick="window.sendPrankChaos('invert')" class="bg-cardbg hover:bg-cyan-500/10 border border-white/10 hover:border-cyan-500 rounded-xl p-3 text-left text-xs font-bold text-cyan-300 transition cursor-pointer hover:border-cyan-500 hover:bg-cyan-500/20">
               🌈 Negativ / Inverze barev
             </button>
           </div>
         </div>
 
-        <div class="md:col-span-2 bg-gray-900 border border-blue-500/40 rounded-xl p-4 space-y-3">
+        <div class="md:col-span-2 bg-cardbg border border-white/10 rounded-xl p-4 space-y-3 glass-panel">
           <div class="flex items-center justify-between gap-2">
             <h4 class="text-xs font-bold uppercase text-blue-400">🪟 Chrome "Open App" Message Popup</h4>
             <span class="text-[10px] text-gray-400">Uses 🎯 Cíl pranku target above</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <input id="popupPrankTitleInput" type="text" value="Otevřít aplikaci Bakaláři?" placeholder="Title (e.g. Open Roblox?)"
-              class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500" />
+              class="bg-cardbg/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500/40" />
             <input id="popupPrankCheckInput" type="text" value="Vždy povolit webu studyhub otevírat odkazy tohoto typu v přiřazené aplikaci" placeholder="Checkbox text (leave empty to hide)"
-              class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500" />
+              class="bg-cardbg/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500/40" />
           </div>
           <textarea id="popupPrankMsgInput" rows="2" placeholder="Message text..."
-            class="w-full bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500">https://studyhub.app chce otevřít tuto aplikaci.</textarea>
+            class="w-full bg-cardbg/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500/40">https://studyhub.app chce otevřít tuto aplikaci.</textarea>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <input id="popupPrankConfirmInput" type="text" value="Otevřít aplikaci" placeholder="Primary button text"
-              class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500" />
+              class="bg-cardbg/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500/40" />
             <input id="popupPrankCancelInput" type="text" value="Zrušit" placeholder="Cancel button text"
-              class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500" />
+              class="bg-cardbg/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500/40" />
             <button type="button" onclick="window.sendPrankPopup()"
-              class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition cursor-pointer">
+              class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition cursor-pointer btn-primary">
               🪟 Send Browser Popup
             </button>
           </div>
@@ -1167,22 +1234,22 @@
 
       <!-- TAB 2: CUSTOM NICKNAMES & VISUAL TAGS -->
       <div id="adminPaneNicknames" class="hidden overflow-y-auto flex-1 pr-1 space-y-3">
-        <form id="addManualNickForm" class="bg-gray-900 border border-red-500/30 rounded-xl p-3 flex flex-col sm:flex-row gap-2">
-          <input id="manualNickEmail" type="email" required placeholder="E-mail spolužáka (např. novakj@spselit.cz)" class="flex-1 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
-          <input id="manualNickName" type="text" placeholder="Vtipná přezdívka..." class="flex-1 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
-          <input id="manualNickTag" type="text" placeholder="Tag (např. 🤡)" class="w-full sm:w-28 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
-          <button type="submit" class="bg-red-600 hover:bg-red-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0 cursor-pointer">+ Nastavit</button>
+        <form id="addManualNickForm" class="bg-cardbg border border-red-500/30 rounded-xl p-3 flex flex-col sm:flex-row gap-2 glass-panel">
+          <input id="manualNickEmail" type="email" required placeholder="E-mail spolužáka (např. novakj@spselit.cz)" class="flex-1 bg-cardbg/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-red-500/40" />
+          <input id="manualNickName" type="text" placeholder="Vtipná přezdívka..." class="flex-1 bg-cardbg/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-red-500/40" />
+          <input id="manualNickTag" type="text" placeholder="Tag (např. 🤡)" class="w-full sm:w-28 bg-cardbg/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-red-500/40" />
+          <button type="submit" class="btn-primary px-3 py-1.5 rounded-lg shrink-0 cursor-pointer">+ Nastavit</button>
         </form>
         <div id="adminNicknamesList" class="space-y-2"></div>
       </div>
 
       <!-- TAB 3: SPRÁVA MATERIÁLŮ & TESTŮ -->
       <div id="adminPaneContent" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4 overflow-y-auto flex-1 pr-1">
-        <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 flex flex-col">
+        <div class="bg-cardbg border border-white/10 rounded-xl p-4 flex flex-col glass-panel">
           <h4 class="text-xs font-bold uppercase text-gray-400 mb-3">Všechny nahrané materiály (<span id="adminTotalNotes">0</span>)</h4>
           <div id="adminNotesList" class="space-y-2 overflow-y-auto max-h-96"></div>
         </div>
-        <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 flex flex-col">
+        <div class="bg-cardbg border border-white/10 rounded-xl p-4 flex flex-col glass-panel">
           <h4 class="text-xs font-bold uppercase text-gray-400 mb-3">Všechny termíny testů (<span id="adminTotalExams">0</span>)</h4>
           <div id="adminExamsList" class="space-y-2 overflow-y-auto max-h-96"></div>
         </div>
@@ -1192,7 +1259,7 @@
 
   <!-- ================= MODAL: ROZVRH HODIN T2A ================= -->
   <div id="timetableModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="timetableModalTitle" tabindex="-1">
-    <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-5xl w-full p-6 overflow-x-auto">
+    <div class="bg-cardbg border border-white/10 rounded-2xl max-w-5xl w-full p-6 overflow-x-auto glass-panel animate-slide-up">
       <div class="flex items-center justify-between mb-4">
         <div>
           <h3 id="timetableModalTitle" class="font-bold text-lg">📅 Rozvrh T2A · P1</h3>
@@ -1200,12 +1267,12 @@
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <label class="text-[11px] text-gray-400" for="activeGroupSelect">Skupina</label>
-          <select id="activeGroupSelect" onchange="window.setActiveGroup(this.value)" class="text-xs bg-gray-800 border border-gray-700 rounded-lg px-2.5 py-1.5 text-gray-200 cursor-pointer">
+          <select id="activeGroupSelect" onchange="window.setActiveGroup(this.value)" class="text-xs bg-cardbg border border-white/10 rounded-lg px-2.5 py-1.5 text-gray-200 cursor-pointer focus:outline-none focus:border-red-500/40 transition-all duration-300">
             <option value="P1">P1</option>
             <option value="P2">P2</option>
           </select>
-          <button type="button" onclick="window.exportTimetableIcs()" class="text-xs bg-gray-800 hover:bg-gray-700 border border-gray-700 px-3 py-1.5 rounded-lg text-gray-200 cursor-pointer" title="Stáhne rozvrh jako .ics pro Google/Apple Kalendář">📅 Do kalendáře</button>
-          <button id="timetableCloseButton" type="button" onclick="window.toggleModal('timetableModal')" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg">✕ Zavřít</button>
+          <button type="button" onclick="window.exportTimetableIcs()" class="text-xs bg-cardbg border border-white/10 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] px-3 py-1.5 rounded-lg text-gray-200 cursor-pointer transition-all duration-300" title="Stáhne rozvrh jako .ics pro Google/Apple Kalendář">📅 Do kalendáře</button>
+          <button id="timetableCloseButton" type="button" onclick="window.toggleModal('timetableModal')" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300">✕ Zavřít</button>
         </div>
       </div>
       <div id="timetableChangesList" class="timetable-changes"></div>
@@ -1222,13 +1289,13 @@
   <!-- ================= MODAL: CO JE NOVÉHO ================= -->
   <!-- ================= MODAL: PODPOŘIT STUDYHUB ================= -->
   <div id="donateModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="donateModalTitle">
-    <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] flex flex-col">
+    <div class="bg-cardbg border border-white/10 rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] flex flex-col glass-panel animate-slide-up">
       <div class="flex items-start justify-between gap-3 mb-4">
         <div>
           <h3 id="donateModalTitle" class="flex items-center gap-2 font-bold text-lg"><i class="icon-heart ui-icon" aria-hidden="true"></i> Podpořit StudyHub</h3>
           <p class="text-xs text-gray-400">Studentský projekt bez reklam – provoz platí doména, databáze a AI.</p>
         </div>
-        <button type="button" onclick="window.toggleModal('donateModal')" class="text-xs bg-gray-800 hover:bg-gray-700 px-3 py-1.5 rounded-lg shrink-0">✕ Zavřít</button>
+        <button type="button" onclick="window.toggleModal('donateModal')" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300 shrink-0">✕ Zavřít</button>
       </div>
       <div id="donateOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto flex-1 pr-1"></div>
       <p class="text-[11px] text-gray-500 mt-3">Přispíváš dobrovolně a bez nároku na protihodnotu. Děkujeme! 🙏</p>
@@ -1236,13 +1303,13 @@
   </div>
 
   <div id="changelogModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="changelogModalTitle">
-    <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] flex flex-col">
+    <div class="bg-cardbg border border-white/10 rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] flex flex-col glass-panel animate-slide-up">
       <div class="flex items-start justify-between gap-3 mb-4">
         <div>
           <h3 id="changelogModalTitle" class="font-bold text-lg">✨ Co je nového</h3>
           <p class="text-xs text-gray-400">Všechny změny ve StudyHubu od první verze.</p>
         </div>
-        <button type="button" onclick="window.toggleModal('changelogModal')" class="text-xs bg-gray-800 hover:bg-gray-700 px-3 py-1.5 rounded-lg shrink-0">✕ Zavřít</button>
+        <button type="button" onclick="window.toggleModal('changelogModal')" class="bg-cardbg border border-white/10 px-3 py-1.5 rounded-lg text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300 shrink-0">✕ Zavřít</button>
       </div>
       <div id="changelogList" class="changelog-list flex-1 overflow-y-auto pr-1"></div>
     </div>
@@ -1255,7 +1322,7 @@
 
   <!-- ================= MODAL: GEMINI API KLÍČ ================= -->
   <div id="settingsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-    <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-md w-full p-6">
+    <div class="bg-cardbg border border-white/10 rounded-2xl max-w-md w-full p-6 glass-panel animate-slide-up">
       <h3 class="font-bold text-base mb-2">🔑 Aktivace Google Gemini AI (Zdarma)</h3>
       <p class="text-xs text-gray-300 mb-3 leading-relaxed">
         Aby AI dokázala <b>přečíst text i rukopis přímo z fotek sešitů</b> a vygenerovat kompletní tahák, vlož sem bezplatný Gemini API klíč:
@@ -1265,11 +1332,45 @@
         <li>Klikni na modré tlačítko <b>Create API key</b> a zkopíruj ho.</li>
         <li>Vlož ho sem (začíná na <code>AIzaSy...</code>). Uloží se jen do tohoto prohlížeče:</li>
       </ol>
-      <input id="geminiKeyInput" type="password" placeholder="AIzaSy..." class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs mb-3 focus:outline-none focus:border-red-500" />
+      <input id="geminiKeyInput" type="password" placeholder="AIzaSy..." class="w-full bg-cardbg border border-white/10 rounded-lg px-3 py-2 text-xs mb-3 focus:outline-none focus:border-red-500/40 transition-all duration-300" />
       <p class="text-[11px] text-gray-500 mb-4">Klíč zůstává jen v tomto prohlížeči. Každý student si nastaví svůj vlastní, přes Supabase se už nesdílí.</p>
       <div class="flex justify-end gap-2">
-        <button type="button" onclick="window.toggleModal('settingsModal')" class="text-xs px-3 py-2 rounded-lg bg-gray-800">Zavřít</button>
-        <button type="button" onclick="window.saveApiKey()" class="text-xs px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold">Uložit a aktivovat AI</button>
+        <button type="button" onclick="window.toggleModal('settingsModal')" class="bg-cardbg border border-white/10 px-3 py-2 rounded-lg text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300">Zavřít</button>
+        <button type="button" onclick="window.saveApiKey()" class="btn-primary px-4 py-2 rounded-lg font-semibold text-xs">Uložit a aktivovat AI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Capture Subject Selection Modal -->
+  <div id="quickCaptureSubjectModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="quickCaptureSubjectTitle">
+    <div class="bg-cardbg border border-white/10 rounded-2xl max-w-md w-full p-6 glass-panel animate-slide-up">
+      <h3 id="quickCaptureSubjectTitle" class="font-bold text-base mb-2 flex items-center gap-2">
+        <i class="icon-folder-plus ui-icon text-red-400" aria-hidden="true"></i>
+        Vyber předmět pro poznámku
+      </h3>
+      <p class="text-xs text-gray-400 mb-4">Převést rychlou poznámku do plnohodnotné poznámky vybraného předmětu.</p>
+      <div id="quickCaptureSubjectList" class="grid grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1 mb-4">
+        <!-- Filled dynamically -->
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="window.toggleModal('quickCaptureSubjectModal')" class="bg-cardbg border border-white/10 px-3 py-2 rounded-lg text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300">Zrušit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Capture Exam Selection Modal -->
+  <div id="quickCaptureExamModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="quickCaptureExamTitle">
+    <div class="bg-cardbg border border-white/10 rounded-2xl max-w-md w-full p-6 glass-panel animate-slide-up">
+      <h3 id="quickCaptureExamTitle" class="font-bold text-base mb-2 flex items-center gap-2">
+        <i class="icon-calendar-plus ui-icon text-amber-400" aria-hidden="true"></i>
+        Vyber předmět pro zkoušku/úkol
+      </h3>
+      <p class="text-xs text-gray-400 mb-4">Převést rychlou poznámku do termínu zkoušky nebo úkolu.</p>
+      <div id="quickCaptureExamSubjectList" class="grid grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1 mb-4">
+        <!-- Filled dynamically -->
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="window.toggleModal('quickCaptureExamModal')" class="bg-cardbg border border-white/10 px-3 py-2 rounded-lg text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300">Zrušit</button>
       </div>
     </div>
   </div>
@@ -1350,7 +1451,7 @@
             <label class="preferences-profile-label" for="profileDisplayName">
               Zobrazované jméno
             </label>
-            <input type="text" id="profileDisplayName" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-red-500" maxlength="32" placeholder="Max 32 znaků – písmena, číslice, mezera, tečka, pomlčka" />
+            <input type="text" id="profileDisplayName" class="w-full bg-cardbg/50 border border-white/10 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-red-500/40" maxlength="32" placeholder="Max 32 znaků – písmena, číslice, mezera, tečka, pomlčka" />
             <p class="text-[10px] text-gray-500 mt-1">Vidí ho celá třída. Můžeš změnit jen své vlastní jméno.</p>
           </div>
         </fieldset>
@@ -1361,13 +1462,13 @@
           <strong>Nastavení AI</strong>
           <p>Správa Gemini API klíče pro studijní nástroje.</p>
         </div>
-        <button type="button" class="preferences-ai-button" onclick="window.openAIKeySettingsFromPreferences()">Nastavit AI klíč</button>
+        <button type="button" class="btn-primary px-4 py-2 rounded-lg font-medium text-xs" onclick="window.openAIKeySettingsFromPreferences()">Nastavit AI klíč</button>
       </div>
 
       <p id="preferencesStatus" class="preferences-status" role="status" aria-live="polite" aria-atomic="true"></p>
       <footer class="preferences-footer">
-        <button type="button" class="preferences-reset" onclick="window.resetAppearancePreferences()">Obnovit výchozí</button>
-        <button type="button" class="preferences-done" onclick="window.closePreferencesModal()">Hotovo</button>
+        <button type="button" class="bg-cardbg border border-white/10 px-4 py-2 rounded-lg font-medium text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300" onclick="window.resetAppearancePreferences()">Obnovit výchozí</button>
+        <button type="button" class="btn-primary px-4 py-2 rounded-lg font-medium" onclick="window.closePreferencesModal()">Hotovo</button>
       </footer>
     </div>
   </dialog>
@@ -1711,7 +1812,7 @@
       const box = document.getElementById("soundboardButtons");
       if (!box) return;
       box.innerHTML = CUSTOM_SOUNDS.map(s => `
-        <button type="button" onclick="window.sendPrankSound('${s.id}')" class="bg-darkbg hover:bg-red-600/20 border border-gray-700 hover:border-red-500 rounded-xl p-3 text-left text-xs font-bold transition cursor-pointer">
+        <button type="button" onclick="window.sendPrankSound('${s.id}')" class="bg-cardbg border border-white/10 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] rounded-xl p-3 text-left text-xs font-bold transition-all duration-300 cursor-pointer">
           ${s.label}
         </button>
       `).join("");
@@ -2173,10 +2274,10 @@
 
     function renderAvatarCircle(userObj, sizeClass = "w-6 h-6 text-[10px]") {
       if (userObj.avatar) {
-        return `<img src="${userObj.avatar}" alt="" class="${sizeClass} rounded-full object-cover border border-gray-700 shrink-0" />`;
+        return `<img src="${userObj.avatar}" alt="" class="${sizeClass} rounded-full object-cover border border-white/10 shrink-0" />`;
       }
       const initial = escapeHtml((userObj.name || "?").charAt(0).toUpperCase());
-      return `<span class="${sizeClass} rounded-full bg-gray-800 border border-gray-700 inline-flex items-center justify-center font-bold text-gray-200 shrink-0">${initial}</span>`;
+      return `<span class="${sizeClass} rounded-full bg-cardbg border border-white/10 inline-flex items-center justify-center font-bold text-gray-200 shrink-0">${initial}</span>`;
     }
 
     function renderUserInlineBadge(email, clickable = true) {
@@ -2748,11 +2849,11 @@
                 <span class="text-[10px] font-bold ${u.isAdmin ? 'text-red-400' : 'text-gray-300'}">${escapeHtml(u.name)}${u.isAdmin ? ' 🛡️' : ''}</span>
               </button>
               ${tagHtml}
-              <span class="text-[9px] text-gray-600">${formatChatTime(msg.createdAt)}</span>
+              <span class="text-[9px] text-gray-600 font-mono tabular-nums">${formatChatTime(msg.createdAt)}</span>
               ${canManageItem(msg.author) ? `<button type="button" onclick="window.deleteQa(${msg.id})" title="Smazat zprávu" class="text-[10px] text-gray-500 hover:text-red-400 ml-0.5">×</button>` : ''}
             </div>
             <div class="max-w-[90%] rounded-2xl px-3 py-2 text-xs leading-relaxed break-words ${
-              isMe ? 'bg-red-600 text-white rounded-br-none' : 'bg-gray-900 border border-gray-800 text-gray-200 rounded-bl-none'
+              isMe ? 'bg-red-600 text-white rounded-br-none' : 'bg-cardbg border border-white/10 text-gray-200 rounded-bl-none'
             }">
               ${escapeHtml(msg.message)}
             </div>
@@ -2958,11 +3059,11 @@
       `;
 
       const weekHtml = `
-        <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-3">
+        <div class="bg-cardbg/90 border border-white/10 rounded-xl p-3 glass-panel">
           <div class="text-xs font-bold text-amber-400 mb-2">⏳ Všechny testy v příštích 7 dnech (${weekExams.length})</div>
           <div class="space-y-1.5 max-h-28 overflow-y-auto pr-1">
             ${weekExams.length ? weekExams.map(e => `
-              <div onclick="window.selectSubject('${e.subject}')" class="flex items-center justify-between text-xs bg-darkbg px-2.5 py-1.5 rounded-lg border ${e.diffDays <= 1 ? 'border-red-500/50' : 'border-gray-800'} cursor-pointer hover:border-amber-500/50">
+              <div onclick="window.selectSubject('${e.subject}')" class="flex items-center justify-between text-xs bg-cardbg px-2.5 py-1.5 rounded-lg border ${e.diffDays <= 1 ? 'border-red-500/50' : 'border-white/10'} cursor-pointer hover:border-amber-500/50">
                 <span class="truncate pr-2"><b>${e.subject}:</b> ${escapeHtml(e.topic)}</span>
                 <span class="text-[10px] font-bold ${e.diffDays <= 1 ? 'text-red-400' : 'text-amber-300'} shrink-0">${formatDaysDiffLabel(e.diffDays)}</span>
               </div>
@@ -3458,7 +3559,7 @@
       return `SPD*1.0*ACC:${DONATE_LINKS.bank}*AM:${value}.00*CC:CZK*MSG:Podpora StudyHub`;
     }
 
-    function renderDonateQr() {
+    async function renderDonateQr() {
       const box = document.getElementById("donateQrBox");
       if (!box) return;
       const amount = Math.max(1, Math.round(Number(donateAmount) || 1));
@@ -3468,6 +3569,18 @@
       document.querySelectorAll("#donateOptions [data-donate-amount]").forEach(button => {
         button.setAttribute("aria-pressed", button.dataset.donateAmount === String(amount) ? "true" : "false");
       });
+      
+      // Lazy load qrcode-generator.js
+      try {
+        if (typeof qrcode !== "function") {
+          box.innerHTML = `<div class="flex items-center justify-center gap-2 text-gray-400 text-[11px] p-4"><div class="w-4 h-4 border-2 border-red-500 border-t-transparent rounded-full animate-spin"></div>Načítám QR generátor...</div>`;
+          await window.loadScriptOnce('assets/qrcode-generator.js');
+        }
+      } catch (error) {
+        box.innerHTML = `<p class="text-[11px] leading-tight text-gray-700 text-center">QR kód se nepodařilo načíst – použij IBAN vedle.</p>`;
+        return;
+      }
+      
       if (typeof qrcode !== "function") {
         box.innerHTML = `<p class="text-[11px] leading-tight text-gray-700 text-center">QR kód se nepodařilo načíst – použij IBAN vedle.</p>`;
         return;
@@ -3483,31 +3596,31 @@
       if (!box) return;
       const cards = [];
       const card = (title, text, href, action) => `
-        <article class="bg-gray-900 border border-gray-800 rounded-xl p-4 flex flex-col gap-2">
-          <h4 class="text-sm font-bold text-white">${title}</h4>
+        <article class="bg-cardbg border border-white/10 rounded-xl p-4 flex flex-col gap-2 glass-panel animate-slide-up">
+          <h4 class="text-sm font-bold text-white heading-gradient">${title}</h4>
           <p class="text-xs text-gray-400 flex-1">${text}</p>
-          ${href ? `<a class="bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold px-3 py-2 rounded-lg text-center" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${action}</a>` : ""}
+          ${href ? `<a class="btn-primary text-xs px-3 py-2 rounded-lg text-center" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${action}</a>` : ""}
         </article>
       `;
       if (DONATE_LINKS.buyMeACoffee) cards.push(card("☕ Káva pro StudyHub", "Jednorázový příspěvek kartou nebo Apple/Google Pay, bez registrace.", DONATE_LINKS.buyMeACoffee, "Přispět kartou →"));
       if (DONATE_LINKS.stripe) cards.push(card("💳 Platební odkaz", "Zvolíš si částku – platba proběhne na zabezpečené stránce Stripe.", DONATE_LINKS.stripe, "Přejít na platbu →"));
       if (DONATE_LINKS.bank) cards.push(`
-        <article class="bg-gray-900 border border-gray-800 rounded-xl p-4 flex flex-col gap-3 sm:col-span-2">
-          <h4 class="text-sm font-bold text-white">🏦 Bankovní převod nebo QR platba</h4>
+        <article class="bg-cardbg border border-white/10 rounded-xl p-4 flex flex-col gap-3 sm:col-span-2 glass-panel animate-slide-up">
+          <h4 class="text-sm font-bold text-white heading-gradient">🏦 Bankovní převod nebo QR platba</h4>
           <p class="text-xs text-gray-400">Přispět může kdokoliv – bez registrace, bez karty a bez poplatků. Naskenuj QR kód v aplikaci své banky, nebo pošli převod ručně podle IBAN.</p>
           <div class="flex flex-col sm:flex-row gap-4">
             <div class="flex flex-col items-center gap-1 shrink-0">
               <div id="donateQrBox" class="bg-white p-2 rounded-lg w-[160px] [&>svg]:w-full [&>svg]:h-auto flex items-center justify-center"></div>
               <span id="donateQrAmount" class="text-[11px] font-bold text-gray-300">100 Kč</span>
-              <span class="inline-flex items-center gap-1.5 text-xs bg-gray-800 border border-gray-700 rounded-full px-2 py-1 text-gray-200" title="hod nocí na zápisech" aria-label="hod nocí na zápisech">❤️ <span class="sr-only">hod nocí</span></span>
+              <span class="inline-flex items-center gap-1.5 text-xs bg-cardbg border border-white/10 rounded-full px-2 py-1 text-gray-200" title="hod nocí na zápisech" aria-label="hod nocí na zápisech">❤️ <span class="sr-only">hod nocí</span></span>
             </div>
             <div class="flex flex-col gap-2 flex-1 min-w-0">
               <span class="text-[11px] uppercase tracking-wide text-gray-500">Částka</span>
               <div class="flex flex-wrap gap-2">
-                ${DONATE_AMOUNTS.map(value => `<button type="button" data-donate-amount="${value}" aria-pressed="${value === donateAmount}" class="bg-gray-800 hover:bg-gray-700 aria-pressed:bg-amber-500 aria-pressed:text-black text-xs font-bold px-3 py-1.5 rounded-lg">${value} Kč</button>`).join("")}
+                ${DONATE_AMOUNTS.map(value => `<button type="button" data-donate-amount="${value}" aria-pressed="${value === donateAmount}" class="bg-cardbg hover:bg-[var(--color-card-surface-hover)] aria-pressed:bg-amber-500 aria-pressed:text-black text-xs font-bold px-3 py-1.5 rounded-lg border border-white/10 transition-all duration-300">${value} Kč</button>`).join("")}
               </div>
               <label class="flex items-center gap-2 text-xs text-gray-400">Jiná částka
-                <input id="donateAmountInput" type="number" min="1" step="1" inputmode="numeric" value="${donateAmount}" class="w-24 bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-xs text-gray-100" /> Kč
+                <input id="donateAmountInput" type="number" min="1" step="1" inputmode="numeric" value="${donateAmount}" class="w-24 bg-cardbg border border-white/10 rounded-lg px-2 py-1 text-xs text-gray-100 focus:outline-none focus:border-amber-500/40" /> Kč
               </label>
               <p class="text-xs text-gray-400 break-all">IBAN: <strong class="text-gray-200">${escapeHtml(DONATE_LINKS.bank)}</strong></p>
               <p class="text-[11px] text-gray-500">Do poznámky patří „StudyHub“ – QR kód ji vyplní sám.</p>
@@ -3517,7 +3630,7 @@
       `);
       if (!cards.length) {
         cards.push(`
-          <article class="bg-gray-900 border border-amber-500/30 rounded-xl p-4 sm:col-span-2">
+          <article class="bg-cardbg border border-amber-500/30 rounded-xl p-4 sm:col-span-2 glass-panel animate-slide-up">
             <h4 class="text-sm font-bold text-amber-300">Podpora se právě zapíná</h4>
             <p class="text-xs text-gray-400 mt-1">Platební odkazy se doplňují. Pokud chceš přispět hned, napiš nám přes záložku Návrhy a domluvíme se.</p>
           </article>
@@ -3900,10 +4013,10 @@
         const diff = getExamUrgency(e.date);
         const badge = diff < 0 ? "Proběhlo" : formatDaysDiffLabel(diff);
         return `
-          <div id="exam-${e.id}" class="bg-gray-900 border ${diff === 1 || diff === 0 ? 'border-red-500' : 'border-gray-800'} rounded-xl p-3 flex flex-col justify-between">
+          <div id="exam-${e.id}" class="bg-cardbg border ${diff === 1 || diff === 0 ? 'border-red-500/40' : 'border-white/10'} rounded-xl p-3 flex flex-col justify-between glass-panel animate-slide-up">
             <div>
               <div class="flex items-center justify-between gap-1.5">
-                <span class="text-[10px] text-red-400 font-bold uppercase">${e.date} (${badge})</span>
+                <span class="text-[10px] text-red-400 font-bold uppercase tabular-nums">${e.date} (${badge})</span>
                 <span class="flex items-center gap-1.5 shrink-0">
                   ${canManageItem(e.author) ? `<button type="button" onclick="window.deleteExam(${e.id})" class="text-[10px] text-gray-500 hover:text-red-400">🗑️ Smazat</button>` : ''}
                   <button type="button" onclick="window.reportContent('exam', ${e.id}, '${e.classCode}', '${escapeHtml(e.subject)}', '${escapeHtml(e.topic)}')" class="text-[10px] text-gray-500 hover:text-amber-400 cursor-pointer" title="Nahlásit tento test" aria-label="Nahlásit tento test">⚑</button>
@@ -3940,7 +4053,7 @@
         const noteLikes = state.likes.filter(l => l.note_id === n.id);
         const iLiked = currentUser && noteLikes.some(l => String(l.user_email).toLowerCase() === currentUser.email.toLowerCase());
         return `
-        <div id="note-${n.id}" class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-2.5">
+        <div id="note-${n.id}" class="bg-cardbg border border-white/10 rounded-xl p-4 space-y-2.5 glass-panel animate-slide-up">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <label class="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" checked data-note-id="${n.id}" class="note-checkbox accent-red-600 rounded" />
@@ -3956,7 +4069,7 @@
               <button type="button" onclick="window.toggleNoteSaved(${n.id})" aria-pressed="${savedNoteIds.has(Number(n.id))}" title="${savedNoteIds.has(Number(n.id)) ? 'Odebrat z uložených' : 'Uložit mezi oblíbené'}" aria-label="${savedNoteIds.has(Number(n.id)) ? 'Odebrat z uložených' : 'Uložit mezi oblíbené'}" class="note-star${savedNoteIds.has(Number(n.id)) ? ' is-on' : ''}">${savedNoteIds.has(Number(n.id)) ? '★' : '☆'}</button>
               <button type="button" onclick="window.toggleNoteLike(${n.id})"
                 class="flex items-center gap-1 px-2 py-0.5 rounded-lg border transition cursor-pointer ${
-                  iLiked ? 'bg-red-600/25 border-red-500 text-red-300 font-bold' : 'bg-gray-800 border-gray-700 text-gray-300 hover:border-red-500/60'
+                  iLiked ? 'bg-red-600/25 border-red-500 text-red-300 font-bold' : 'bg-cardbg border-white/10 text-gray-300 hover:border-red-500/60 hover:bg-[var(--color-card-surface-hover)]'
                 }">
                 ${iLiked ? '❤️' : '🤍'} <span>${noteLikes.length}</span>
               </button>
@@ -3977,13 +4090,13 @@
               </div>
               <span class="text-[10px] text-gray-500 block mt-1.5">🔍 Klikni na fotku pro zvětšení (${imgs.length} ${imgs.length === 1 ? 'fotka' : 'fotky/fotek'})</span>
             </div>
-          ` : (n.fileName ? `<div class="pl-6"><span class="inline-block text-[10px] bg-gray-800 border border-gray-700 px-2 py-1 rounded text-gray-300">📎 ${escapeHtml(n.fileName)}</span></div>` : '')}
+          ` : (n.fileName ? `<div class="pl-6"><span class="inline-block text-[10px] bg-cardbg border border-white/10 px-2 py-1 rounded text-gray-300">📎 ${escapeHtml(n.fileName)}</span></div>` : '')}
         </div>
       `}).join("") : `<p class="text-xs text-gray-500">${subjectNotes.length && noteFilter !== "all" ? "Tomuto filtru neodpovídá žádný zápis." : `Zatím žádné zápisy ani fotky pro ${subj.code}. Nahraj první!`}</p>`;
 
       const qas = state.qa.filter(q => q.subject === activeSubject && isInActiveClass(q));
       document.getElementById("qaList").innerHTML = qas.length ? qas.map(q => `
-        <div id="qa-${q.id}" class="bg-gray-900 border border-gray-800 rounded-xl p-3 space-y-2">
+        <div id="qa-${q.id}" class="bg-cardbg border border-white/10 rounded-xl p-3 space-y-2 glass-panel animate-slide-up">
           <div class="flex items-start justify-between gap-2">
             <p class="text-xs font-semibold">${escapeHtml(q.question)}</p>
             <span class="flex items-center gap-1.5 shrink-0">
@@ -3996,7 +4109,7 @@
             ${q.replies.map(r => `<p class="text-xs text-gray-300">↳ ${escapeHtml(r)}</p>`).join("")}
           </div>
           <div class="flex gap-1 pt-1">
-            <input id="reply-${q.id}" type="text" maxlength="300" placeholder="Napiš odpověď..." class="flex-1 bg-darkbg border border-gray-700 rounded px-2 py-1 text-[11px]" />
+            <input id="reply-${q.id}" type="text" maxlength="300" placeholder="Napiš odpověď..." class="flex-1 bg-cardbg/50 border border-white/10 rounded px-2 py-1 text-[11px] focus:outline-none focus:border-red-500/40" />
             <button type="button" onclick="window.addReply(${q.id})" class="bg-red-600 text-white px-2.5 py-1 rounded text-[11px] font-semibold">Odpovědět</button>
           </div>
         </div>
@@ -4058,11 +4171,11 @@
             </div>
           </div>
           <div class="grid grid-cols-2 gap-2 text-center shrink-0">
-            <div class="bg-darkbg border border-gray-800 rounded-xl px-3.5 py-2">
+            <div class="bg-cardbg border border-white/10 rounded-xl px-3.5 py-2 glass-panel">
               <div class="text-lg font-extrabold text-white">${stats.uploadCount}</div>
               <div class="text-[10px] text-gray-400">Uploadů</div>
             </div>
-            <div class="bg-darkbg border border-gray-800 rounded-xl px-3.5 py-2">
+            <div class="bg-cardbg border border-white/10 rounded-xl px-3.5 py-2 glass-panel">
               <div class="text-lg font-extrabold text-red-400">❤️ ${stats.totalLikesReceived}</div>
               <div class="text-[10px] text-gray-400">Získaných lajků</div>
             </div>
@@ -4110,12 +4223,12 @@
       `).join("") : `<p class="text-xs text-gray-500 col-span-2">Zatím žádné odemčené odznaky. Podívej se níže, jak je získat!</p>`;
 
       document.getElementById("lockedBadgesGrid").innerHTML = stats.lockedBadges.length ? stats.lockedBadges.map(b => `
-        <div class="flex items-center gap-2.5 p-2.5 rounded-xl border border-gray-800 bg-gray-900/50 text-gray-400 opacity-75">
+        <div class="flex items-center gap-2.5 p-2.5 rounded-xl border border-white/10 bg-cardbg/50 text-gray-400 opacity-75">
           <span class="text-lg grayscale shrink-0">${b.icon}</span>
           <div class="min-w-0 flex-1">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-bold text-gray-300 truncate">${escapeHtml(b.name)}</span>
-              <span class="text-[9px] px-1.5 py-0.5 rounded bg-gray-800 text-gray-400 shrink-0">${escapeHtml(b.progress)}</span>
+              <span class="text-[9px] px-1.5 py-0.5 rounded bg-cardbg text-gray-400 shrink-0">${escapeHtml(b.progress)}</span>
             </div>
             <div class="text-[10px] text-gray-500 mt-0.5">${escapeHtml(b.desc)}</div>
           </div>
@@ -4238,7 +4351,7 @@
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="window.toggleSuggestionVote(${s.id})"
                 class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
-                  iVoted ? 'bg-amber-500/25 border-amber-400 text-amber-300' : 'bg-darkbg border-gray-700 text-gray-300 hover:border-amber-500/50'
+                  iVoted ? 'bg-amber-500/25 border-amber-400 text-amber-300' : 'bg-cardbg border-white/10 text-gray-300 hover:border-amber-500/50 hover:bg-[var(--color-card-surface-hover)]'
                 }">
                 👍 ${votes.length}
               </button>
@@ -4482,8 +4595,8 @@
         const lower = name.toLowerCase();
         document.getElementById("adminPane" + name).classList.toggle("hidden", lower !== tab);
         document.getElementById("admTab" + name).className = lower === tab
-          ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white cursor-pointer"
-          : "px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-800 text-gray-300 cursor-pointer";
+          ? "px-3 py-1.5 rounded-lg text-xs font-bold btn-primary cursor-pointer"
+          : "px-3 py-1.5 rounded-lg text-xs font-bold bg-cardbg border border-white/10 text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] cursor-pointer";
       });
     };
 
@@ -4508,11 +4621,11 @@
               <div class="text-xs font-bold text-white">${escapeHtml(u.realName)}</div>
               <div class="text-[10px] text-gray-500">${escapeHtml(em)}</div>
             </div>
-            <input id="nick-in-${idx}" type="text" value="${escapeHtml(origNick)}" placeholder="Vtipná přezdívka..." class="flex-1 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
-            <input id="tag-in-${idx}" type="text" value="${escapeHtml(origTag)}" placeholder="Tag (např. 🤡)" class="w-full sm:w-32 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
+            <input id="nick-in-${idx}" type="text" value="${escapeHtml(origNick)}" placeholder="Vtipná přezdívka..." class="flex-1 bg-cardbg/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-red-500/40" />
+            <input id="tag-in-${idx}" type="text" value="${escapeHtml(origTag)}" placeholder="Tag (např. 🤡)" class="w-full sm:w-32 bg-cardbg/50 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-red-500/40" />
             <div class="flex gap-1.5 shrink-0">
-              <button type="button" onclick="window.saveCustomNickname('${escapeHtml(em)}', ${idx})" class="bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg cursor-pointer">Uložit</button>
-              <button type="button" onclick="window.resetCustomNickname('${escapeHtml(em)}')" class="bg-gray-800 hover:bg-gray-700 text-gray-300 text-[11px] px-2.5 py-1.5 rounded-lg cursor-pointer">Reset</button>
+              <button type="button" onclick="window.saveCustomNickname('${escapeHtml(em)}', ${idx})" class="btn-primary px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer">Uložit</button>
+              <button type="button" onclick="window.resetCustomNickname('${escapeHtml(em)}')" class="bg-cardbg border border-white/10 px-2.5 py-1.5 rounded-lg text-[11px] text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] cursor-pointer">Reset</button>
             </div>
           </div>
         `;
@@ -4522,24 +4635,24 @@
       document.getElementById("adminTotalExams").textContent = state.exams.length;
 
       document.getElementById("adminNotesList").innerHTML = state.notes.length ? state.notes.map(n => `
-        <div class="bg-darkbg border border-gray-800 rounded-lg p-2.5 flex items-center justify-between gap-2 text-xs">
+        <div class="bg-cardbg border border-white/10 rounded-lg p-2.5 flex items-center justify-between gap-2 text-xs">
           <div class="truncate">
             <span class="font-bold text-red-400">[${n.subject}]</span>
             <span class="font-semibold ml-1">${escapeHtml(n.title)}</span>
             <div class="text-[10px] text-gray-500">Autor: ${escapeHtml(n.author)}</div>
           </div>
-          <button type="button" onclick="window.deleteNote(${n.id})" class="bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white px-2.5 py-1 rounded text-[11px] font-semibold shrink-0 cursor-pointer">Smazat</button>
+          <button type="button" onclick="window.deleteNote(${n.id})" class="bg-red-500/20 hover:bg-red-500/40 text-red-300 hover:text-white px-2.5 py-1 rounded text-[11px] font-semibold shrink-0 cursor-pointer transition-colors">Smazat</button>
         </div>
       `).join("") : `<p class="text-xs text-gray-500">Žádné nahrané materiály.</p>`;
 
       document.getElementById("adminExamsList").innerHTML = state.exams.length ? state.exams.map(e => `
-        <div class="bg-darkbg border border-gray-800 rounded-lg p-2.5 flex items-center justify-between gap-2 text-xs">
+        <div class="bg-cardbg border border-white/10 rounded-lg p-2.5 flex items-center justify-between gap-2 text-xs">
           <div class="truncate">
             <span class="font-bold text-red-400">[${e.subject}]</span>
             <span class="font-semibold ml-1">${escapeHtml(e.topic)}</span>
-            <div class="text-[10px] text-gray-500">Datum: ${e.date} • Autor: ${escapeHtml(e.author)}</div>
+            <div class="text-[10px] text-gray-500">Datum: <span class="tabular-nums font-mono">${e.date}</span> • Autor: ${escapeHtml(e.author)}</div>
           </div>
-          <button type="button" onclick="window.deleteExam(${e.id})" class="bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white px-2.5 py-1 rounded text-[11px] font-semibold shrink-0 cursor-pointer">Smazat</button>
+          <button type="button" onclick="window.deleteExam(${e.id})" class="bg-red-500/20 hover:bg-red-500/40 text-red-300 hover:text-white px-2.5 py-1 rounded text-[11px] font-semibold shrink-0 cursor-pointer transition-colors">Smazat</button>
         </div>
       `).join("") : `<p class="text-xs text-gray-500">Žádné termíny testů.</p>`;
     };
@@ -4863,18 +4976,18 @@
       const openCount = data.filter(report => report.status === "open").length;
       list.innerHTML = `<p class="text-[11px] text-gray-400">Otevřených: <strong class="text-amber-300">${openCount}</strong> z ${data.length}</p>`
         + data.map(report => `
-        <div class="bg-darkbg border ${report.status === "open" ? "border-amber-500/40" : "border-gray-800"} rounded-xl p-3 space-y-1.5">
+        <div class="bg-cardbg border ${report.status === "open" ? "border-amber-500/40" : "border-white/10"} rounded-xl p-3 space-y-1.5">
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <span class="font-bold text-amber-300">${escapeHtml(REPORT_REASONS[report.reason] || report.reason || "Nahlášení")}</span>
             <span class="text-gray-500">${report.class_code} · ${escapeHtml(report.subject || "")} · ${report.status === "open" ? "otevřené" : report.status === "resolved" ? "vyřešeno" : "zamítnuto"}</span>
           </div>
           <div class="text-xs font-semibold truncate">${escapeHtml(report.target_title || "")}</div>
           ${report.note ? `<div class="text-[11px] text-gray-400 whitespace-pre-wrap">${escapeHtml(report.note)}</div>` : ""}
-          <div class="text-[10px] text-gray-500">Nahlásil ${escapeHtml(report.reporter_email || "")} · ${new Date(report.created_at).toLocaleString("cs-CZ")}</div>
+          <div class="text-[10px] text-gray-500">Nahlásil ${escapeHtml(report.reporter_email || "")} · <span class="font-mono tabular-nums">${new Date(report.created_at).toLocaleString("cs-CZ")}</span></div>
           ${report.status === "open" ? `
             <div class="flex flex-wrap gap-1.5 pt-1">
-              <button type="button" onclick="window.moderationHide('${report.target_kind}', ${Number(report.target_id)}, ${Number(report.id)})" class="bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer">Skrýt obsah</button>
-              <button type="button" onclick="window.moderationDismiss(${Number(report.id)})" class="bg-gray-800 hover:bg-gray-700 text-gray-300 px-2.5 py-1 rounded text-[11px] cursor-pointer">Zamítnout</button>
+              <button type="button" onclick="window.moderationHide('${report.target_kind}', ${Number(report.target_id)}, ${Number(report.id)})" class="bg-red-500/20 hover:bg-red-500/40 text-red-300 hover:text-white px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer transition-colors">Skrýt obsah</button>
+              <button type="button" onclick="window.moderationDismiss(${Number(report.id)})" class="bg-cardbg border border-white/10 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] text-gray-300 px-2.5 py-1 rounded text-[11px] cursor-pointer transition-all duration-300">Zamítnout</button>
             </div>
           ` : ""}
         </div>
@@ -5095,6 +5208,948 @@
     };
 
     // ============================================================================
+    // LAZY LOADING UTILITIES
+    // ============================================================================
+    
+    /**
+     * Dynamicky načte skript pouze jednou a vrátí Promise, který se resolvne až po načtení.
+     * Příklad: await loadScriptOnce('assets/qrcode-generator.js'); QRCode.toDataURL(...);
+     */
+    window.loadScriptOnce = (function() {
+      const loadedScripts = new Map();
+      
+      return function loadScriptOnce(src) {
+        if (loadedScripts.has(src)) {
+          return loadedScripts.get(src);
+        }
+        
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = src;
+          script.async = true;
+          script.onload = () => resolve(true);
+          script.onerror = () => reject(new Error(`Failed to load script: ${src}`));
+          document.head.appendChild(script);
+        });
+        
+        loadedScripts.set(src, promise);
+        return promise;
+      };
+    })();
+
+    // ============================================================================
+    // UNIFIED AI CONTEXT PANEL
+    // ============================================================================
+    
+    /**
+     * Unified AI Context Panel - replaces scattered AI buttons across the UI.
+     * Provides 3 actions: Vysvětlit stručně, Výtah z poznámek, Vygenerovat zkušební otázky.
+     * Context-aware: works with active subject, selected notes, or quick capture.
+     */
+    window.AIContextPanel = (function() {
+      let panel = null;
+      let isOpen = false;
+      let currentContext = null; // { type: 'subject'|'notes'|'quick', subject, noteIds, text }
+      
+      function createPanel() {
+        if (panel) return panel;
+        
+        panel = document.createElement('div');
+        panel.id = 'aiContextPanel';
+        panel.className = 'fixed bottom-4 right-4 z-50 w-full max-w-sm md:max-w-md';
+        panel.innerHTML = `
+          <div class="bg-cardbg border border-white/10 rounded-2xl shadow-2xl overflow-hidden backdrop-blur-xl animate-slide-up" role="dialog" aria-label="AI asistent">
+            <!-- Header -->
+            <div class="flex items-center justify-between p-4 border-b border-white/5 bg-gradient-to-r from-red-600/20 to-transparent">
+              <div class="flex items-center gap-3">
+                <div class="p-2 bg-red-600/30 rounded-xl">
+                  <i class="icon-zap ui-icon text-red-400" aria-hidden="true"></i>
+                </div>
+                <div>
+                  <p class="font-semibold text-white">AI Asistent</p>
+                  <p class="text-xs text-gray-400" id="aiContextLabel">Kontext: —</p>
+                </div>
+              </div>
+              <button type="button" onclick="window.AIContextPanel.close()" 
+                class="p-2 hover:bg-white/5 rounded-xl transition text-gray-400 hover:text-white" aria-label="Zavřít">
+                <i class="icon-x ui-icon" aria-hidden="true"></i>
+              </button>
+            </div>
+            
+            <!-- Actions -->
+            <div class="p-3 space-y-2" id="aiContextActions">
+              <!-- Actions rendered dynamically -->
+            </div>
+            
+            <!-- Output -->
+            <div id="aiContextOutput" class="px-4 pb-4 hidden" aria-live="polite"></div>
+            
+            <!-- Loading -->
+            <div id="aiContextLoading" class="px-4 py-3 hidden flex items-center gap-3 text-gray-400">
+              <div class="w-5 h-5 border-2 border-red-500 border-t-transparent rounded-full animate-spin"></div>
+              <span>AI přemýšlí...</span>
+            </div>
+          </div>
+          
+          <!-- Floating trigger button when panel is closed -->
+          <button type="button" id="aiContextTrigger" onclick="window.AIContextPanel.open()" 
+            class="fixed bottom-4 right-4 z-40 p-3 bg-red-600 hover:bg-red-500 text-white rounded-2xl shadow-lg shadow-red-600/30 transition transform hover:scale-105"
+            aria-label="Otevřít AI asistenta" aria-expanded="false">
+            <i class="icon-zap ui-icon" aria-hidden="true"></i>
+            <span class="sr-only">AI asistent</span>
+          </button>
+        `;
+        
+        document.body.appendChild(panel);
+        return panel;
+      }
+      
+      function updateContextLabel() {
+        const label = document.getElementById('aiContextLabel');
+        if (!label || !currentContext) {
+          if (label) label.textContent = 'Kontext: —';
+          return;
+        }
+        
+        switch (currentContext.type) {
+          case 'subject':
+            const subj = getSubjectInfo(currentContext.subject);
+            label.textContent = `Předmět: ${subj.code} — ${subj.name}`;
+            break;
+          case 'notes':
+            label.textContent = `Vybraných poznámek: ${currentContext.noteIds?.length || 0}`;
+            break;
+          case 'quick':
+            label.textContent = 'Rychlý vstup';
+            break;
+          default:
+            label.textContent = 'Kontext: —';
+        }
+      }
+      
+      function renderActions() {
+        const container = document.getElementById('aiContextActions');
+        if (!container) return;
+        
+        const actions = [
+          {
+            id: 'explain',
+            icon: 'lightbulb',
+            title: 'Vysvětlit stručně',
+            desc: 'Jednoduché vysvětlení na příkladu',
+            handler: () => handleAction('explain')
+          },
+          {
+            id: 'extract',
+            icon: 'file-pen-line',
+            title: 'Výtah z poznámek',
+            desc: 'Klíčové body z vybraných materiálů',
+            handler: () => handleAction('extract')
+          },
+          {
+            id: 'quiz',
+            icon: 'list-checks',
+            title: 'Zkušební otázky',
+            desc: 'Generuj otázky pro procvičování',
+            handler: () => handleAction('quiz')
+          }
+        ];
+        
+        container.innerHTML = actions.map(action => `
+          <button type="button" onclick="window.AIContextPanel.runAction('${action.id}')" 
+            class="ai-action-btn w-full text-left p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 transition-all duration-200 group flex items-center gap-3"
+            data-action="${action.id}">
+            <div class="p-2 bg-red-600/20 rounded-lg group-hover:bg-red-600/40 transition">
+              <i class="icon-${action.icon} ui-icon text-red-400" aria-hidden="true"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="font-medium text-white truncate">${action.title}</p>
+              <p class="text-xs text-gray-400 truncate">${action.desc}</p>
+            </div>
+            <i class="icon-chevron-right ui-icon text-gray-500 group-hover:text-red-400 transition" aria-hidden="true"></i>
+          </button>
+        `).join('');
+      }
+      
+      async function handleAction(actionId) {
+        const output = document.getElementById('aiContextOutput');
+        const loading = document.getElementById('aiContextLoading');
+        
+        // Show loading
+        output.classList.add('hidden');
+        loading.classList.remove('hidden');
+        
+        try {
+          const apiKey = getActiveGeminiKey();
+          if (!apiKey) {
+            window.toggleModal('settingsModal');
+            loading.classList.add('hidden');
+            return;
+          }
+          
+          let prompt = '';
+          let parts = [];
+          
+          switch (actionId) {
+            case 'explain':
+              prompt = buildExplainPrompt();
+              break;
+            case 'extract':
+              prompt = buildExtractPrompt();
+              break;
+            case 'quiz':
+              prompt = buildQuizPrompt();
+              break;
+          }
+          
+          parts = [{ text: prompt }];
+          
+          // Add context data (notes, subject info, etc.)
+          if (currentContext) {
+            if (currentContext.type === 'subject' || currentContext.type === 'notes') {
+              const noteIds = currentContext.noteIds || 
+                Array.from(document.querySelectorAll(".note-checkbox:checked")).map(cb => Number(cb.dataset.noteId));
+              const notes = state.notes.filter(n => noteIds.includes(n.id));
+              
+              notes.forEach(n => {
+                const imgs = n.images && n.images.length ? n.images : parseNoteImages(n.imageData);
+                parts.push({ text: `\n--- Podklad: "${n.title}" (${n.type}) ---\n${n.content || "(Přiložené fotky níže)"}` });
+                imgs.forEach(imgDataUrl => {
+                  if (imgDataUrl.startsWith("data:image/")) {
+                    const [meta, base64Data] = imgDataUrl.split(",");
+                    const mimeMatch = meta.match(/:(.*?);/);
+                    parts.push({ inline_data: { mime_type: mimeMatch ? mimeMatch[1] : "image/jpeg", data: base64Data } });
+                  }
+                });
+              });
+            } else if (currentContext.type === 'quick') {
+              parts.push({ text: `\n--- Rychlý vstup uživatele ---\n${currentContext.text}` });
+            }
+          }
+          
+          const result = await callGeminiWithFallback(apiKey, parts);
+          
+          loading.classList.add('hidden');
+          
+          if (result.text) {
+            output.innerHTML = `<div class="ai-formatted-output">${renderFormattedAIOutput(result.text)}</div>`;
+            output.classList.remove('hidden');
+          } else {
+            output.innerHTML = `<p class="text-red-400 font-semibold p-4">❌ Chyba AI: ${escapeHtml(result.error)}</p>`;
+            output.classList.remove('hidden');
+          }
+        } catch (error) {
+          loading.classList.add('hidden');
+          output.innerHTML = `<p class="text-red-400 font-semibold p-4">❌ Chyba: ${escapeHtml(error.message)}</p>`;
+          output.classList.remove('hidden');
+        }
+      }
+      
+      function buildExplainPrompt() {
+        const subj = currentContext?.subject ? getSubjectInfo(currentContext.subject) : { code: '', name: '' };
+        return `Jsi učitel pro třídu ${activeClass}, předmět ${subj.code} - ${subj.name}.
+Vysvětli téma STRUČNĚ a NA PŘÍKLADECH pro středoškoláka.
+Používej LaTeX pro vzorce ($...$). Ve fyzice g = 10 m/s².
+Struktura:
+## 🎯 Klíčová myšlenka (1 věta)
+## 📚 Co to je (2-3 věty)
+## 💡 Příklad z praxe
+## ⚠️ Časté chyby`;
+      }
+      
+      function buildExtractPrompt() {
+        return `Jsi studijní asistent. Vytvoř VÝTAH z přiložených poznámek a fotek.
+Rozděl do:
+## 🔑 Klíčová pojmy a definice
+## 📐 Vzorce a pravidla (v LaTeX $...$)
+## 📝 Důležité příklady / postupy
+## ✅ Checklist: co si pamatovat na zkoušku
+Buď konkrétni, použij body, vynech nepodstatné.`;
+      }
+      
+      function buildQuizPrompt() {
+        const subj = currentContext?.subject ? getSubjectInfo(currentContext.subject) : { code: '', name: '' };
+        return `Jsi učitel pro ${subj.code} - ${subj.name} (třída ${activeClass}).
+Vytvoř 5-8 ZKUŠEBNÍCH OTÁZEK z materiálů.
+Typy: multiple choice (A-D), doplnění, krátká odpověď.
+Na konec přidej ŘEŠENÍ s vysvětlením.
+Formát:
+### Otázka 1
+**Typ:** Multiple choice
+**Otázka:** ...
+A) ... B) ... C) ... D) ...
+---
+### ŘEŠENÍ
+1. **Správná:** A - **Důvod:** ...`;
+      }
+      
+      return {
+        init() {
+          createPanel();
+          renderActions();
+          // Keyboard shortcut: Alt+A
+          document.addEventListener('keydown', (e) => {
+            if (e.altKey && e.key === 'a') {
+              e.preventDefault();
+              this.toggle();
+            }
+          });
+        },
+        
+        open(context = null) {
+          if (context) {
+            currentContext = context;
+          } else if (!currentContext) {
+            // Default to active subject
+            currentContext = { type: 'subject', subject: activeSubject };
+          }
+          
+          const panelEl = document.getElementById('aiContextPanel');
+          const trigger = document.getElementById('aiContextTrigger');
+          
+          if (panelEl) {
+            panelEl.querySelector('div').classList.remove('hidden');
+            updateContextLabel();
+            renderActions();
+          }
+          if (trigger) trigger.style.display = 'none';
+          isOpen = true;
+        },
+        
+        close() {
+          const panelEl = document.getElementById('aiContextPanel');
+          const trigger = document.getElementById('aiContextTrigger');
+          
+          if (panelEl) {
+            panelEl.querySelector('div').classList.add('hidden');
+          }
+          if (trigger) trigger.style.display = 'flex';
+          isOpen = false;
+        },
+        
+        toggle() {
+          if (isOpen) this.close();
+          else this.open();
+        },
+        
+        setContext(context) {
+          currentContext = context;
+          updateContextLabel();
+          if (isOpen) renderActions();
+        },
+        
+        runAction(actionId) {
+          handleAction(actionId);
+        }
+      };
+    })();
+
+    // ============================================================================
+    // QUICK CAPTURE - Rychlý inbox pro poznámky/úkoly
+    // ============================================================================
+    
+    window.QuickCapture = (function() {
+      const STORAGE_KEY = 'studyhub_quick_capture';
+      let inbox = [];
+      let isInitialized = false;
+      
+      function loadInbox() {
+        try {
+          const stored = localStorage.getItem(STORAGE_KEY);
+          inbox = stored ? JSON.parse(stored) : [];
+        } catch (e) {
+          inbox = [];
+        }
+      }
+      
+      function saveInbox() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(inbox));
+      }
+      
+      function renderInbox() {
+        const container = document.getElementById('quickCaptureInbox');
+        if (!container) return;
+        
+        if (inbox.length === 0) {
+          container.innerHTML = `
+            <div class="text-center py-6 text-gray-500">
+              <i class="icon-inbox ui-icon mx-auto mb-2 opacity-30" aria-hidden="true"></i>
+              <p class="text-xs">Inbox je prázdný</p>
+              <p class="text-[10px] mt-1">Stiskni Alt+N pro rychlou poznámku</p>
+            </div>
+          `;
+          return;
+        }
+        
+        container.innerHTML = inbox.map((item, index) => `
+          <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-start gap-3 animate-slide-up" data-index="${index}">
+            <div class="flex-1 min-w-0">
+              <p class="text-sm text-white truncate">${escapeHtml(item.text)}</p>
+              <p class="text-[10px] text-gray-400 mt-1 font-mono tabular-nums">${formatTime(item.createdAt)}</p>
+            </div>
+            <div class="flex flex-col gap-1.5 shrink-0">
+              <button type="button" onclick="window.QuickCapture.convertToNote(${index})" 
+                class="text-[10px] px-2 py-1 bg-red-600/30 hover:bg-red-600/50 text-red-300 border border-red-500/30 rounded-lg transition cursor-pointer">
+                → Do předmětu
+              </button>
+              <button type="button" onclick="window.QuickCapture.convertToExam(${index})" 
+                class="text-[10px] px-2 py-1 bg-amber-600/30 hover:bg-amber-600/50 text-amber-300 border border-amber-500/30 rounded-lg transition cursor-pointer">
+                → Ke zkoušce
+              </button>
+              <button type="button" onclick="window.QuickCapture.remove(${index})" 
+                class="text-[10px] px-2 py-1 bg-cardbg hover:bg-[var(--color-card-surface-hover)] text-gray-300 border border-white/10 rounded-lg transition-all duration-300 cursor-pointer">
+                Smazat
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+      
+      function formatTime(timestamp) {
+        const date = new Date(timestamp);
+        return date.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+      }
+      
+      function add(text) {
+        if (!text.trim()) return;
+        inbox.unshift({
+          id: Date.now() + Math.random(),
+          text: text.trim(),
+          createdAt: Date.now()
+        });
+        saveInbox();
+        renderInbox();
+      }
+      
+      function remove(index) {
+        inbox.splice(index, 1);
+        saveInbox();
+        renderInbox();
+      }
+      
+      function convertToNote(index) {
+        const item = inbox[index];
+        if (!item) return;
+        
+        // Open subject selection modal
+        window.toggleModal('quickCaptureSubjectModal');
+        window.QuickCapture._pendingConversion = { index, type: 'note', text: item.text };
+      }
+      
+      function convertToExam(index) {
+        const item = inbox[index];
+        if (!item) return;
+        
+        window.toggleModal('quickCaptureExamModal');
+        window.QuickCapture._pendingConversion = { index, type: 'exam', text: item.text };
+      }
+      
+      function confirmConversion(subjectCode) {
+        const pending = window.QuickCapture._pendingConversion;
+        if (!pending) return;
+        
+        if (pending.type === 'note') {
+          // Add as note to subject
+          const note = {
+            id: Date.now(),
+            subject: subjectCode,
+            title: pending.text.slice(0, 50),
+            content: pending.text,
+            type: 'quick-capture',
+            createdAt: new Date().toISOString(),
+            images: []
+          };
+          state.notes.unshift(note);
+          
+          // Sync to Supabase if logged in
+          if (currentUser && sb) {
+            sb.from('notes').insert([{
+              user_id: currentUser.id,
+              subject: subjectCode,
+              title: note.title,
+              content: note.content,
+              type: 'quick-capture',
+              images: []
+            }]).catch(console.error);
+          }
+          
+          renderAll();
+        } else if (pending.type === 'exam') {
+          // Parse text for exam topic and date (simple heuristic)
+          const topic = pending.text.slice(0, 80);
+          const exam = {
+            id: Date.now(),
+            subject: subjectCode,
+            topic: topic,
+            date: new Date().toISOString().split('T')[0],
+            createdAt: new Date().toISOString()
+          };
+          state.exams.unshift(exam);
+          
+          if (currentUser && sb) {
+            sb.from('exams').insert([{
+              user_id: currentUser.id,
+              subject: subjectCode,
+              topic: topic,
+              date: exam.date
+            }]).catch(console.error);
+          }
+          
+          renderAll();
+        }
+        
+        remove(pending.index);
+        window.QuickCapture._pendingConversion = null;
+        window.toggleModal('quickCaptureSubjectModal');
+        window.toggleModal('quickCaptureExamModal');
+      }
+      
+      function init() {
+        if (isInitialized) return;
+        loadInbox();
+        renderInbox();
+        
+        // Keyboard shortcut: Alt+N
+        document.addEventListener('keydown', (e) => {
+          if (e.altKey && e.key === 'n') {
+            e.preventDefault();
+            openInput();
+          }
+        });
+        
+        isInitialized = true;
+      }
+      
+      function openInput() {
+        const input = prompt('Rychlá poznámka / úkol (Alt+N):', '');
+        if (input) add(input);
+      }
+      
+      return {
+        init,
+        add,
+        remove,
+        convertToNote,
+        convertToExam,
+        confirmConversion,
+        getInbox: () => inbox,
+        openInput
+      };
+    })();
+
+    // ============================================================================
+    // FOCUS MODE - Studuji / Nerušit s Pomodoro timerem
+    // ============================================================================
+    
+    window.FocusMode = (function() {
+      let isActive = false;
+      let timerInterval = null;
+      let timeLeft = 25 * 60; // 25 minutes default (Pomodoro)
+      let timerMode = 'pomodoro'; // 'pomodoro' | 'deepwork'
+      let originalVolume = 1;
+      let wasMuted = false;
+      
+      const DURATIONS = {
+        pomodoro: 25 * 60,
+        deepwork: 50 * 60
+      };
+      
+      function updateUI() {
+        const badge = document.getElementById('focusModeBadge');
+        const timer = document.getElementById('focusModeTimer');
+        const toggle = document.getElementById('focusModeToggle');
+        const timerDisplay = document.getElementById('focusModeTimerDisplay');
+        
+        if (badge) {
+          if (isActive) {
+            badge.classList.remove('hidden');
+            badge.classList.add('inline-flex');
+          } else {
+            badge.classList.add('hidden');
+            badge.classList.remove('inline-flex');
+          }
+        }
+        
+        if (timer) {
+          if (isActive) {
+            timer.classList.remove('hidden');
+            timer.classList.add('inline-flex');
+          } else {
+            timer.classList.add('hidden');
+            timer.classList.remove('inline-flex');
+          }
+        }
+        
+        if (toggle) {
+          toggle.setAttribute('aria-pressed', isActive.toString());
+          if (isActive) {
+            toggle.classList.add('bg-red-600', 'text-white');
+            toggle.classList.remove('bg-cardbg', 'text-gray-300', 'border-white/10');
+          } else {
+            toggle.classList.remove('bg-red-600', 'text-white');
+            toggle.classList.add('bg-cardbg', 'text-gray-300', 'border-white/10');
+          }
+        }
+        
+        if (timerDisplay) {
+          const mins = Math.floor(timeLeft / 60);
+          const secs = timeLeft % 60;
+          timerDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+      }
+      
+      function muteSounds() {
+        // Store original volume
+        originalVolume = window.soundVolume || 1;
+        wasMuted = window.soundMuted || false;
+        
+        // Mute all sounds
+        window.soundVolume = 0;
+        window.soundMuted = true;
+        
+        // Pause any playing audio elements
+        document.querySelectorAll('audio').forEach(audio => {
+          audio.pause();
+        });
+      }
+      
+      function restoreSounds() {
+        window.soundVolume = originalVolume;
+        window.soundMuted = wasMuted;
+      }
+      
+      function startTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        
+        timerInterval = setInterval(() => {
+          timeLeft--;
+          updateUI();
+          
+          if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            // Timer complete - play notification
+            if (!window.soundMuted) {
+              playSound('sounds/vine-boom (1).mp3');
+            }
+            // Optional: auto-switch to break or stop
+            timeLeft = DURATIONS[timerMode];
+            updateUI();
+          }
+        }, 1000);
+      }
+      
+      function pauseTimer() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+      }
+      
+      function resetTimer() {
+        pauseTimer();
+        timeLeft = DURATIONS[timerMode];
+        updateUI();
+      }
+      
+      function setMode(mode) {
+        timerMode = mode;
+        if (!timerInterval) {
+          timeLeft = DURATIONS[mode];
+          updateUI();
+        }
+        
+        // Update button states
+        document.querySelectorAll('[data-focus-mode]').forEach(btn => {
+          btn.classList.toggle('bg-red-600', btn.dataset.focusMode === mode);
+          btn.classList.toggle('text-white', btn.dataset.focusMode === mode);
+          btn.classList.toggle('bg-cardbg', btn.dataset.focusMode !== mode);
+          btn.classList.toggle('text-gray-300', btn.dataset.focusMode !== mode);
+        });
+      }
+      
+      function toggle() {
+        if (isActive) {
+          deactivate();
+        } else {
+          activate();
+        }
+      }
+      
+      function activate() {
+        isActive = true;
+        muteSounds();
+        startTimer();
+        updateUI();
+        
+        // Show notification
+        if (window.showToast) {
+          window.showToast('Focus Mode aktivován', `Pomodoro ${timerMode === 'pomodoro' ? '25 min' : '50 min Deep Work'}`, 'success');
+        }
+      }
+      
+      function deactivate() {
+        isActive = false;
+        pauseTimer();
+        restoreSounds();
+        updateUI();
+        
+        if (window.showToast) {
+          window.showToast('Focus Mode vypnut', 'Zvuky a notifikace obnoveny', 'info');
+        }
+      }
+      
+      function init() {
+        // Create UI elements if they don't exist
+        createUI();
+        
+        // Keyboard shortcut: Alt+F
+        document.addEventListener('keydown', (e) => {
+          if (e.altKey && e.key === 'f') {
+            e.preventDefault();
+            toggle();
+          }
+        });
+        
+        updateUI();
+      }
+      
+      function createUI() {
+        // Timer panel HTML (will be inserted into topbar)
+        const timerPanel = document.createElement('div');
+        timerPanel.id = 'focusModeTimer';
+        timerPanel.className = 'hidden items-center gap-2 bg-cardbg border border-red-500/30 rounded-xl px-3 py-1.5 ml-2 glass-panel';
+        timerPanel.innerHTML = `
+          <span id="focusModeTimerDisplay" class="font-mono tabular-nums text-red-300 text-sm font-semibold">25:00</span>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="window.FocusMode.pauseTimer()" class="p-1.5 hover:bg-white/10 rounded transition-colors" aria-label="Pauza">
+              <i class="icon-pause ui-icon text-red-300" aria-hidden="true"></i>
+            </button>
+            <button type="button" onclick="window.FocusMode.startTimer()" class="p-1.5 hover:bg-white/10 rounded transition-colors" aria-label="Start">
+              <i class="icon-play ui-icon text-red-300" aria-hidden="true"></i>
+            </button>
+            <button type="button" onclick="window.FocusMode.resetTimer()" class="p-1.5 hover:bg-white/10 rounded transition-colors" aria-label="Reset">
+              <i class="icon-rotate-ccw ui-icon text-red-300" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div class="flex items-center gap-1 ml-1 border-l border-red-500/30 pl-2">
+            <button type="button" data-focus-mode="pomodoro" onclick="window.FocusMode.setMode('pomodoro')" 
+              class="text-[10px] px-1.5 py-0.5 rounded bg-red-600 text-white cursor-pointer transition-colors hover:bg-red-500">25m</button>
+            <button type="button" data-focus-mode="deepwork" onclick="window.FocusMode.setMode('deepwork')" 
+              class="text-[10px] px-1.5 py-0.5 rounded bg-cardbg border border-white/10 text-gray-300 hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] cursor-pointer transition-all duration-300">50m</button>
+          </div>
+        `;
+        
+        // Badge for profile/indicator
+        const badge = document.createElement('span');
+        badge.id = 'focusModeBadge';
+        badge.className = 'hidden inline-flex items-center gap-1 px-2 py-0.5 bg-red-600/30 border border-red-500/50 rounded-full text-red-300 text-[10px] font-bold';
+        badge.innerHTML = `
+          <span class="w-1.5 h-1.5 bg-red-400 rounded-full animate-pulse"></span>
+          Focus
+        `;
+        
+        // Store for later insertion
+        window.FocusMode._timerPanel = timerPanel;
+        window.FocusMode._badge = badge;
+      }
+      
+      return {
+        init,
+        toggle,
+        activate,
+        deactivate,
+        startTimer: () => { if (!timerInterval) startTimer(); },
+        pauseTimer,
+        resetTimer,
+        setMode,
+        isActive: () => isActive,
+        getTimeLeft: () => timeLeft,
+        getMode: () => timerMode
+      };
+    })();
+
+    // ============================================================================
+    // NEXT CLASS & DEADLINE WIDGET
+    // ============================================================================
+    
+    window.NextClassWidget = (function() {
+      let updateInterval = null;
+      
+      function getNextLesson() {
+        const now = new Date();
+        const today = now.getDay(); // 0 = Sunday
+        const dayCodes = ["", "Po", "Út", "St", "Čt", "Pá", "", ""];
+        const day = dayCodes[today];
+        
+        if (!day) return null; // Weekend
+        
+        const timetable = getTimetable(activeClass, activeGroup);
+        const slots = timetable[day] || [];
+        const weekActive = isActualWeekActive();
+        
+        for (let i = 0; i < slots.length; i++) {
+          const code = slots[i];
+          if (!code) continue;
+          
+          const change = weekActive && day ? getActualChange(activeClass, activeGroup, day, i) : null;
+          if (change && change.kind === 'odpadlo') continue;
+          
+          const match = PERIOD_TIMES[i]?.match(/\((\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})\)/);
+          if (!match) continue;
+          
+          const start = Number(match[1]) * 60 + Number(match[2]);
+          const end = Number(match[3]) * 60 + Number(match[4]);
+          const nowMinutes = now.getHours() * 60 + now.getMinutes();
+          
+          const subject = getSubjectInfo(code);
+          
+          return {
+            subject,
+            period: i + 1,
+            start,
+            end,
+            nowMinutes,
+            isCurrent: nowMinutes >= start && nowMinutes < end,
+            isNext: nowMinutes < start,
+            room: getRoomForPeriod(day, i),
+            change
+          };
+        }
+        
+        return null;
+      }
+      
+      function getNextExam() {
+        const now = new Date();
+        const sortedExams = [...state.exams]
+          .map(e => ({ ...e, diffDays: getExamUrgency(e.date) }))
+          .filter(e => e.diffDays >= 0 && isInActiveClass(e))
+          .sort((a, b) => a.diffDays - b.diffDays);
+        
+        return sortedExams[0] || null;
+      }
+      
+      function getRoomForPeriod(day, period) {
+        // Simplified - could be extended with actual room data
+        return 'Učebna: —';
+      }
+      
+      function formatCountdown(targetMinutes, nowMinutes) {
+        const diff = targetMinutes - nowMinutes;
+        if (diff <= 0) return 'Právě probíhá';
+        
+        const hours = Math.floor(diff / 60);
+        const mins = diff % 60;
+        
+        if (hours > 0) return `${hours}h ${mins}min`;
+        return `${mins}min`;
+      }
+      
+      function render() {
+        const container = document.getElementById('nextClassWidget');
+        if (!container) return;
+        
+        const nextLesson = getNextLesson();
+        const nextExam = getNextExam();
+        const now = new Date();
+        const nowMinutes = now.getHours() * 60 + now.getMinutes();
+        
+        let html = '';
+        
+        // Left/Top: Next Class
+        if (nextLesson) {
+          const countdown = nextLesson.isCurrent ? 'Právě probíhá' : formatCountdown(nextLesson.start, nowMinutes);
+          const statusClass = nextLesson.isCurrent ? 'text-red-400' : 'text-amber-400';
+          const statusIcon = nextLesson.isCurrent ? '●' : '○';
+          
+          html += `
+            <div class="bg-cardbg border border-white/10 rounded-2xl p-4 flex-1 min-w-0">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">PŘÍŠTÍ HODINA</span>
+                <span class="font-mono tabular-nums text-xs ${statusClass}">${statusIcon} ${countdown}</span>
+              </div>
+              <div class="space-y-1">
+                <p class="font-bold text-white text-lg truncate">${nextLesson.subject.name}</p>
+                <p class="text-xs text-gray-400">${nextLesson.subject.code} · ${nextLesson.period}. hodina</p>
+                <p class="text-xs text-gray-500 font-mono tabular-nums">${PERIOD_TIMES[nextLesson.period - 1]?.match(/\(([^)]+)\)/)?.[1] || ''} – ${nextLesson.room}</p>
+              </div>
+            </div>
+          `;
+        } else {
+          html += `
+            <div class="bg-cardbg border border-white/10 rounded-2xl p-4 flex-1 min-w-0 text-center text-gray-500">
+              <i class="icon-calendar-off ui-icon mx-auto mb-2 opacity-30" aria-hidden="true"></i>
+              <p class="text-sm">Volno – žádné další hodiny dnes</p>
+            </div>
+          `;
+        }
+        
+        // Right/Bottom: Next Exam/Deadline
+        if (nextExam) {
+          const diffDays = nextExam.diffDays;
+          let urgencyClass = 'text-amber-400';
+          let urgencyLabel = 'za ' + diffDays + ' dní';
+          
+          if (diffDays === 0) {
+            urgencyClass = 'text-red-400 animate-pulse';
+            urgencyLabel = 'DNES!';
+          } else if (diffDays === 1) {
+            urgencyClass = 'text-red-400';
+            urgencyLabel = 'ZÍTRA!';
+          }
+          
+          html += `
+            <div class="bg-cardbg border border-white/10 rounded-2xl p-4 flex-1 min-w-0">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">Nejbližší zkouška</span>
+                <span class="font-mono tabular-nums text-xs ${urgencyClass}">${urgencyLabel}</span>
+              </div>
+              <div class="space-y-1">
+                <p class="font-bold text-white text-lg truncate">${escapeHtml(nextExam.topic)}</p>
+                <p class="text-xs text-gray-400">${nextExam.subject}</p>
+                <p class="text-xs text-gray-500 font-mono tabular-nums">${formatDate(nextExam.date)}</p>
+              </div>
+            </div>
+          `;
+        } else {
+          html += `
+            <div class="bg-cardbg border border-white/10 rounded-2xl p-4 flex-1 min-w-0 text-center text-gray-500">
+              <i class="icon-check-circle-2 ui-icon mx-auto mb-2 opacity-30" aria-hidden="true"></i>
+              <p class="text-sm">Žádné nadcházející zkoušky</p>
+            </div>
+          `;
+        }
+        
+        container.innerHTML = html;
+      }
+      
+      function formatDate(dateStr) {
+        const date = new Date(dateStr + 'T00:00:00');
+        return date.toLocaleDateString('cs-CZ', { weekday: 'short', day: 'numeric', month: 'short' });
+      }
+      
+      function startAutoUpdate() {
+        if (updateInterval) clearInterval(updateInterval);
+        updateInterval = setInterval(render, 30000); // Update every 30 seconds
+        render(); // Initial render
+      }
+      
+      function stopAutoUpdate() {
+        if (updateInterval) clearInterval(updateInterval);
+        updateInterval = null;
+      }
+      
+      return {
+        render,
+        startAutoUpdate,
+        stopAutoUpdate,
+        getNextLesson,
+        getNextExam
+      };
+    })();
+
+    // ============================================================================
     // ROZVRH, MODALY A UTILITY
     // ============================================================================
     // ============================================================================
@@ -5287,6 +6342,11 @@
       renderGlobalChat();
       renderGlobalSearch();
       if (changed && currentUser) initRealtimeChannel();
+      
+      // Dispatch classChanged event for new modules
+      if (changed) {
+        window.dispatchEvent(new CustomEvent('classChanged', { detail: { classCode: next } }));
+      }
     };
 
     window.setActiveGroup = function(group) {
@@ -5995,19 +7055,19 @@
         return;
       }
 
-      let html = `<table class="w-full border-collapse text-center text-xs"><caption class="sr-only">Týdenní rozvrh třídy ${escapeHtml(activeClass)}, skupina ${activeGroup}</caption><thead><tr><th scope="col" class="p-2 border border-gray-800 bg-gray-900">Den</th>`;
-      PERIOD_TIMES.forEach(period => { html += `<th scope="col" class="p-2 border border-gray-800 bg-gray-900 text-[10px] text-gray-400">${period}</th>`; });
+      let html = `<table class="w-full border-collapse text-center text-xs font-mono tabular-nums"><caption class="sr-only">Týdenní rozvrh třídy ${escapeHtml(activeClass)}, skupina ${activeGroup}</caption><thead><tr><th scope="col" class="p-2 border border-white/10 bg-surface-900">Den</th>`;
+      PERIOD_TIMES.forEach(period => { html += `<th scope="col" class="p-2 border border-white/10 bg-surface-900 text-[10px] text-gray-400">${period}</th>`; });
       html += `</tr></thead><tbody>`;
       Object.entries(timetable).forEach(([day, slots]) => {
         const dayDate = weekDates[day];
-        html += `<tr><th scope="row" class="p-2 border border-gray-800 font-bold bg-gray-900"><span class="block">${day}</span>${dayDate ? `<span class="block text-[9px] font-normal text-gray-500">${dayDate.getDate()}. ${dayDate.getMonth() + 1}.</span>` : ""}</th>`;
+        html += `<tr><th scope="row" class="p-2 border border-white/10 font-bold bg-surface-900"><span class="block">${day}</span>${dayDate ? `<span class="block text-[9px] font-normal text-gray-500 tabular-nums">${dayDate.getDate()}. ${dayDate.getMonth() + 1}.</span>` : ""}</th>`;
         slots.forEach((code, index) => {
           // Změna rozvrhu pro aktuální týden (suplování / odpadá / změna učebny).
           const weekChange = getActualChange(activeClass, activeGroup, day, index);
           const cancelledCode = weekChange && weekChange.kind === "odpadlo" ? String(weekChange.from || "") : "";
           const cellCode = code || cancelledCode;
           if (!cellCode) {
-            html += `<td class="p-2 border border-gray-800 bg-darkbg/40"></td>`;
+            html += `<td class="p-2 border border-white/10 bg-surface-950/40"></td>`;
             return;
           }
           const detail = getActualDetail(activeClass, activeGroup, day, index);
@@ -6030,7 +7090,7 @@
           const isCancelled = (weekChange && weekChange.kind === "odpadlo") || changes.cancelled;
           const cellClasses = ["timetable-cell", isCancelled ? "is-cancelled" : "", flags ? "has-change" : ""].filter(Boolean).join(" ");
           const tooltip = weekChange ? weekChange.info : changes.cancelled ? changes.cancelled.lesson_info : changes.room ? changes.room.lesson_info : changes.substitute ? changes.substitute.lesson_info : `${subjectName}${room ? " · učebna " + room : ""}`;
-          html += `<td class="p-1 border border-gray-800"><button type="button" class="${cellClasses}" title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(day)}, ${index + 1}. hodina, ${escapeHtml(subjectName)}${room ? ", učebna " + escapeHtml(room) : ""}${changeLabel ? ", " + escapeHtml(changeLabel) : ""}. Otevřít předmět." onclick="window.selectSubject('${escapeHtml(cellCode)}')"><span class="font-bold text-white">${escapeHtml(cellCode)}</span><span class="text-[10px] text-gray-300">${escapeHtml(teacher)}${room ? " · " + escapeHtml(String(room).slice(0, 22)) : ""}</span>${flags}</button></td>`;
+          html += `<td class="p-1 border border-white/10"><button type="button" class="${cellClasses}" title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(day)}, ${index + 1}. hodina, ${escapeHtml(subjectName)}${room ? ", učebna " + escapeHtml(room) : ""}${changeLabel ? ", " + escapeHtml(changeLabel) : ""}. Otevřít předmět." onclick="window.selectSubject('${escapeHtml(cellCode)}')"><span class="font-bold text-white tabular-nums">${escapeHtml(cellCode)}</span><span class="text-[10px] text-gray-300">${escapeHtml(teacher)}${room ? " · " + escapeHtml(String(room).slice(0, 22)) : ""}</span>${flags}</button></td>`;
         });
         html += `</tr>`;
       });
@@ -6323,6 +7383,46 @@
     initAuthSession();
     registerSiteVisit();
 
+    // Initialize new modules
+    window.AIContextPanel.init();
+    window.QuickCapture.init();
+    window.FocusMode.init();
+    window.NextClassWidget.startAutoUpdate();
+
+    // Quick Capture input handler
+    const quickCaptureInput = document.getElementById('quickCaptureInput');
+    if (quickCaptureInput) {
+      quickCaptureInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.value.trim()) {
+          window.QuickCapture.add(e.target.value.trim());
+          e.target.value = '';
+        }
+      });
+    }
+
+    // Populate Quick Capture subject modals
+    function populateQuickCaptureSubjects() {
+      const subjectList = document.getElementById('quickCaptureSubjectList');
+      const examSubjectList = document.getElementById('quickCaptureExamSubjectList');
+      
+      const subjects = (classSubjectCodes || []).map(code => getSubjectInfo(code));
+      
+      const html = subjects.map(subj => `
+        <button type="button" onclick="window.QuickCapture.confirmConversion('${subj.code}')" 
+          class="p-3 bg-cardbg/50 border border-white/10 rounded-xl hover:border-red-500/40 hover:bg-[var(--color-card-surface-hover)] transition-all duration-300 text-left cursor-pointer">
+          <p class="font-bold text-white">${subj.code}</p>
+          <p class="text-xs text-gray-400 truncate">${subj.name}</p>
+        </button>
+      `).join('');
+      
+      if (subjectList) subjectList.innerHTML = html;
+      if (examSubjectList) examSubjectList.innerHTML = html;
+    }
+    
+    // Call initially and when class changes
+    populateQuickCaptureSubjects();
+    window.addEventListener('classChanged', populateQuickCaptureSubjects);
+
     // Čerstvé rozvrhy ze školy hned po načtení, dál každých 15 minut a po návratu online.
     refreshSchoolTimetables();
     timetableRefreshTimer = setInterval(refreshSchoolTimetables, 15 * 60 * 1000);
@@ -6334,6 +7434,94 @@
         navigator.serviceWorker.register("sw.js").catch(error => console.warn("Offline režim se nepovedlo zapnout.", error));
       });
     }
+  </script>
+
+  <!-- AutoAnimate pro plynulé animace seznamů/karet/rozvrhů -->
+  <script type="module">
+    import { autoAnimate } from 'https://cdn.jsdelivr.net/npm/@formkit/auto-animate@1/+esm';
+
+    // Seznam kontejnerů pro auto-animace (všechny stávající ID a třídy zachovány)
+    const containersToAnimate = [
+      // Hlavní obsah - seznamy karet
+      '#timetableGrid',           // Rozvrh - grid karet
+      '#examsList',               // Seznam zkoušek
+      '#notesList',               // Seznam poznámek
+      '#qaList',                  // Q&A sekce
+      '#studyMaterialsList',      // Studijní materiály
+      '#adminUsersList',          // Admin - seznam uživatelů
+      '#adminNotesList',          // Admin - seznam poznámek
+      '#adminExamsList',          // Admin - seznam zkoušek
+      '#adminQAList',             // Admin - Q&A
+      '#globalChatMessages',      // Chat zprávy
+      '#classTabsContainer',      // Třídní záložky
+      '#classSelectContainer',    // Výběr třídy
+      '.timetable-day',           // Dny v rozvrhu
+      '.subject-card',            // Předmětové karty
+      '.exam-card',               // Karty zkoušek
+      '.note-card',               // Karty poznámek
+      '.qa-card',                 // Karty Q&A
+      '.material-card',           // Karty materiálů
+      '#shopProductsGrid',        // Shop produkty
+      '#profileActivityList',     // Profil aktivita
+      '#nextClassWidget',         // Next Class widget
+      '#quickCaptureInbox',       // Quick Capture inbox
+    ];
+
+    // Inicializace auto-animate po načtení DOM
+    document.addEventListener('DOMContentLoaded', () => {
+      containersToAnimate.forEach(selector => {
+        const container = document.querySelector(selector);
+        if (container) {
+          autoAnimate(container, {
+            duration: 200,
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)'
+          });
+        }
+      });
+    });
+
+    // Pro dynamicky načítané kontejnery (po přihlášení, přepnutí záložek atd.)
+    export function initAutoAnimate(container) {
+      if (container && container.nodeType === Node.ELEMENT_NODE) {
+        return autoAnimate(container, {
+          duration: 200,
+          easing: 'cubic-bezier(0.16, 1, 0.3, 1)'
+        });
+      }
+    }
+
+    // Sledování mutací pro nové kontejnery
+    const animateObserver = new MutationObserver((records) => {
+      records.forEach(record => {
+        record.addedNodes.forEach(node => {
+          if (node.nodeType === Node.ELEMENT_NODE) {
+            // Zkontrolovat, zda přidaný prvek obsahuje nějaký z cílových selektorů
+            containersToAnimate.forEach(selector => {
+              const elements = node.querySelectorAll ? node.querySelectorAll(selector) : [];
+              elements.forEach(el => {
+                if (!el._autoAnimated) {
+                  autoAnimate(el, {
+                    duration: 200,
+                    easing: 'cubic-bezier(0.16, 1, 0.3, 1)'
+                  });
+                  el._autoAnimated = true;
+                }
+              });
+              // Také zkontrolovat samotný node
+              if (node.matches && node.matches(selector) && !node._autoAnimated) {
+                autoAnimate(node, {
+                  duration: 200,
+                  easing: 'cubic-bezier(0.16, 1, 0.3, 1)'
+                });
+                node._autoAnimated = true;
+              }
+            });
+          }
+        });
+      });
+    });
+
+    animateObserver.observe(document.body, { childList: true, subtree: true });
   </script>
 </body>
 </html>
