@@ -174,6 +174,7 @@ export function getDayName(index: number): string {
 
 export function getSlotTime(slot: number): string {
   const startHour = 7 + slot;
-  const startMin = slot === 0 ? 55 : (slot === 1 ? 50 : (slot === 2 ? 45 : (slot === 3 ? 40 : (slot === 4 ? 35 : (slot === 5 ? 30 : (slot === 6 ? 25 : (slot === 7 ? 20 : 15))))));
+  const startMinutes = [55, 50, 45, 40, 35, 30, 25, 20, 15];
+  const startMin = startMinutes[slot] ?? 15;
   return `${startHour}:${startMin.toString().padStart(2, "0")}`;
 }
