@@ -2338,7 +2338,7 @@
       if (!sb) return showAuthError("Chyba: Supabase klient není načten.");
       btn.textContent = "Ověřuji..."; btn.disabled = true;
       try {
-        const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name, class_code: chosenClass } } });
+        const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name, class_code: chosenClass }, emailRedirectTo: location.origin + location.pathname } });
         btn.textContent = "Vytvořit školní účet"; btn.disabled = false;
         if (error) {
           const detail = String(error.message || "");
@@ -2384,7 +2384,7 @@
             let extra = "";
             if (Date.now() - last > 60000) {
               try {
-                const sent = await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: location.origin } });
+                const sent = await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: location.origin + location.pathname } });
                 if (!sent?.error) { localStorage.setItem(key, String(Date.now())); extra = " Poslali jsme ti nový potvrzovací odkaz."; }
               } catch (e) {}
             }
@@ -2439,10 +2439,90 @@
       chatPollingTimer = setInterval(refreshGlobalChatOnly, 6000);
     }
 
+    // Potvrzení e-mailu se do stránky vrací buď jako tokeny v adrese (hash),
+    // nebo jako chyba. Školní antispam odkazy často otevře dřív než student,
+    // čímž se jednorázový token spotřebuje – místo prázdné stránky to musí
+    // říct česky a nabídnout nové potvrzení.
+    function readAuthRedirectInfo() {
+      const fromHash = new URLSearchParams(String(location.hash || "").replace(/^#/, ""));
+      const fromQuery = new URLSearchParams(String(location.search || "").replace(/^\?/, ""));
+      const read = key => fromHash.get(key) || fromQuery.get(key) || "";
+      return {
+        errorCode: read("error_code") || read("error"),
+        description: read("error_description"),
+        hasSession: Boolean(read("access_token") || read("refresh_token") || read("code"))
+      };
+    }
+
+    function cleanAuthUrl() {
+      if (!/(access_token|refresh_token|error|error_code|error_description|token_type|expires_in|expires_at|provider_token|code)=/.test(location.hash + location.search)) return;
+      const url = new URL(location.href);
+      ["error", "error_code", "error_description", "access_token", "refresh_token", "expires_in", "expires_at", "token_type", "provider_token", "code"].forEach(key => url.searchParams.delete(key));
+      url.hash = "";
+      history.replaceState(history.state, "", url.toString());
+    }
+
+    // Počká, až supabase-js z adresy sestaví session (po kliknutí na odkaz).
+    function waitForAuthSession(timeoutMs) {
+      return new Promise(resolve => {
+        let done = false;
+        let subscription = null;
+        const finish = session => {
+          if (done) return;
+          done = true;
+          try { subscription?.unsubscribe?.(); } catch (e) {}
+          resolve(session || null);
+        };
+        const { data } = sb.auth.onAuthStateChange((event, session) => {
+          if (session && ["SIGNED_IN", "INITIAL_SESSION", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event)) finish(session);
+        });
+        subscription = data?.subscription || null;
+        setTimeout(() => finish(null), timeoutMs);
+      });
+    }
+
     async function initAuthSession() {
       if (!sb) return;
+      const redirect = readAuthRedirectInfo();
       const { data } = await sb.auth.getSession();
-      if (data?.session) await verifyAndSetSession(data.session);
+      let session = data?.session || null;
+
+      if (redirect.errorCode) {
+        cleanAuthUrl();
+        window.openAuthModal("login");
+        const spent = /expired|invalid|used|denied/i.test(redirect.errorCode + " " + redirect.description);
+        showAuthError(spent
+          ? "✉️ Odkaz z e-mailu už neplatí – nejčastěji proto, že ho mezitím otevřel školní filtr. Přihlas se heslem a potvrzení pošleme znovu."
+          : "✉️ Potvrzení e-mailu se nepovedlo dokončit. Přihlas se heslem a potvrzení pošleme znovu.");
+        return;
+      }
+
+      if (!session && redirect.hasSession) {
+        // Když session z adresy sama nevznikla, složíme ji z tokenů ručně.
+        const raw = new URLSearchParams(String(location.hash || "").replace(/^#/, ""));
+        const accessToken = raw.get("access_token") || "";
+        const refreshToken = raw.get("refresh_token") || "";
+        if (accessToken && refreshToken) {
+          const { data: setData, error: setError } = await sb.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+          if (!setError && setData?.session) session = setData.session;
+        }
+        if (!session) session = await waitForAuthSession(2500);
+      }
+
+      if (session) {
+        cleanAuthUrl();
+        await verifyAndSetSession(session);
+        return;
+      }
+
+      if (redirect.hasSession) {
+        cleanAuthUrl();
+        window.openAuthModal("login");
+        showAuthError("✉️ Přihlášení z odkazu se nepovedlo dokončit. Zkus se přihlásit heslem a potvrzení pošleme znovu.");
+        return;
+      }
+
+      cleanAuthUrl();
     }
 
     window.logout = async function() {
@@ -3288,6 +3368,14 @@
     // CO JE NOVÉHO
     // ============================================================================
     const CHANGELOG = [
+      {
+        date: "7. prosince 2026",
+        title: "Odkaz z potvrzovacího e-mailu",
+        items: [
+          { tag: "Oprava", text: "Odkaz v potvrzovacím e-mailu se teď vrací přímo na StudyHub a hned tě přihlásí. Dřív mohl skončit jinde nebo jen znovu ukázat přihlášení." },
+          { tag: "Oprava", text: "Když odkaz mezitím otevře školní filtr a tím ho znehodnotí, StudyHub to napíše česky a rovnou nabídne přihlášení s novým potvrzením." }
+        ]
+      },
       {
         date: "7. prosince 2026",
         title: "Mobilní menu a předměty ze stálého rozvrhu",
