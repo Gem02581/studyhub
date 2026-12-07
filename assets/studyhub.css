@@ -1785,6 +1785,12 @@
       }
       .app-topbar-nav::-webkit-scrollbar { display: none; height: 0; }
       .app-nav-link { flex: 0 0 auto; }
+      /* Otevřené menu se přesouvá mimo posuvnou lištu (viz toggleAppNav), aby ho
+         lišta neuřízla. Polohu, šířku a výšku dopočítá JS podle lišty.
+         Užší media query menu centruje přes left:50% a translateX(-50%);
+         u přesunutého menu to musí pryč, jinak ujede o půl šířky doleva. */
+      .app-nav-dropdown { border-radius: 14px; max-width: none; }
+      .app-nav-dropdown.is-parked { animation: none; transform: none; }
     }
     @media (max-width: 420px) {
       .app-nav-link { padding-inline: .38rem; font-size: .67rem; }

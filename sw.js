@@ -1,7 +1,7 @@
 // StudyHub – offline shell.
 // Navigace i /assets/ jsou network-first: po deployi se vždy načte čerstvé CSS
 // a cache slouží jen jako záloha, když je klient offline (žádné staré assety).
-const CACHE_NAME = "studyhub-shell-v13";
+const CACHE_NAME = "studyhub-shell-v14";
 const SHELL = [
   "/index.html",
   "/assets/studyhub.css?v=20261215",

@@ -88,7 +88,7 @@
       };
     })();
   </script>
-  <link rel="stylesheet" href="assets/studyhub.css?v=20261215" />
+  <link rel="stylesheet" href="assets/studyhub.css?v=20261207" />
 
   <script>
     tailwind.config = {
@@ -2342,6 +2342,12 @@
         btn.textContent = "Vytvořit školní účet"; btn.disabled = false;
         if (error) {
           const detail = String(error.message || "");
+          // Překročený limit odesílání (Supabase pustí jen pár e-mailů za hodinu,
+          // Resend 100 za den) – student to nemá jak ovlivnit.
+          if (/rate limit|too many|email rate/i.test(detail)) {
+            console.warn("[StudyHub] Registrace: překročen limit ověřovacích e-mailů.", detail);
+            return showAuthError("Ověřovacích e-mailů se právě poslalo příliš mnoho. Zkus to za hodinu znovu, nebo nám napiš přes Návrhy a účet ti založíme ručně.");
+          }
           // Chyba SMTP (nepodařilo se odeslat potvrzovací e-mail) není chyba studenta –
           // nepočítá se do limitu pokusů a hlásí se česky bez anglické hlášky Supabase.
           if (/confirmation email|error sending|smtp|email.*(fail|error)/i.test(detail)) {
@@ -3190,13 +3196,56 @@
       { kind: "classes", dropdown: "appClassDropdown", toggle: "appClassNavToggle" }
     ];
 
+    // Na mobilu se horní lišta posouvá do strany (overflow-x: auto), a to
+    // ořezává dropdowny, které jsou v ní – menu se sice otevřelo, ale nebylo
+    // vidět. Otevřené menu se proto na mobilu přesune do body a přilepí se
+    // pod lištu, aby ho posuvná lišta neuřízla.
+    const MOBILE_NAV_QUERY = "(max-width: 900px)";
+    const parkedNavMenus = new Map();
+
+    function isMobileNavLayout() {
+      return window.matchMedia(MOBILE_NAV_QUERY).matches;
+    }
+
+    function parkNavDropdown(dropdown) {
+      const home = parkedNavMenus.get(dropdown.id);
+      if (home) {
+        if (home.parent) home.parent.insertBefore(dropdown, home.next);
+        parkedNavMenus.delete(dropdown.id);
+      }
+      dropdown.classList.remove("is-parked");
+      ["position", "top", "left", "right", "width", "max-height"].forEach(prop => dropdown.style.removeProperty(prop));
+    }
+
+    function showNavDropdown(dropdown, toggle) {
+      if (isMobileNavLayout()) {
+        if (!parkedNavMenus.has(dropdown.id)) {
+          parkedNavMenus.set(dropdown.id, { parent: dropdown.parentNode, next: dropdown.nextSibling });
+          document.body.appendChild(dropdown);
+        }
+        const anchor = document.querySelector(".app-topbar") || toggle;
+        const bottom = Math.round(anchor.getBoundingClientRect().bottom);
+        dropdown.style.position = "fixed";
+        dropdown.style.top = (bottom + 4) + "px";
+        dropdown.style.left = "8px";
+        dropdown.style.right = "8px";
+        dropdown.style.width = "auto";
+        dropdown.style.maxHeight = Math.max(180, window.innerHeight - bottom - 24) + "px";
+        dropdown.classList.add("is-parked");
+      }
+      dropdown.classList.remove("hidden");
+    }
+
+    function hideNavDropdown(dropdown, toggle) {
+      if (!dropdown) return;
+      dropdown.classList.add("hidden");
+      if (toggle) toggle.setAttribute("aria-expanded", "false");
+      parkNavDropdown(dropdown);
+    }
+
     window.closeAppNav = function() {
       APP_NAV_MENUS.forEach(({ dropdown, toggle }) => {
-        const dropdownEl = document.getElementById(dropdown);
-        const toggleEl = document.getElementById(toggle);
-        if (!dropdownEl || !toggleEl) return;
-        dropdownEl.classList.add("hidden");
-        toggleEl.setAttribute("aria-expanded", "false");
+        hideNavDropdown(document.getElementById(dropdown), document.getElementById(toggle));
       });
     };
 
@@ -3204,16 +3253,21 @@
       const current = APP_NAV_MENUS.find(menu => menu.kind === (kind === "classes" ? "classes" : "subjects")) || APP_NAV_MENUS[0];
       APP_NAV_MENUS.forEach(menu => {
         if (menu === current) return;
-        document.getElementById(menu.dropdown)?.classList.add("hidden");
-        document.getElementById(menu.toggle)?.setAttribute("aria-expanded", "false");
+        hideNavDropdown(document.getElementById(menu.dropdown), document.getElementById(menu.toggle));
       });
       const dropdown = document.getElementById(current.dropdown);
       const toggle = document.getElementById(current.toggle);
       if (!dropdown || !toggle) return;
       const isOpen = toggle.getAttribute("aria-expanded") === "true";
-      dropdown.classList.toggle("hidden", isOpen);
       toggle.setAttribute("aria-expanded", String(!isOpen));
+      if (isOpen) hideNavDropdown(dropdown, toggle);
+      else showNavDropdown(dropdown, toggle);
     };
+
+    // Při přechodu na širokou obrazovku se menu vrátí zpátky do lišty.
+    window.addEventListener("resize", () => {
+      if (!isMobileNavLayout()) window.closeAppNav();
+    });
 
     window.setAppView = function(view) {
       if (view !== "home" && view !== "info") return;
@@ -3234,6 +3288,15 @@
     // CO JE NOVÉHO
     // ============================================================================
     const CHANGELOG = [
+      {
+        date: "7. prosince 2026",
+        title: "Mobilní menu a předměty ze stálého rozvrhu",
+        items: [
+          { tag: "Oprava", text: "Na mobilu se Předměty i Třídy otevíraly, ale seznam zůstal schovaný za horní lištou. Menu se teď na mobilu rozbalí pod lištou přes celou šířku." },
+          { tag: "Oprava", text: "Seznam předmětů třídy se bere jen ze stálého rozvrhu, takže se do něj nedostanou zkratky ze suplování (třeba CJ místo Český jazyk a literatura)." },
+          { tag: "Oprava", text: "Když se ověřovacích e-mailů pošle v krátké době příliš mnoho, registrace to napíše česky místo anglické hlášky a nepočítá se to jako neplatný pokus." }
+        ]
+      },
       {
         date: "6. prosince 2026",
         title: "Předměty podle zvolené třídy",
@@ -3565,8 +3628,7 @@
         const toggleEl = document.getElementById(toggle);
         if (!dropdownEl || !toggleEl) return;
         if (dropdownEl.contains(event.target) || toggleEl.contains(event.target)) return;
-        dropdownEl.classList.add("hidden");
-        toggleEl.setAttribute("aria-expanded", "false");
+        hideNavDropdown(dropdownEl, toggleEl);
       });
     });
     document.addEventListener("keydown", event => {
@@ -5261,9 +5323,10 @@
       if (!CLASS_CODES.includes(next)) return;
       const changed = next !== activeClass;
       activeClass = next;
-      // Seznam předmětů se přepočítá z rozvrhu nové třídy.
+      // Seznam předmětů se přepočítá ze stálého rozvrhu nové třídy.
       syncClassSubjects();
-      if (changed && !options.keepSubject) activeSubject = classSubjectCodes[0] || SUBJECTS[0].code;
+      // Předmět, který v nové třídě není, by jinak zůstal viset – přesune se na první.
+      if (!classSubjectCodes.includes(activeSubject)) activeSubject = classSubjectCodes[0] || SUBJECTS[0].code;
       // Skupiny se mezi třídami liší (dvě nebo čtyři), takže se výběr musí vejít.
       const availableGroups = groupsForClass(next);
       if (!availableGroups.includes(activeGroup)) {
