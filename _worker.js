@@ -343,8 +343,9 @@ async function buildPayload(nowMs) {
   };
 }
 
-function jsonResponse(body, headers) {
+function jsonResponse(body, headers, status = 200) {
   return new Response(JSON.stringify(body), {
+    status,
     headers: {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": "*",
@@ -353,6 +354,30 @@ function jsonResponse(body, headers) {
   });
 }
 
+// Limit požadavků na IP (best-effort: počítadlo platí pro jeden Worker isolate).
+// Primární ochranu dělá Cloudflare před Workerem a 15min cache odpovědi;
+// tenhle limit zastaví hlavně skript, který si vynutí opakované přestavby.
+const RATE_WINDOW_MS = 60000;
+// 240 za minutu zvládne i celá třída za jedním školním NATem najednou.
+const RATE_MAX = 240;
+const rateHits = new Map();
+
+function isRateLimited(ip) {
+  const bucket = Math.floor(Date.now() / RATE_WINDOW_MS);
+  const key = `${ip}|${bucket}`;
+  const count = (rateHits.get(key) || 0) + 1;
+  rateHits.set(key, count);
+  if (rateHits.size > 4000) {
+    for (const oldKey of rateHits.keys()) {
+      if (!oldKey.endsWith(`|${bucket}`)) rateHits.delete(oldKey);
+    }
+  }
+  return count > RATE_MAX;
+}
+
+// Souběžné požadavky sdílí jedno stažení z Bakalářů/žádná stampede.
+let inFlightBuild = null;
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -360,7 +385,16 @@ export default {
       return env.ASSETS.fetch(request);
     }
     if (request.method !== "GET" && request.method !== "HEAD") {
-      return jsonResponse({ ok: false, error: "Použij GET." }, { "cache-control": "no-store" });
+      return jsonResponse({ ok: false, error: "Použij GET." }, { "cache-control": "no-store" }, 405);
+    }
+
+    const clientIp = request.headers.get("cf-connecting-ip") || "neznama";
+    if (isRateLimited(clientIp)) {
+      return jsonResponse(
+        { ok: false, error: "Příliš mnoho požadavků. Zkus to za minutu." },
+        { "cache-control": "no-store", "retry-after": "60" },
+        429
+      );
     }
 
     // Do Bakalářů se nesahá při každém načtení stránky – 15 minut to drží edge cache.
@@ -372,8 +406,13 @@ export default {
     if (fresh) return new Response(fresh.body, { headers: { ...Object.fromEntries(fresh.headers), "cache-control": "no-store" } });
 
     try {
-      const payload = await buildPayload(Date.now());
-      const body = JSON.stringify(payload);
+      if (!inFlightBuild) {
+        const job = buildPayload(Date.now()).then(payload => JSON.stringify(payload));
+        inFlightBuild = job;
+        const clear = () => { if (inFlightBuild === job) inFlightBuild = null; };
+        job.then(clear, clear);
+      }
+      const body = await inFlightBuild;
       const common = {
         "content-type": "application/json; charset=utf-8",
         "access-control-allow-origin": "*"

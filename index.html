@@ -121,7 +121,7 @@
       document.body.classList.add("overflow-hidden");
       window.switchAuthTab(tab);
       requestAnimationFrame(() => {
-        const target = tab === "register" ? "regName" : tab === "reset" ? "resetEmail" : tab === "newpass" ? "resetNewPass" : "loginEmail";
+        const target = tab === "register" ? "regName" : tab === "reset" ? "resetEmail" : tab === "code" ? "resetCodeToken" : tab === "newpass" ? "resetNewPass" : "loginEmail";
         document.getElementById(target)?.focus();
       });
     };
@@ -175,6 +175,7 @@
       var regForm = document.getElementById("registerForm");
       var resetForm = document.getElementById("resetRequestForm");
       var newPassForm = document.getElementById("resetPasswordForm");
+      var codeForm = document.getElementById("resetCodeForm");
       var tabLoginBtn = document.getElementById("tabLoginBtn");
       var tabRegBtn = document.getElementById("tabRegisterBtn");
       var errEl = document.getElementById("authError");
@@ -187,6 +188,7 @@
       if (regForm) regForm.classList.toggle("hidden", tab !== "register");
       if (resetForm) resetForm.classList.toggle("hidden", tab !== "reset");
       if (newPassForm) newPassForm.classList.toggle("hidden", tab !== "newpass");
+      if (codeForm) codeForm.classList.toggle("hidden", tab !== "code");
 
       // Obnova hesla patří k přihlášení, proto u ní zůstává zvýrazněný první přepínač.
       var onRegister = tab === "register";
@@ -197,6 +199,7 @@
         login: ["Vítej zpátky", "Přihlas se do svého prostoru StudyHub"],
         register: ["Vytvoř si účet", "Založ si školní účet pro přístup do StudyHub"],
         reset: ["Zapomenuté heslo", "Pošleme ti odkaz pro nastavení nového hesla"],
+        code: ["Kód z e-mailu", "Zadej kód z mailu pro nastavení nového hesla"],
         newpass: ["Nové heslo", "Nastav si nové heslo pro StudyHub"]
       };
       var title = titles[tab] || titles.login;
@@ -369,8 +372,31 @@
         <button type="submit" id="resetSubmitBtn" class="w-full bg-red-600 hover:bg-red-500 text-white font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer">
           Poslat odkaz
         </button>
+        <button type="button" onclick="window.openAuthModal('code')" class="w-full text-[11px] font-semibold text-gray-300 hover:text-white transition cursor-pointer">
+          Už mám z e-mailu kód
+        </button>
         <button type="button" onclick="window.openAuthModal('login')" class="w-full text-[11px] font-semibold text-gray-400 hover:text-white transition cursor-pointer">
           ← Zpět na přihlášení
+        </button>
+      </form>
+
+      <form id="resetCodeForm" class="space-y-4 hidden">
+        <p class="text-xs text-gray-400">V mailu je odkaz i šestimístný kód. Když odkaz neprojde (školní filtr ho otevře dřív než ty), opiš sem kód – platí hodinu.</p>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1" for="resetCodeEmail">Školní e-mail</label>
+          <input id="resetCodeEmail" type="email" required placeholder="student@spselit.cz"
+            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1" for="resetCodeToken">Kód z e-mailu</label>
+          <input id="resetCodeToken" type="text" required inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"
+            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm tracking-[0.3em] focus:outline-none focus:border-red-500" />
+        </div>
+        <button type="submit" id="resetCodeSubmitBtn" class="w-full bg-red-600 hover:bg-red-500 text-white font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer">
+          Ověřit kód
+        </button>
+        <button type="button" onclick="window.openAuthModal('reset')" class="w-full text-[11px] font-semibold text-gray-400 hover:text-white transition cursor-pointer">
+          ← Poslat nový odkaz
         </button>
       </form>
 
@@ -2440,12 +2466,37 @@
 
     // Zapomenuté heslo: Supabase pošle odkaz, ten se vrací s type=recovery
     // a dočasnou session – v té se dá nastavit nové heslo.
+    // Obnova hesla nesmí být nástroj na spamování cizích schránek: jedno
+    // odeslání za minutu, max. 5 za půl hodiny v jednom prohlížeči. Odpověď
+    // je vždy stejná, takže se z ní nedá zjistit, jestli účet existuje.
+    function passwordResetCooldownMessage() {
+      const now = Date.now();
+      let log = [];
+      try { log = JSON.parse(localStorage.getItem("studyhub_reset_log") || "[]"); } catch (e) { log = []; }
+      log = log.filter(ts => now - ts < 30 * 60 * 1000);
+      if (log.length) {
+        const waited = now - log[log.length - 1];
+        if (waited < 60000) return "Počkej ještě " + Math.ceil((60000 - waited) / 1000) + " s, než pošleš další odkaz.";
+      }
+      if (log.length >= 5) return "Za půl hodiny už jsi vyžádal 5 odkazů. Zkus to později.";
+      return "";
+    }
+    function rememberPasswordReset() {
+      const now = Date.now();
+      let log = [];
+      try { log = JSON.parse(localStorage.getItem("studyhub_reset_log") || "[]"); } catch (e) { log = []; }
+      log = log.filter(ts => now - ts < 30 * 60 * 1000).concat(now);
+      localStorage.setItem("studyhub_reset_log", JSON.stringify(log));
+    }
+
     document.getElementById("resetRequestForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const email = document.getElementById("resetEmail").value.trim().toLowerCase();
       const btn = document.getElementById("resetSubmitBtn");
       if (hasForbiddenSqlChars(email) || !email.endsWith(ALLOWED_SCHOOL_DOMAIN)) return showAuthError("Použij platný školní e-mail.");
       if (!sb) return showAuthError("Chyba spojení se serverem.");
+      const cooldown = passwordResetCooldownMessage();
+      if (cooldown) return showAuthError("⏳ " + cooldown);
       btn.textContent = "Posílám odkaz..."; btn.disabled = true;
       try {
         const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
@@ -2457,8 +2508,35 @@
           if (/confirmation email|error sending|smtp|email.*(fail|error)/i.test(detail)) return showAuthError("E-mail se nepodařilo odeslat. Zkus to za chvíli znovu.");
           return showAuthError("Odkaz se nepovedlo poslat. Zkus to za chvíli znovu.");
         }
-        showAuthSuccess("✉️ Pokud u nás tenhle e-mail má účet, poslali jsme na něj odkaz pro nové heslo. Platí hodinu.");
+        rememberPasswordReset();
+        document.getElementById("resetCodeEmail").value = email;
+        window.openAuthModal("code");
+        showAuthSuccess("✉️ Poslali jsme ti e-mail s odkazem i kódem. Když odkaz neprojde, opiš sem kód z mailu.");
       } catch (err) { btn.textContent = "Poslat odkaz"; btn.disabled = false; showAuthError("Chyba serveru."); }
+    });
+
+    document.getElementById("resetCodeForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!checkRateLimit()) return;
+      const email = document.getElementById("resetCodeEmail").value.trim().toLowerCase();
+      const token = document.getElementById("resetCodeToken").value.replace(/\s+/g, "");
+      const btn = document.getElementById("resetCodeSubmitBtn");
+      if (hasForbiddenSqlChars(email) || !email.endsWith(ALLOWED_SCHOOL_DOMAIN)) return showAuthError("Použij platný školní e-mail.");
+      if (!/^\d{6,10}$/.test(token)) return showAuthError("Kód z mailu má šest číslic. Zkontroluj ho prosím.");
+      if (!sb) return showAuthError("Chyba spojení se serverem.");
+      btn.textContent = "Ověřuji kód..."; btn.disabled = true;
+      try {
+        const { data, error } = await sb.auth.verifyOtp({ email, token, type: "recovery" });
+        btn.textContent = "Ověřit kód"; btn.disabled = false;
+        if (error || !data?.session) {
+          recordFailedAttempt();
+          return showAuthError("❌ Kód nesedí nebo už vypršel. Nech si poslat nový e-mail.");
+        }
+        resetFailedAttempts();
+        document.getElementById("resetCodeToken").value = "";
+        window.openAuthModal("newpass");
+        showAuthSuccess("✅ Kód je v pořádku. Nastav si nové heslo.");
+      } catch (err) { btn.textContent = "Ověřit kód"; btn.disabled = false; recordFailedAttempt(); showAuthError("Chyba serveru."); }
     });
 
     document.getElementById("resetPasswordForm").addEventListener("submit", async (e) => {
@@ -3477,7 +3555,9 @@
         title: "Obnova zapomenutého hesla",
         items: [
           { tag: "Nové", text: "V přihlášení je nově odkaz „Zapomněl jsi heslo?“. Pošle ti e-mail s odkazem, kde si nastavíš nové heslo – platí hodinu." },
-          { tag: "Nové", text: "Po otevření odkazu se StudyHub zeptá na nové heslo (aspoň 6 znaků, dvakrát pro kontrolu) a rovnou tě přihlásí." }
+          { tag: "Nové", text: "Když odkaz neprojde (školní filtr ho otevře dřív), opiš šestimístný kód z mailu a nastav si heslo přes něj." },
+          { tag: "Nové", text: "Po otevření odkazu nebo zadání kódu se StudyHub zeptá na nové heslo (aspoň 6 znaků, dvakrát pro kontrolu) a rovnou tě přihlásí." },
+          { tag: "Oprava", text: "Formulář obnovy pustí jen jedno odeslání za minutu, aby se přes něj nedaly spamovat cizí schránky." }
         ]
       },
       {
