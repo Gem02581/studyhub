@@ -2492,8 +2492,8 @@
         window.openAuthModal("login");
         const spent = /expired|invalid|used|denied/i.test(redirect.errorCode + " " + redirect.description);
         showAuthError(spent
-          ? "✉️ Odkaz z e-mailu už neplatí – nejčastěji proto, že ho mezitím otevřel školní filtr. Přihlas se heslem a potvrzení pošleme znovu."
-          : "✉️ Potvrzení e-mailu se nepovedlo dokončit. Přihlas se heslem a potvrzení pošleme znovu.");
+          ? "✉️ Odkaz z e-mailu už neplatí – nejčastěji ho mezitím otevřel školní filtr, který tím účet stejně potvrdil. Zkus se přihlásit heslem; když účet potvrzený není, StudyHub potvrzení pošle znovu."
+          : "✉️ Potvrzení e-mailu se nepovedlo dokončit. Zkus se přihlásit heslem, případně potvrzení pošleme znovu.");
         return;
       }
 
@@ -2518,7 +2518,7 @@
       if (redirect.hasSession) {
         cleanAuthUrl();
         window.openAuthModal("login");
-        showAuthError("✉️ Přihlášení z odkazu se nepovedlo dokončit. Zkus se přihlásit heslem a potvrzení pošleme znovu.");
+        showAuthError("✉️ Přihlášení z odkazu se nepovedlo dokončit. Zkus se přihlásit heslem, případně potvrzení pošleme znovu.");
         return;
       }
 
@@ -3373,7 +3373,7 @@
         title: "Odkaz z potvrzovacího e-mailu",
         items: [
           { tag: "Oprava", text: "Odkaz v potvrzovacím e-mailu se teď vrací přímo na StudyHub a hned tě přihlásí. Dřív mohl skončit jinde nebo jen znovu ukázat přihlášení." },
-          { tag: "Oprava", text: "Když odkaz mezitím otevře školní filtr a tím ho znehodnotí, StudyHub to napíše česky a rovnou nabídne přihlášení s novým potvrzením." }
+          { tag: "Oprava", text: "Když odkaz mezitím otevře školní filtr a tím ho znehodnotí, StudyHub to napíše česky a pošle tě přihlásit se heslem – filtr totiž účet obvykle stejně potvrdí." }
         ]
       },
       {
