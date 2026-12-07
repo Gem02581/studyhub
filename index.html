@@ -89,6 +89,9 @@
     })();
   </script>
   <link rel="stylesheet" href="assets/studyhub.css?v=20261207" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="assets/redesign.css?v=20261207" />
 
   <script>
     tailwind.config = {
@@ -149,21 +152,23 @@
         }
       });
 
-      const revealItems = document.querySelectorAll(".reveal");
+      const revealItems = document.querySelectorAll(".reveal, .sh-reveal");
       if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        revealItems.forEach(item => item.classList.add("is-visible"));
+        revealItems.forEach(item => item.classList.add("is-visible", "is-in"));
         return;
       }
 
       const revealObserver = new IntersectionObserver((entries, observer) => {
         entries.forEach(entry => {
           if (!entry.isIntersecting) return;
-          entry.target.classList.add("is-visible");
+          entry.target.classList.add("is-visible", "is-in");
           observer.unobserve(entry.target);
         });
       }, { threshold: 0.12 });
       revealItems.forEach((item, index) => {
-        item.style.transitionDelay = `${Math.min(index % 3, 2) * 90}ms`;
+        if (!item.classList.contains("sh-reveal")) {
+          item.style.transitionDelay = `${Math.min(index % 3, 2) * 90}ms`;
+        }
         revealObserver.observe(item);
       });
     }
@@ -210,83 +215,129 @@
 </head>
 <body class="bg-darkbg text-gray-100 min-h-screen font-sans">
 
-  <div id="publicLanding" class="landing-page">
-    <nav class="landing-nav">
-      <div class="landing-container flex items-center justify-between py-3.5">
-        <a href="#" class="flex items-center gap-2.5 font-bold tracking-tight" aria-label="StudyHub – úvod">
-          <span class="landing-brand-mark">SPŠE</span>
-          <span>StudyHub<span class="text-red-400">.</span></span>
+    <div id="publicLanding" class="landing-page sh-landing">
+    <header class="sh-nav">
+      <div class="sh-wrap sh-nav-inner">
+        <a href="#" class="sh-brand" aria-label="StudyHub – úvod">
+          <span class="sh-brand-name">StudyHub</span>
+          <span class="sh-brand-sub">SPŠE Dobruška</span>
         </a>
-        <div class="flex items-center gap-2 sm:gap-5">
-          <a href="#funkce" class="hidden sm:inline text-xs font-semibold text-gray-400 hover:text-white transition">Funkce</a>
-          <button type="button" onclick="window.openAuthModal('login')" class="text-xs font-bold text-gray-300 hover:text-white transition">Přihlásit se</button>
-          <button type="button" onclick="window.openAuthModal('register')" class="landing-button landing-button-primary !min-h-0 !px-3.5 !py-2.5 !text-[11px]">Začít používat <span aria-hidden="true">→</span></button>
-        </div>
+        <nav class="sh-nav-links" aria-label="Hlavní navigace">
+          <a href="#funkce">Co v tom je</a>
+          <button type="button" onclick="window.openAuthModal('login')">Přihlásit se</button>
+          <button type="button" class="sh-btn sh-btn-primary" onclick="window.openAuthModal('register')">Vytvořit účet</button>
+        </nav>
       </div>
-    </nav>
+    </header>
 
-    <main>
-      <section class="landing-container landing-hero">
-        <div class="landing-copy">
-          <span class="landing-kicker">Pro studenty SPŠE · všechny třídy</span>
-          <h1 class="landing-title">Study portal<br /><span>made by students.</span></h1>
-          <p class="landing-description">Zápisy, termíny písemek, rozvrh i spolužáci na jednom místě. StudyHub ti pomůže držet krok s výukou a najít materiály, když je zrovna potřebuješ.</p>
-          <div class="landing-actions">
-            <button type="button" onclick="window.openAuthModal('login')" class="landing-button landing-button-primary">Otevřít StudyHub <span aria-hidden="true">↗</span></button>
-            <a href="#funkce" class="landing-button landing-button-secondary">Zjistit, co umí <span aria-hidden="true">↓</span></a>
+    <main class="sh-main">
+      <section class="sh-wrap sh-hero">
+        <div class="sh-hero-copy">
+          <p class="sh-eyebrow">Školní portál SPŠE Dobruška</p>
+          <h1>Materiály, termíny a rozvrh pro tvoji třídu</h1>
+          <p class="sh-lead">StudyHub drží pohromadě zápisy z hodin, termíny písemek, změny v rozvrhu a třídní chat. Přihlásíš se školním účtem a vidíš svoji třídu.</p>
+          <div class="sh-actions">
+            <button type="button" class="sh-btn sh-btn-primary" onclick="window.openAuthModal('login')">Přihlásit se</button>
+            <a href="#funkce" class="sh-link">Co v StudyHubu najdeš</a>
           </div>
-          <div class="landing-proof">
-            <span>✦ <strong>15 předmětů</strong> přehledně</span>
-            <span>⌁ Materiály od spolužáků</span>
-            <span>◷ Termíny bez překvapení</span>
-          </div>
+          <dl class="sh-facts">
+            <div><dt>Třídy</dt><dd>T1A–T4B</dd></div>
+            <div><dt>Přístup</dt><dd>školní účet</dd></div>
+            <div><dt>Rozvrh</dt><dd>z Bakalářů</dd></div>
+          </dl>
         </div>
 
-        <div class="landing-preview" aria-label="Ukázka prostředí StudyHub">
-          <div class="preview-topbar"><span class="preview-dots"><i></i><i></i><i></i></span><span>STUDYHUB · SPŠE</span><span>● online</span></div>
-          <div class="preview-grid">
-            <div class="preview-sidebar" aria-hidden="true">
-              <span class="preview-side-line active"></span><span class="preview-side-line"></span><span class="preview-side-line"></span><span class="preview-side-line"></span><span class="preview-side-line"></span><span class="preview-side-line"></span>
+        <div>
+          <div class="sh-preview" aria-label="Ukázka rozvrhu a materiálů ve StudyHubu">
+            <div class="sh-preview-head">
+              <span class="sh-preview-title">Rozvrh · T2A</span>
+              <span class="sh-preview-meta">ukázka</span>
             </div>
-            <div class="preview-main">
-              <div class="preview-welcome"><small>TVŮJ PROSTOR PRO UČENÍ</small><strong>Uč se chytřeji. Ne víc.</strong><span>Vše důležité pro další hodinu přehledně.</span></div>
-              <div class="preview-cards">
-                <div class="preview-card"><small>DALŠÍ PÍSEMKA</small><strong class="preview-accent">Matematika · za 2 dny</strong></div>
-                <div class="preview-card"><small>ROZVRH</small><strong>5 hodin dnes</strong></div>
-              </div>
-              <div class="preview-note"><span class="preview-note-icon">📚</span><span>SDÍLENÝ ZÁPIS<strong>IP adresace a podsítě</strong></span></div>
+            <table class="sh-periods">
+              <caption class="sr-only">Ukázka rozvrhu a materiálů</caption>
+              <thead>
+                <tr><th scope="col">Hodina</th><th scope="col">Předmět</th><th scope="col">Učebna</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="sh-period-no">1 · 7:45</td><td><span class="sh-period-code">MAT</span><span class="sh-period-name">Matematika</span></td><td class="sh-period-room">U31</td></tr>
+                <tr><td class="sh-period-no">2 · 8:35</td><td><span class="sh-period-code">TPS</span><span class="sh-period-name">Technika počítačů a sítí</span></td><td class="sh-period-room">U31</td></tr>
+                <tr><td class="sh-period-no">3 · 9:25</td><td><span class="sh-period-code">PRG</span><span class="sh-period-name">Programování a vývoj aplikací</span></td><td class="sh-period-room">VT1</td></tr>
+                <tr><td class="sh-period-no">4 · 10:30</td><td><span class="sh-period-code">CJL</span><span class="sh-period-name">Český jazyk a literatura</span></td><td class="sh-period-room">U31</td></tr>
+              </tbody>
+            </table>
+            <div class="sh-preview-foot">
+              <p class="sh-preview-note"><span class="sh-tag">Zápis</span><strong>IP adresace a podsítě</strong> · 4 fotky sešitu</p>
             </div>
           </div>
-          <div class="landing-float-tag"><span class="preview-note-icon">✨</span><span><strong>Všechno na jednom místě</strong><span>Rozvrh · zápisy · spolužáci</span></span></div>
+          <p class="sh-preview-caption">Ukázka prostředí. Po přihlášení uvidíš data svojí třídy.</p>
         </div>
       </section>
 
-      <section id="funkce" class="landing-section">
-        <div class="landing-container">
-          <div class="landing-section-heading reveal">
-            <span class="landing-kicker mb-4">Méně hledání, víc přehledu</span>
-            <h2>Věci do školy.<br /><span class="text-red-400">Bez zbytečného chaosu.</span></h2>
-            <p>StudyHub spojuje nástroje, které používáš každý den, do jednoho prostoru pro celou třídu.</p>
+      <section id="funkce" class="sh-section">
+        <div class="sh-wrap">
+          <div class="sh-section-head sh-reveal">
+            <h2>Co v StudyHubu je</h2>
+            <p>Šest věcí, které studenti používají každý den. Všechno je rozdělené po třídách a předmětech, takže se nehledá v cizích materiálech.</p>
           </div>
-          <div class="landing-features">
-            <article class="landing-feature reveal"><span class="landing-feature-icon">📚</span><h3>Zápisy a materiály</h3><p>Nahraj poznámky, fotky sešitů nebo staré testy. Sdílej je se třídou a najdi užitečné materiály od ostatních.</p></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon">📅</span><h3>Testy a rozvrh</h3><p>Termíny písemek, týdenní přehled i změny v rozvrhu na jednom místě — ať tě nic nezaskočí.</p></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon">🤝</span><h3>Spolužáci na blízku</h3><p>Zeptej se na látku, prober úkol v poradně nebo napiš třídě v živém chatu.</p></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon">✨</span><h3>AI studijní taháky</h3><p>Přeměň vybrané zápisy na přehledný studijní tahák. AI funkce můžeš nastavit vlastním API klíčem.</p></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon">🔔</span><h3>Upozornění Bakalářů</h3><p>Dej třídě vědět o suplování, změně učebny nebo odpadlé hodině.</p></article>
-            <article class="landing-feature reveal"><span class="landing-feature-icon">👤</span><h3>Profil a příspěvky</h3><p>Měj své příspěvky pod kontrolou, uprav si profil a oceň užitečné zápisy spolužáků.</p></article>
+          <div class="sh-features">
+            <article class="sh-feature sh-reveal">
+              <span class="sh-feature-index">01</span>
+              <i class="icon-book-open ui-icon sh-feature-icon" aria-hidden="true"></i>
+              <h3>Materiály předmětů</h3>
+              <p>Zápisy, fotky sešitů a staré testy od spolužáků, rozdělené po předmětech a třídách.</p>
+            </article>
+            <article class="sh-feature sh-reveal">
+              <span class="sh-feature-index">02</span>
+              <i class="icon-calendar-days ui-icon sh-feature-icon" aria-hidden="true"></i>
+              <h3>Termíny písemek</h3>
+              <p>Přehled testů s datem, předmětem a počtem dní, které do termínu zbývají.</p>
+            </article>
+            <article class="sh-feature sh-reveal">
+              <span class="sh-feature-index">03</span>
+              <i class="icon-clock ui-icon sh-feature-icon" aria-hidden="true"></i>
+              <h3>Rozvrh a jeho změny</h3>
+              <p>Rozvrh z Bakalářů včetně suplování, odpadlých hodin a změn učeben.</p>
+            </article>
+            <article class="sh-feature sh-reveal">
+              <span class="sh-feature-index">04</span>
+              <i class="icon-message-square ui-icon sh-feature-icon" aria-hidden="true"></i>
+              <h3>Chat a poradna</h3>
+              <p>Napiš celé třídě nebo se zeptej na látku přímo u předmětu, ke kterému patří.</p>
+            </article>
+            <article class="sh-feature sh-reveal">
+              <span class="sh-feature-index">05</span>
+              <i class="icon-sparkles ui-icon sh-feature-icon" aria-hidden="true"></i>
+              <h3>Studijní tahák</h3>
+              <p>Z vybraných zápisů sestaví přehled na test. AI běží na tvůj vlastní klíč.</p>
+            </article>
+            <article class="sh-feature sh-reveal">
+              <span class="sh-feature-index">06</span>
+              <i class="icon-user-round ui-icon sh-feature-icon" aria-hidden="true"></i>
+              <h3>Profil a příspěvky</h3>
+              <p>Vlastní materiály, lajky a přehled o tom, co jsi do třídy nahrál.</p>
+            </article>
           </div>
         </div>
       </section>
 
-      <section class="landing-container pb-8">
-        <div class="landing-bottom-cta reveal">
-          <div><h2>Připravený na další hodinu?</h2><p>Přihlas se školním účtem a měj svoji třídu na jednom místě.</p></div>
-          <button type="button" onclick="window.openAuthModal('login')" class="landing-button landing-button-primary shrink-0">Přihlásit se <span aria-hidden="true">→</span></button>
+      <section class="sh-wrap sh-cta sh-reveal">
+        <div>
+          <h2>Přihlas se školním účtem</h2>
+          <p>Přístup mají jen studenti s adresou na školní doméně.</p>
         </div>
+        <button type="button" class="sh-btn sh-btn-primary" onclick="window.openAuthModal('login')">Přihlásit se</button>
       </section>
     </main>
-    <footer class="landing-container landing-footer flex flex-wrap items-center justify-between gap-2"><span>© StudyHub · SPŠE</span><span>© 2026 Gem02581 a Quixdv</span><span>Školní prostor pro sdílení a studium</span><button type="button" class="footer-changelog-link" onclick="window.openPrivacyNotice()">Zásady ochrany osobních údajů</button><button type="button" class="footer-changelog-link" onclick="window.openTermsNotice()">Podmínky užívání</button><button type="button" class="footer-changelog-link" onclick="window.openDonate()"><i class="icon-heart ui-icon" aria-hidden="true"></i> Podpořit</button><button type="button" class="footer-changelog-link" onclick="window.openChangelog()">✨ Co je nového</button></footer>
+
+    <footer class="sh-wrap sh-footer">
+      <span>© 2026 Gem02581 a Quixdv · StudyHub</span>
+      <nav aria-label="Právní informace a odkazy">
+        <button type="button" class="footer-changelog-link" onclick="window.openPrivacyNotice()">Zásady ochrany osobních údajů</button>
+        <button type="button" class="footer-changelog-link" onclick="window.openTermsNotice()">Podmínky užívání</button>
+        <button type="button" class="footer-changelog-link" onclick="window.openDonate()">Podpořit</button>
+        <button type="button" class="footer-changelog-link" onclick="window.openChangelog()">Co je nového</button>
+      </nav>
+    </footer>
   </div>
 
   <!-- ================= EMINEM FLASHBANG OVERLAY ================= -->
@@ -530,12 +581,12 @@
 
       <section id="homeOverviewHero" class="study-hero">
         <div class="study-hero-content">
-          <span class="study-hero-eyebrow" id="heroEyebrow">T2A • Tvůj prostor pro učení</span>
-          <h1 tabindex="-1">Uč se chytřeji.<br /><span>Ne víc.</span></h1>
-          <p>Všechny zápisy, testy a spolužáci na jednom místě. Připrav se na další hodinu s přehledem.</p>
+          <span class="study-hero-eyebrow" id="heroEyebrow">T2A · přehled třídy</span>
+          <h1 tabindex="-1">Materiály, termíny a rozvrh<br /><span>pro tvoji třídu</span></h1>
+          <p>Zápisy z hodin, termíny písemek a rozvrh se změnami – na jednom místě.</p>
           <div class="study-hero-actions">
-            <button type="button" onclick="window.openNoteFormFromHome()">＋ Přidat zápis</button>
-            <button type="button" onclick="window.toggleModal('timetableModal')">Zobrazit rozvrh&nbsp; ↗</button>
+            <button type="button" onclick="window.openNoteFormFromHome()">Přidat zápis</button>
+            <button type="button" onclick="window.toggleModal('timetableModal')">Otevřít rozvrh</button>
           </div>
         </div>
         <div class="study-hero-art" aria-hidden="true">✦</div>
@@ -571,7 +622,7 @@
       <section id="homeLessonOverview" class="lesson-overview" aria-labelledby="lessonOverviewHeading">
         <div class="lesson-overview-heading">
           <div>
-            <span class="lesson-overview-eyebrow" id="lessonOverviewEyebrow">ROZVRH T2A</span>
+            <span class="lesson-overview-eyebrow" id="lessonOverviewEyebrow">Rozvrh T2A</span>
             <h2 id="lessonOverviewHeading">Výuka právě teď</h2>
             <p id="lessonOverviewDate"></p>
           </div>
@@ -662,10 +713,10 @@
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="window.generateAICheatSheet()" class="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-lg shadow-red-600/20 transition cursor-pointer">
-            ✨ Vytvořit AI Tahák z vybraných zápisů
+            Vytvořit studijní tahák
           </button>
           <button type="button" onclick="window.toggleModal('settingsModal')" id="aiKeyBtn" class="bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs px-3 py-2.5 rounded-xl border border-gray-700 cursor-pointer">
-            🔑 AI Klíč
+            AI klíč
           </button>
         </div>
       </header>
@@ -673,8 +724,8 @@
       <section class="subject-ai-studio">
         <div class="subject-ai-heading">
           <div>
-            <span class="subject-ai-eyebrow">STUDYHUB AI LAB</span>
-            <h3>Uč se aktivně, ne jen čtením</h3>
+            <span class="subject-ai-eyebrow">AI nástroje</span>
+            <h3>Procvičování z materiálů</h3>
             <p>Vytvoř si vysvětlení, rychlý kvíz nebo studijní plán z materiálů k předmětu.</p>
           </div>
           <button type="button" onclick="window.toggleModal('settingsModal')" class="subject-ai-key-button">
@@ -704,7 +755,7 @@
       <!-- TERMÍNY TESTŮ PRO VYBRANÝ PŘEDMĚT -->
       <section class="bg-cardbg border border-gray-800 rounded-2xl p-4 sm:p-5">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="font-bold text-sm flex items-center gap-2">📅 Termíny testů v předmětu <span id="examSubjectLabel" class="text-red-400">TPS</span></h3>
+          <h3 class="font-bold text-sm flex items-center gap-2">Termíny testů v předmětu <span id="examSubjectLabel" class="text-red-400">TPS</span></h3>
           <button type="button" onclick="window.toggleForm('examForm')" class="text-xs bg-gray-800 hover:bg-gray-700 px-3 py-1.5 rounded-lg border border-gray-700 text-red-400 font-semibold">
             + Přidat termín testu
           </button>
@@ -727,18 +778,18 @@
           <section class="bg-cardbg border border-gray-800 rounded-2xl p-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div>
-                <h3 class="font-bold text-sm">📚 Nahrané zápisy, fotky sešitů a testy</h3>
-                <p class="text-xs text-gray-400">Podporuje více fotek najednou i lajkování (❤️) užitečných materiálů.</p>
+                <h3 class="font-bold text-sm">Zápisy, fotky sešitů a testy</h3>
+                <p class="text-xs text-gray-400">Víc fotek najednou a lajky u užitečných materiálů.</p>
               </div>
               <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                 <button type="button" onclick="window.toggleAllNotes(true)" class="bg-gray-800 hover:bg-gray-700 text-gray-200 text-[11px] font-medium px-2.5 py-1.5 rounded-lg border border-gray-700 transition cursor-pointer">
-                  ☑ Vybrat vše
+                  Vybrat vše
                 </button>
                 <button type="button" onclick="window.toggleAllNotes(false)" class="bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-gray-200 text-[11px] font-medium px-2.5 py-1.5 rounded-lg border border-gray-700 transition cursor-pointer">
-                  ☐ Odebrat vše
+                  Odebrat vše
                 </button>
                 <button type="button" onclick="window.toggleForm('noteForm')" class="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-xl transition cursor-pointer">
-                  + Nahrát zápis / fotky
+                  Nahrát materiál
                 </button>
               </div>
             </div>
@@ -747,9 +798,9 @@
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <input id="noteTitle" type="text" required maxlength="100" placeholder="Název (např. Harmonické kmitání - 3 strany)" class="bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs sm:col-span-2" />
                 <select id="noteType" class="bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs">
-                  <option value="Zápis">📝 Zápis z hodiny</option>
-                  <option value="Fotka">📷 Fotky sešitu / tabule</option>
-                  <option value="Test">📄 Starý test / Zadání</option>
+                  <option value="Zápis">Zápis z hodiny</option>
+                  <option value="Fotka">Fotky sešitu / tabule</option>
+                  <option value="Test">Starý test / zadání</option>
                 </select>
               </div>
 
@@ -757,11 +808,11 @@
 
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-darkbg p-3 rounded-lg border border-gray-800">
                 <div class="note-upload-zone flex-1" id="noteUploadZone">
-                  <label class="block text-[11px] text-gray-400 mb-1" for="noteFile">📷 Přiložit fotky – vyber, vyfoť, přetáhni nebo vlož přes Ctrl+V:</label>
+                  <label class="block text-[11px] text-gray-400 mb-1" for="noteFile">Přiložit fotky – vyber, vyfoť, přetáhni nebo vlož přes Ctrl+V:</label>
                   <input id="noteFile" type="file" multiple accept="image/*,.pdf,.txt" class="text-xs text-gray-300" />
                   <input id="noteCamera" type="file" accept="image/*" capture="environment" class="hidden" />
                   <div class="flex flex-wrap items-center gap-2 mt-2">
-                    <button type="button" class="bg-gray-800 hover:bg-gray-700 text-gray-200 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-gray-700 lg:hidden" onclick="document.getElementById('noteCamera').click()">📸 Vyfotit</button>
+                    <button type="button" class="bg-gray-800 hover:bg-gray-700 text-gray-200 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-gray-700 lg:hidden" onclick="document.getElementById('noteCamera').click()">Vyfotit</button>
                     <span id="noteFileHint" class="text-[10px] text-gray-500">Screenshot z clipboardu stačí vložit do formuláře.</span>
                   </div>
                   <ul id="noteFileList" class="note-file-list"></ul>
@@ -785,14 +836,14 @@
           <section class="bg-cardbg border border-red-500/40 rounded-2xl p-5">
             <div class="flex items-center justify-between mb-3">
               <h3 class="font-bold text-sm text-red-400 flex items-center gap-2">
-                ✨ AI Tahák na test (<span id="cheatSheetSubject">TPS</span>)
+                Studijní tahák na test (<span id="cheatSheetSubject">TPS</span>)
               </h3>
               <button type="button" onclick="window.print()" class="text-xs bg-gray-800 hover:bg-gray-700 px-2.5 py-1 rounded border border-gray-700">
-                🖨️ Vytisknout / Uložit PDF
+                Vytisknout
               </button>
             </div>
             <div id="cheatSheetContent" class="ai-formatted-output text-xs text-gray-200 leading-relaxed bg-gray-900/90 p-5 rounded-xl border border-gray-800">
-              Klikni na <strong>„✨ Vytvořit AI Tahák z vybraných zápisů“</strong> nahoře. AI přečte všechny zaškrtnuté zápisy, testy i vyfocené sešity a vytvoří z nich přehledně zformátovaný tahák se vzorci!
+              Klikni na <strong>„Vytvořit studijní tahák“</strong> nahoře. AI přečte všechny zaškrtnuté zápisy, testy i vyfocené sešity a vytvoří z nich přehledně zformátovaný tahák se vzorci!
             </div>
           </section>
         </div>
@@ -800,7 +851,7 @@
         <!-- SLOUPEC: PORADNA K VYBRANÉMU PŘEDMĚTU -->
         <div class="space-y-5">
           <section class="bg-cardbg border border-gray-800 rounded-2xl p-5 flex flex-col">
-            <h3 class="font-bold text-sm mb-1">❓ Otázky k předmětu (<span id="qaSubjectBadge" class="text-red-400">TPS</span>)</h3>
+            <h3 class="font-bold text-sm mb-1">Otázky k předmětu (<span id="qaSubjectBadge" class="text-red-400">TPS</span>)</h3>
             <p class="text-xs text-gray-400 mb-4">Dotazy přímo k látce nebo úkolům z tohoto předmětu.</p>
 
             <form id="qaForm" class="space-y-2 mb-4">
@@ -824,7 +875,7 @@
         <div class="flex items-center gap-2.5">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
           <div>
-            <h3 id="chatPanelTitle" class="font-bold text-xs uppercase tracking-wider text-white">💬 Chat T2A</h3>
+            <h3 id="chatPanelTitle" class="text-sm font-semibold text-white">Chat T2A</h3>
             <p class="text-[10px] text-gray-400"><span id="onlineUsersCount">1</span> online • Klikni na jméno pro profil</p>
           </div>
         </div>
@@ -877,7 +928,7 @@
   </div>
 
   <button type="button" id="mobileChatToggle" onclick="window.toggleMobileChat()" class="hidden lg:hidden fixed bottom-4 right-4 z-30 bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-3 rounded-full shadow-2xl flex items-center gap-2 text-xs border border-red-400/40">
-    <span id="mobileChatLabel">💬 Chat T2A</span>
+    <span id="mobileChatLabel">Chat T2A</span>
   </button>
 
   <!-- ================= MODAL: PROFIL STUDENTA ================= -->
@@ -1262,7 +1313,7 @@
     <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-5xl w-full p-6 overflow-x-auto">
       <div class="flex items-center justify-between mb-4">
         <div>
-          <h3 id="timetableModalTitle" class="font-bold text-lg">📅 Rozvrh T2A · P1</h3>
+          <h3 id="timetableModalTitle" class="font-bold text-lg">Rozvrh T2A · P1</h3>
           <p id="timetableModalSubtitle" class="text-xs text-gray-400">Klikni na libovolnou hodinu pro přechod do předmětu</p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -3791,6 +3842,16 @@
     const CHANGELOG = [
       {
         date: "7. prosince 2026",
+        title: "Nový vzhled StudyHubu",
+        items: [
+          { tag: "Nové", text: "Celý web má novou vizuální stránku: papírové pozadí, inkoustovou modř a klidnou navigaci bez zářivých přechodů." },
+          { tag: "Nové", text: "Veřejná stránka je postavená nad skutečným rozvrhem a materiály, ne nad dekorativní ukázkou. Rovnou z ní vidíš, co StudyHub umí." },
+          { tag: "Vylepšení", text: "Karty, tlačítka a formuláře mají stejné rohy, linky a písmo, takže se stránka čte klidněji." },
+          { tag: "Vylepšení", text: "Z nadpisů a tlačítek zmizely emoji a zbytečné vykřičníky. Texty jsou kratší a věcné." }
+        ]
+      },
+      {
+        date: "7. prosince 2026",
         title: "Každá stránka má vlastní odkaz",
         items: [
           { tag: "Nové", text: "Home, Informace, Hledání, Rozvrh i materiály předmětu mají teď vlastní adresu – třeba /predmet/mat nebo /hledat?q=maturita. Odkaz můžeš poslat spolužákovi a on otevře přesně to, co vidíš ty." },
@@ -5844,15 +5905,15 @@
         if (element) element.textContent = activeClass;
       });
       const chatTitle = document.getElementById("chatPanelTitle");
-      if (chatTitle) chatTitle.textContent = `💬 Chat ${activeClass}`;
+      if (chatTitle) chatTitle.textContent = `Chat ${activeClass}`;
       const mobileLabel = document.getElementById("mobileChatLabel");
-      if (mobileLabel) mobileLabel.textContent = `💬 Chat ${activeClass}`;
+      if (mobileLabel) mobileLabel.textContent = `Chat ${activeClass}`;
       const heroEyebrow = document.getElementById("heroEyebrow");
-      if (heroEyebrow) heroEyebrow.textContent = `${activeClass} • Tvůj prostor pro učení`;
+      if (heroEyebrow) heroEyebrow.textContent = `${activeClass} · přehled třídy`;
       const lessonEyebrow = document.getElementById("lessonOverviewEyebrow");
-      if (lessonEyebrow) lessonEyebrow.textContent = `ROZVRH ${activeClass} · ${activeGroup}`;
+      if (lessonEyebrow) lessonEyebrow.textContent = `Rozvrh ${activeClass} · ${activeGroup}`;
       const timetableTitle = document.getElementById("timetableModalTitle");
-      if (timetableTitle) timetableTitle.textContent = `📅 Rozvrh ${activeClass} · ${activeGroup}`;
+      if (timetableTitle) timetableTitle.textContent = `Rozvrh ${activeClass} · ${activeGroup}`;
       const timetableSubtitle = document.getElementById("timetableModalSubtitle");
       if (timetableSubtitle) timetableSubtitle.textContent = `${info.field} · skupina ${activeGroup} · klikni na hodinu pro přechod do předmětu`;
       document.querySelectorAll("#classTabBar .class-tab").forEach(tab => {

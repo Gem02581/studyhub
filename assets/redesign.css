@@ -1,0 +1,893 @@
+/* ============================================================================
+   StudyHub – vizuální vrstva 2026
+   Načítá se až za studyhub.css a sjednocuje vzhled: klidný papír, inkoustová
+   modř, vlasové linky a mono čísla hodin. Nic neposouvá ani neskrývá, jen
+   přebarvuje a ztišuje to, co appka už vykresluje.
+   ========================================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap");
+
+:root {
+  --sh-font: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --sh-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+
+  --sh-bg: #f4f2ec;
+  --sh-surface: #ffffff;
+  --sh-surface-2: #faf9f5;
+  --sh-line: #e2dfd6;
+  --sh-line-strong: #cbc7ba;
+  --sh-text: #1a1c20;
+  --sh-text-2: #4b515a;
+  --sh-muted: #787d86;
+  --sh-primary: #1f3a5f;
+  --sh-primary-hover: #172d4b;
+  --sh-primary-text: #f8f9fb;
+
+  --sh-radius: 10px;
+  --sh-radius-sm: 8px;
+}
+
+html[data-theme="dark"] {
+  --sh-bg: #0f1216;
+  --sh-surface: #16191e;
+  --sh-surface-2: #1b1f25;
+  --sh-line: #272c34;
+  --sh-line-strong: #3a404a;
+  --sh-text: #e7e9ee;
+  --sh-text-2: #b3bac4;
+  --sh-muted: #868e9a;
+  --sh-primary: #3f6ba8;
+  --sh-primary-hover: #4d7cbd;
+  --sh-primary-text: #f6f8fb;
+}
+
+/* Jedna barva pro celou appku: inkoustová modř. Uživatelské akcenty zůstávají
+   v nastavení, ale všechny míří na stejnou klidnou škálu, aby web nepůsobil
+   jako duha. */
+:root,
+html[data-accent],
+html[data-theme="light"][data-accent] {
+  --appearance-accent-rgb: 31 58 95;
+  --appearance-accent-strong-rgb: 24 44 72;
+  --appearance-accent: #1f3a5f;
+  --appearance-accent-strong: #182c48;
+  --appearance-accent-soft: rgba(31, 58, 95, 0.07);
+  --appearance-accent-glow: transparent;
+}
+html[data-theme="dark"][data-accent] {
+  --appearance-accent-rgb: 174 198 232;
+  --appearance-accent-strong-rgb: 63 107 168;
+  --appearance-accent: #aec6e8;
+  --appearance-accent-strong: #3f6ba8;
+  --appearance-accent-soft: rgba(174, 198, 232, 0.1);
+  --appearance-accent-glow: transparent;
+}
+
+/* ---------------------------------------------------------------- základy -- */
+html { -webkit-text-size-adjust: 100%; }
+
+body,
+body.bg-darkbg {
+  background-color: var(--sh-bg) !important;
+  background-image: none !important;
+  color: var(--sh-text) !important;
+  font-family: var(--sh-font);
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body::before { display: none !important; }
+
+h1, h2, h3, h4, h5 {
+  letter-spacing: -0.012em;
+  font-weight: 600;
+}
+
+::selection { background: var(--appearance-accent); color: var(--sh-primary-text); }
+
+:focus-visible { outline: 2px solid var(--appearance-accent) !important; outline-offset: 2px; }
+
+/* ------------------------------------------------------------- aplikace -- */
+.app-topbar {
+  background: var(--sh-bg) !important;
+  border-bottom: 1px solid var(--sh-line);
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+.app-topbar-brand {
+  color: var(--sh-text) !important;
+  font-weight: 500;
+  letter-spacing: 0;
+  font-size: 0.92rem;
+}
+
+.landing-brand-mark {
+  background: var(--sh-surface) !important;
+  border: 1px solid var(--sh-line-strong) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  color: var(--sh-text-2) !important;
+  font-family: var(--sh-mono) !important;
+  font-size: 0.62rem !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.02em;
+}
+
+.app-nav-link {
+  color: var(--sh-text-2) !important;
+  font-family: var(--sh-font);
+  font-weight: 400;
+  font-size: 0.82rem;
+  border-radius: 6px;
+}
+
+.app-nav-link:hover,
+.app-nav-link.is-current,
+.app-nav-toggle[aria-expanded="true"] {
+  color: var(--sh-text) !important;
+  background: var(--sh-surface-2) !important;
+  box-shadow: none !important;
+}
+
+.app-nav-link.is-current { font-weight: 500; }
+
+.app-nav-dropdown {
+  background: var(--sh-surface) !important;
+  border: 1px solid var(--sh-line) !important;
+  border-radius: var(--sh-radius) !important;
+  box-shadow: 0 18px 40px rgba(16, 20, 26, 0.12) !important;
+  backdrop-filter: none !important;
+}
+
+.app-nav-subject {
+  color: var(--sh-text-2) !important;
+  font-size: 0.78rem;
+  border-radius: 6px;
+}
+
+.app-nav-subject:hover,
+.app-nav-subject.is-active {
+  color: var(--sh-text) !important;
+  background: var(--sh-surface-2) !important;
+  box-shadow: none !important;
+}
+
+.app-nav-subject-code { color: var(--sh-muted) !important; font-family: var(--sh-mono); font-weight: 500 !important; }
+.app-nav-subject-alert { background: #b07a2e !important; box-shadow: none !important; }
+.app-nav-subject-alert-label { color: #9a6a26 !important; letter-spacing: 0 !important; text-transform: none !important; font-weight: 500; }
+html[data-theme="dark"] .app-nav-subject-alert-label { color: #d3a463 !important; }
+
+.app-nav-class-current {
+  color: var(--sh-text) !important;
+  background: var(--sh-surface-2) !important;
+  border: 1px solid var(--sh-line);
+  border-radius: 4px !important;
+  font-family: var(--sh-mono);
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+}
+
+.app-nav-suggestions-count {
+  color: var(--sh-muted) !important;
+  background: transparent !important;
+  font-family: var(--sh-mono);
+  font-weight: 400;
+}
+
+.app-topbar-icon {
+  border: 1px solid var(--sh-line) !important;
+  border-radius: 6px !important;
+  color: var(--sh-text-2) !important;
+  background: transparent !important;
+}
+.app-topbar-icon:hover {
+  border-color: var(--sh-line-strong) !important;
+  color: var(--sh-text) !important;
+  background: var(--sh-surface-2) !important;
+}
+.app-topbar-icon-admin,
+.app-topbar-icon-logout { color: var(--sh-text-2) !important; background: transparent !important; }
+
+.app-topbar-status { color: var(--sh-muted) !important; font-weight: 400; }
+.app-status-dot { width: 6px; height: 6px; background: #3f8f6b !important; box-shadow: none !important; }
+
+#appShell { background: transparent; }
+
+/* ------------------------------------------------------------ plochy ----- */
+.bg-cardbg,
+aside.bg-cardbg,
+#appShell .bg-cardbg {
+  background: var(--sh-surface) !important;
+  border-color: var(--sh-line) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+main > section,
+main > header,
+main > .grid > div > section {
+  border-radius: var(--sh-radius) !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+main { max-width: 74rem !important; }
+
+/* Vnitřní karty v obsahu jsou dnes napsané Tailwindem – srovnají se jedním
+   pravidlem, aby se nemusel přepisovat každý řádek. */
+#appShell [class*="bg-gray-900"],
+#appShell [class*="bg-gray-800"],
+#appShell .bg-darkbg { background: var(--sh-surface-2) !important; }
+
+#appShell [class*="border-gray-"], #appShell [class*="border-white"] { border-color: var(--sh-line) !important; }
+#appShell [class*="text-gray-4"], #appShell [class*="text-gray-5"] { color: var(--sh-muted) !important; }
+#appShell [class*="text-gray-3"] { color: var(--sh-text-2) !important; }
+#appShell [class*="shadow"] { box-shadow: none !important; }
+#appShell [class*="rounded-2xl"] { border-radius: var(--sh-radius) !important; }
+#appShell [class*="rounded-xl"] { border-radius: var(--sh-radius-sm) !important; }
+#appShell [class*="rounded-lg"] { border-radius: 6px !important; }
+
+/* Tlačítka: primární je inkoustová plocha s bílým textem, ostatní jen linka. */
+#appShell button[class*="bg-red-600"],
+#appShell button[class*="bg-red-500"],
+#appShell button[class*="bg-amber-500"],
+[id$="Modal"] button[class*="bg-red-600"],
+[id$="Modal"] button[class*="bg-amber-500"] {
+  background: var(--sh-primary) !important;
+  border: 1px solid var(--sh-primary) !important;
+  color: var(--sh-primary-text) !important;
+  box-shadow: none !important;
+  font-weight: 500;
+}
+#appShell button[class*="bg-red-600"]:hover,
+[id$="Modal"] button[class*="bg-red-600"]:hover { background: var(--sh-primary-hover) !important; border-color: var(--sh-primary-hover) !important; }
+
+#appShell button[class*="bg-gray-800"],
+#appShell button[class*="bg-gray-700"],
+[id$="Modal"] button[class*="bg-gray-800"] {
+  background: transparent !important;
+  border: 1px solid var(--sh-line) !important;
+  color: var(--sh-text-2) !important;
+  box-shadow: none !important;
+  font-weight: 500;
+}
+#appShell button[class*="bg-gray-800"]:hover,
+[id$="Modal"] button[class*="bg-gray-800"]:hover {
+  background: var(--sh-surface-2) !important;
+  border-color: var(--sh-line-strong) !important;
+  color: var(--sh-text) !important;
+}
+
+/* Formuláře */
+#appShell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+#appShell select,
+#appShell textarea,
+[id$="Modal"] input:not([type="checkbox"]):not([type="radio"]),
+[id$="Modal"] select,
+[id$="Modal"] textarea {
+  background: var(--sh-surface) !important;
+  border: 1px solid var(--sh-line) !important;
+  border-radius: 6px !important;
+  color: var(--sh-text) !important;
+  box-shadow: none !important;
+  font-family: inherit;
+}
+#appShell input:focus,
+#appShell textarea:focus,
+#appShell select:focus,
+[id$="Modal"] input:focus,
+[id$="Modal"] textarea:focus { box-shadow: none !important; border-color: var(--sh-text-2) !important; }
+
+#appShell input::placeholder,
+#appShell textarea::placeholder,
+[id$="Modal"] input::placeholder { color: var(--sh-muted) !important; }
+
+/* Horní hero na Home */
+.study-hero,
+html[data-accent] .study-hero {
+  background: var(--sh-surface) !important;
+  border: 1px solid var(--sh-line) !important;
+  border-radius: var(--sh-radius) !important;
+  min-height: 0 !important;
+  padding: clamp(1.4rem, 3vw, 2rem) !important;
+  box-shadow: none !important;
+}
+.study-hero-eyebrow,
+.lesson-overview-eyebrow,
+.subject-ai-eyebrow {
+  color: var(--sh-muted) !important;
+  font-family: var(--sh-mono);
+  font-size: 0.7rem !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+.study-hero h1 {
+  font-size: clamp(1.55rem, 2.9vw, 2.1rem) !important;
+  line-height: 1.15 !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--sh-text) !important;
+  margin-block: 0.6rem 0.5rem !important;
+}
+.study-hero h1 span {
+  color: var(--sh-text-2) !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+.study-hero p { color: var(--sh-text-2) !important; font-size: 0.9rem !important; line-height: 1.6 !important; max-width: 46ch; }
+.study-hero-art { display: none !important; }
+.study-hero::before,
+.study-hero::after { display: none !important; }
+.study-hero-eyebrow::before { display: none !important; }
+
+.study-hero-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.1rem; }
+.study-hero-actions button {
+  min-height: 36px;
+  padding: 0.45rem 0.85rem !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--sh-line) !important;
+  background: transparent !important;
+  color: var(--sh-text) !important;
+  font-size: 0.8rem !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+.study-hero-actions button:first-child {
+  background: var(--sh-primary) !important;
+  border-color: var(--sh-primary) !important;
+  color: var(--sh-primary-text) !important;
+}
+.study-hero-actions button:hover { border-color: var(--sh-line-strong) !important; background: var(--sh-surface-2) !important; }
+.study-hero-actions button:first-child:hover { background: var(--sh-primary-hover) !important; border-color: var(--sh-primary-hover) !important; }
+
+/* Přehled výuky a rozvrh */
+.lesson-overview {
+  background: var(--sh-surface) !important;
+  border: 1px solid var(--sh-line) !important;
+  border-radius: var(--sh-radius) !important;
+}
+.lesson-card { background: var(--sh-surface-2) !important; border-color: var(--sh-line) !important; }
+.lesson-subject-button,
+.lesson-timetable-link,
+.timetable-cell {
+  background: var(--sh-surface) !important;
+  border-color: var(--sh-line-strong) !important;
+  color: var(--sh-text) !important;
+  box-shadow: none !important;
+}
+.lesson-subject-button:hover,
+.lesson-timetable-link:hover,
+.timetable-cell:hover {
+  background: var(--sh-surface-2) !important;
+  border-color: var(--sh-text-2) !important;
+}
+.lesson-subject-code {
+  background: var(--sh-surface-2) !important;
+  color: var(--sh-text-2) !important;
+  font-family: var(--sh-mono);
+  font-weight: 500 !important;
+  border: 1px solid var(--sh-line);
+}
+.lesson-subject-details strong { color: var(--sh-text) !important; font-weight: 500; }
+.lesson-subject-details small { color: var(--sh-muted) !important; }
+
+/* AI studio a tahák */
+.subject-ai-studio {
+  background: var(--sh-surface) !important;
+  border: 1px solid var(--sh-line) !important;
+  box-shadow: none !important;
+}
+.subject-ai-action { background: var(--sh-surface-2) !important; border-color: var(--sh-line) !important; }
+.subject-ai-action:hover { border-color: var(--sh-line-strong) !important; }
+.subject-ai-output { background: var(--sh-surface-2) !important; border: 1px solid var(--sh-line) !important; }
+.ai-formatted-output h1, .ai-formatted-output h2, .ai-formatted-output h3 { color: var(--sh-text) !important; }
+.ai-formatted-output strong { color: var(--sh-text) !important; font-weight: 600; }
+.ai-formatted-output hr { border-color: var(--sh-line) !important; }
+.ai-formatted-output .katex-display { background: var(--sh-surface-2) !important; border-color: var(--sh-line) !important; }
+
+/* Filtr zápisů a hledání */
+.note-filter,
+.search-chip { border: 1px solid var(--sh-line) !important; background: transparent !important; color: var(--sh-text-2) !important; border-radius: 999px !important; font-weight: 500; }
+.note-filter.is-active,
+.search-chip.is-active { background: var(--sh-surface-2) !important; border-color: var(--sh-text-2) !important; color: var(--sh-text) !important; }
+
+/* Chat */
+#globalChatSidebar {
+  background: var(--sh-surface) !important;
+  border-left: 1px solid var(--sh-line) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+#globalChatSidebar > div:first-child { background: transparent !important; border-bottom: 1px solid var(--sh-line) !important; }
+#globalChatSidebar h3 { text-transform: none !important; letter-spacing: 0 !important; font-weight: 600 !important; font-size: 0.85rem !important; }
+#globalChatSidebar .animate-pulse { animation: none !important; }
+#globalChatSidebar .rounded-full { box-shadow: none !important; }
+#mobileChatToggle { background: var(--sh-primary) !important; border-color: var(--sh-primary) !important; border-radius: 8px !important; box-shadow: none !important; }
+
+/* Patička a odkazy */
+.app-copyright { border-top: 1px solid var(--sh-line) !important; color: var(--sh-muted) !important; }
+.app-copyright-fineprint,
+html[data-theme="light"] .app-copyright-fineprint { color: var(--sh-muted) !important; }
+.footer-changelog-link {
+  border: 0 !important;
+  background: none !important;
+  padding: 0 !important;
+  color: var(--sh-text-2) !important;
+  font-weight: 400 !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--sh-line-strong);
+}
+.footer-changelog-link:hover { color: var(--sh-text) !important; background: none !important; }
+
+/* Changelog a drobné štítky */
+.changelog-entry { background: var(--sh-surface) !important; border-color: var(--sh-line) !important; }
+.changelog-entry h4 { font-weight: 600 !important; }
+.changelog-tag { letter-spacing: 0 !important; text-transform: none !important; font-weight: 500 !important; border-radius: 4px !important; }
+.changelog-tag.is-new { color: #2f6b4a !important; background: rgba(63, 143, 107, 0.13) !important; }
+.changelog-tag.is-fix { color: #9a4a32 !important; background: rgba(168, 68, 47, 0.12) !important; }
+.changelog-tag.is-polish { color: var(--sh-text-2) !important; background: var(--sh-surface-2) !important; }
+
+/* Modály a přihlášení */
+[id$="Modal"] > div { border-radius: var(--sh-radius) !important; }
+#authModal .auth-panel { background: var(--sh-surface) !important; border: 1px solid var(--sh-line) !important; box-shadow: none !important; }
+#authModal > div { background: var(--sh-surface) !important; border-color: var(--sh-line) !important; box-shadow: 0 24px 60px rgba(10, 14, 20, 0.25) !important; }
+#authModal .auth-brand-mark {
+  background: var(--sh-surface-2) !important;
+  border: 1px solid var(--sh-line-strong) !important;
+  box-shadow: none !important;
+  color: var(--sh-text) !important;
+  font-family: var(--sh-mono);
+  font-weight: 500;
+  border-radius: 8px !important;
+}
+#authModal .auth-close { border-color: var(--sh-line) !important; background: transparent !important; border-radius: 6px !important; }
+
+/* Barevné stavy mají nést význam, ne dekoraci – ztlumíme je na paletu. */
+#appShell [class*="text-emerald"], [id$="Modal"] [class*="text-emerald"] { color: #3f8f6b !important; }
+#appShell [class*="text-amber"], [id$="Modal"] [class*="text-amber"] { color: #9a6a26 !important; }
+html[data-theme="dark"] #appShell [class*="text-amber"] { color: #d3a463 !important; }
+#appShell [class*="bg-amber-"] { background: rgba(176, 122, 46, 0.12) !important; border-color: rgba(176, 122, 46, 0.35) !important; }
+
+/* Motion: jen to, co něco vysvětluje. */
+.reveal { opacity: 1 !important; transform: none !important; }
+@keyframes sh-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .sh-hero-copy, .sh-preview { animation: sh-fade 420ms ease-out both; }
+}
+
+/* ============================================================================
+   Veřejná stránka (nová landina)
+   ========================================================================== */
+#publicLanding.landing-page {
+  background: var(--sh-bg) !important;
+  color: var(--sh-text);
+  overflow: visible;
+}
+
+.sh-landing { min-height: 100vh; }
+
+.sh-wrap {
+  width: min(1120px, calc(100% - 40px));
+  margin-inline: auto;
+}
+
+/* Navigace */
+.sh-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid var(--sh-line);
+  background: var(--sh-bg);
+}
+
+.sh-nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-height: 64px;
+}
+
+.sh-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  color: var(--sh-text);
+  text-decoration: none;
+}
+
+.sh-brand-name { font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; }
+
+.sh-brand-sub {
+  color: var(--sh-muted);
+  font-family: var(--sh-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.01em;
+}
+
+.sh-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.sh-nav-links a:not(.sh-btn),
+.sh-nav-links button:not(.sh-btn) {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--sh-text-2);
+  font: inherit;
+  font-size: 0.84rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sh-nav-links a:not(.sh-btn):hover,
+.sh-nav-links button:not(.sh-btn):hover { color: var(--sh-text); }
+
+.sh-nav-links .sh-btn { color: var(--sh-primary-text); }
+.sh-nav-links .sh-btn-primary:hover { color: var(--sh-primary-text); }
+
+/* Tlačítka */
+.sh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.55rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--sh-line-strong);
+  background: transparent;
+  color: var(--sh-text);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.sh-btn:hover { background: var(--sh-surface-2); }
+
+.sh-btn-primary {
+  background: var(--sh-primary);
+  border-color: var(--sh-primary);
+  color: var(--sh-primary-text);
+}
+
+.sh-btn-primary:hover { background: var(--sh-primary-hover); border-color: var(--sh-primary-hover); }
+
+.sh-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--sh-text-2);
+  font-size: 0.84rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--sh-line-strong);
+}
+
+.sh-link:hover { color: var(--sh-text); }
+
+/* Hero */
+.sh-main { display: block; }
+
+.sh-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 0.92fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 4.5rem);
+  padding-block: clamp(3.5rem, 7vw, 5.5rem);
+  border-bottom: 1px solid var(--sh-line);
+}
+
+.sh-eyebrow {
+  margin: 0 0 1.1rem;
+  color: var(--sh-muted);
+  font-family: var(--sh-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0;
+}
+
+.sh-hero h1 {
+  margin: 0;
+  font-size: clamp(2.1rem, 4.2vw, 3.2rem);
+  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  max-width: 20ch;
+}
+
+.sh-lead {
+  margin: 1.15rem 0 0;
+  max-width: 46ch;
+  color: var(--sh-text-2);
+  font-size: 0.98rem;
+  line-height: 1.65;
+}
+
+.sh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: 1.8rem;
+}
+
+.sh-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 2.4rem 0 0;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--sh-line);
+}
+
+.sh-facts div { display: grid; gap: 0.2rem; }
+.sh-facts dt { color: var(--sh-muted); font-size: 0.7rem; }
+.sh-facts dd { margin: 0; color: var(--sh-text); font-family: var(--sh-mono); font-size: 0.8rem; }
+
+/* Ukázka appky: rozvrh jako sešit s linkami */
+.sh-preview {
+  border: 1px solid var(--sh-line);
+  border-radius: var(--sh-radius);
+  background: var(--sh-surface);
+  padding: 1rem 1.1rem 1.1rem;
+}
+
+.sh-preview-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--sh-line);
+}
+
+.sh-preview-title { font-size: 0.85rem; font-weight: 600; }
+.sh-preview-meta { color: var(--sh-muted); font-family: var(--sh-mono); font-size: 0.68rem; }
+
+.sh-periods { width: 100%; border-collapse: collapse; margin: 0.4rem 0 0; }
+
+.sh-periods th {
+  padding: 0.45rem 0.25rem;
+  border-bottom: 1px solid var(--sh-line);
+  color: var(--sh-muted);
+  font-family: var(--sh-mono);
+  font-size: 0.66rem;
+  font-weight: 400;
+  text-align: left;
+  letter-spacing: 0;
+}
+
+.sh-periods th:first-child { width: 4.9rem; }
+.sh-periods th:last-child { width: 4.5rem; text-align: right; }
+
+.sh-periods td {
+  padding: 0.6rem 0.25rem;
+  border-bottom: 1px solid var(--sh-line);
+  font-size: 0.78rem;
+}
+
+.sh-periods tr:last-child td { border-bottom: 0; }
+
+.sh-period-no {
+  color: var(--sh-muted);
+  font-family: var(--sh-mono);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.sh-period-code { display: inline-block; min-width: 2.6rem; color: var(--sh-text); font-family: var(--sh-mono); font-size: 0.74rem; }
+.sh-period-name { color: var(--sh-text-2); }
+.sh-period-room { color: var(--sh-muted); font-family: var(--sh-mono); font-size: 0.7rem; text-align: right; white-space: nowrap; }
+
+.sh-preview-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.9rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--sh-line);
+}
+
+.sh-preview-note { color: var(--sh-text-2); font-size: 0.74rem; }
+.sh-preview-note strong { color: var(--sh-text); font-weight: 500; }
+
+.sh-tag {
+  display: inline-block;
+  margin-right: 0.4rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--sh-line-strong);
+  border-radius: 4px;
+  color: var(--sh-muted);
+  font-family: var(--sh-mono);
+  font-size: 0.62rem;
+}
+
+.sh-preview-caption { margin: 0.6rem 0 0; color: var(--sh-muted); font-size: 0.68rem; }
+
+/* Sekce s funkcemi */
+.sh-section { padding-block: clamp(3rem, 6vw, 4.5rem); border-bottom: 1px solid var(--sh-line); }
+
+.sh-section-head {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 1rem 3rem;
+  margin-bottom: 2.4rem;
+}
+.sh-section-head h2 { margin: 0; font-size: clamp(1.5rem, 2.6vw, 2rem); font-weight: 600; letter-spacing: -0.02em; }
+.sh-section-head p { margin: 0; color: var(--sh-text-2); font-size: 0.9rem; line-height: 1.6; max-width: 52ch; }
+
+.sh-features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--sh-line);
+  border-radius: var(--sh-radius);
+  background: var(--sh-line);
+  overflow: hidden;
+}
+
+.sh-feature {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "icon index" "title title" "text text";
+  align-content: start;
+  gap: 0.2rem 0.75rem;
+  background: var(--sh-surface);
+  padding: 1.35rem 1.35rem 1.5rem;
+  transition: background-color 180ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.sh-feature:hover { background: var(--sh-surface-2); }
+
+.sh-feature-index {
+  grid-area: index;
+  color: var(--sh-muted);
+  font-family: var(--sh-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.04em;
+  padding-top: 0.15rem;
+}
+
+.sh-feature h3 {
+  grid-area: title;
+  margin: 0.8rem 0 0.35rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.sh-feature p { grid-area: text; margin: 0; color: var(--sh-text-2); font-size: 0.8rem; line-height: 1.6; max-width: 34ch; }
+
+.sh-feature-icon { grid-area: icon; color: var(--sh-text-2); font-size: 1.05rem; line-height: 1; }
+
+/* --------------------------------------------------------- animace ----- */
+.sh-reveal { opacity: 0; transform: translateY(10px); }
+.sh-reveal.is-in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 520ms cubic-bezier(0.22, 0.61, 0.36, 1) var(--sh-delay, 0ms),
+    transform 520ms cubic-bezier(0.22, 0.61, 0.36, 1) var(--sh-delay, 0ms);
+}
+
+.sh-features .sh-feature:nth-child(2) { --sh-delay: 60ms; }
+.sh-features .sh-feature:nth-child(3) { --sh-delay: 120ms; }
+.sh-features .sh-feature:nth-child(4) { --sh-delay: 60ms; }
+.sh-features .sh-feature:nth-child(5) { --sh-delay: 120ms; }
+.sh-features .sh-feature:nth-child(6) { --sh-delay: 180ms; }
+
+/* Aplikace: jedna krátká vlna při vstupu, nic se neopakuje. */
+@media (prefers-reduced-motion: no-preference) {
+  main > header,
+  main > section { animation: sh-fade 320ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+  main > :nth-child(2) { animation-delay: 40ms; }
+  main > :nth-child(3) { animation-delay: 80ms; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-reveal { opacity: 1; transform: none; }
+}
+
+/* Závěrečná výzva a patička */
+.sh-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-block: clamp(2.5rem, 5vw, 3.5rem);
+  border-bottom: 1px solid var(--sh-line);
+}
+
+.sh-cta h2 { margin: 0; font-size: clamp(1.35rem, 2.4vw, 1.8rem); font-weight: 600; letter-spacing: -0.02em; }
+.sh-cta p { margin: 0.4rem 0 0; color: var(--sh-text-2); font-size: 0.86rem; }
+
+.sh-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1.5rem;
+  padding-block: 1.6rem 2.2rem;
+  color: var(--sh-muted);
+  font-size: 0.72rem;
+}
+
+.sh-footer nav { display: flex; flex-wrap: wrap; gap: 1rem; }
+.sh-footer .footer-changelog-link { font-size: 0.72rem; color: var(--sh-muted) !important; }
+.sh-footer .footer-changelog-link:hover { color: var(--sh-text) !important; }
+
+@media (max-width: 900px) {
+  .sh-hero { grid-template-columns: 1fr; gap: 2.4rem; padding-block: 2.6rem 3rem; }
+  .sh-hero h1 { max-width: none; }
+  .sh-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sh-nav-links { gap: 1rem; }
+  .sh-nav-links a:first-child { display: none; }
+}
+
+@media (max-width: 560px) {
+  .sh-wrap { width: calc(100% - 28px); }
+  .sh-nav-inner { min-height: 58px; }
+  .sh-nav-links { gap: 0.75rem; }
+  .sh-nav-links .sh-btn { min-height: 36px; padding-inline: 0.7rem; font-size: 0.78rem; }
+  .sh-facts { grid-template-columns: 1fr; gap: 0.7rem; }
+  .sh-features { grid-template-columns: 1fr; }
+  .sh-actions { gap: 0.9rem; }
+  .sh-preview { padding: 0.85rem; }
+  .sh-periods th:last-child, .sh-period-room { display: none; }
+}
+
+/* ------------------------------------------------- světlé téma: dočištění */
+html[data-theme="light"] body,
+html[data-theme="dark"] body,
+html[data-theme="light"] body.bg-darkbg,
+html[data-theme="dark"] body.bg-darkbg {
+  background: var(--sh-bg) !important;
+  background-image: none !important;
+}
+
+html[data-theme="light"] [class~="bg-darkbg"],
+html[data-theme="dark"] [class~="bg-darkbg"] { background-color: var(--sh-surface-2) !important; }
+
+html[data-theme="light"] #globalChatSidebar {
+  background: var(--sh-surface) !important;
+  border-color: var(--sh-line) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] #homeExamsOverview {
+  background: var(--sh-surface) !important;
+  border-color: var(--sh-line) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] .app-copyright { background: transparent !important; border-color: var(--sh-line) !important; }
+html[data-theme="light"] .changelog-entry { background: var(--sh-surface-2) !important; border-color: var(--sh-line) !important; }
+html[data-theme="light"] .lesson-card { background: var(--sh-surface-2) !important; border-color: var(--sh-line) !important; }
+
+/* ------------------------------------------------------ rozvržení appky -- */
+main { padding: 20px 24px 40px !important; }
+
+.study-hero-content { max-width: 60ch; }
+
+@media (min-width: 1024px) {
+  #globalChatSidebar { width: 340px !important; }
+}
+
+/* Přehlednější rytmus sekcí: nadpis a obsah dýchají stejně. */
+#appShell main > section > .flex:first-child,
+#appShell main > section > div:first-child > .flex:first-child { margin-bottom: 12px; }
+
+/* Tabulka v ukázce se chová jako sešit – řádek se při najetí podsvítí. */
+.sh-periods tbody tr { transition: background-color 140ms cubic-bezier(0.22, 0.61, 0.36, 1); }
+.sh-periods tbody tr:hover { background: var(--sh-surface-2); }
