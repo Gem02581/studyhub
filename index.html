@@ -91,7 +91,7 @@
   <link rel="stylesheet" href="assets/studyhub.css?v=20261207" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="assets/redesign.css?v=20261207" />
+  <link rel="stylesheet" href="assets/redesign.css?v=20261214" />
 
   <script>
     tailwind.config = {
@@ -234,7 +234,7 @@
       <section class="sh-wrap sh-hero">
         <div class="sh-hero-copy">
           <p class="sh-eyebrow">Školní portál SPŠE Dobruška</p>
-          <h1>Materiály, termíny a rozvrh pro tvoji třídu</h1>
+          <h1>Materiály, termíny a <mark>rozvrh</mark> pro tvoji třídu</h1>
           <p class="sh-lead">StudyHub drží pohromadě zápisy z hodin, termíny písemek, změny v rozvrhu a třídní chat. Přihlásíš se školním účtem a vidíš svoji třídu.</p>
           <div class="sh-actions">
             <button type="button" class="sh-btn sh-btn-primary" onclick="window.openAuthModal('login')">Přihlásit se</button>
@@ -281,38 +281,32 @@
           </div>
           <div class="sh-features">
             <article class="sh-feature sh-reveal">
-              <span class="sh-feature-index">01</span>
-              <i class="icon-book-open ui-icon sh-feature-icon" aria-hidden="true"></i>
+<i class="icon-book-open ui-icon sh-feature-icon" aria-hidden="true"></i>
               <h3>Materiály předmětů</h3>
               <p>Zápisy, fotky sešitů a staré testy od spolužáků, rozdělené po předmětech a třídách.</p>
             </article>
             <article class="sh-feature sh-reveal">
-              <span class="sh-feature-index">02</span>
-              <i class="icon-calendar-days ui-icon sh-feature-icon" aria-hidden="true"></i>
+<i class="icon-calendar-days ui-icon sh-feature-icon" aria-hidden="true"></i>
               <h3>Termíny písemek</h3>
               <p>Přehled testů s datem, předmětem a počtem dní, které do termínu zbývají.</p>
             </article>
             <article class="sh-feature sh-reveal">
-              <span class="sh-feature-index">03</span>
-              <i class="icon-clock ui-icon sh-feature-icon" aria-hidden="true"></i>
+<i class="icon-clock ui-icon sh-feature-icon" aria-hidden="true"></i>
               <h3>Rozvrh a jeho změny</h3>
               <p>Rozvrh z Bakalářů včetně suplování, odpadlých hodin a změn učeben.</p>
             </article>
             <article class="sh-feature sh-reveal">
-              <span class="sh-feature-index">04</span>
-              <i class="icon-message-square ui-icon sh-feature-icon" aria-hidden="true"></i>
+<i class="icon-message-square ui-icon sh-feature-icon" aria-hidden="true"></i>
               <h3>Chat a poradna</h3>
               <p>Napiš celé třídě nebo se zeptej na látku přímo u předmětu, ke kterému patří.</p>
             </article>
             <article class="sh-feature sh-reveal">
-              <span class="sh-feature-index">05</span>
-              <i class="icon-sparkles ui-icon sh-feature-icon" aria-hidden="true"></i>
+<i class="icon-sparkles ui-icon sh-feature-icon" aria-hidden="true"></i>
               <h3>Studijní tahák</h3>
               <p>Z vybraných zápisů sestaví přehled na test. AI běží na tvůj vlastní klíč.</p>
             </article>
             <article class="sh-feature sh-reveal">
-              <span class="sh-feature-index">06</span>
-              <i class="icon-user-round ui-icon sh-feature-icon" aria-hidden="true"></i>
+<i class="icon-user-round ui-icon sh-feature-icon" aria-hidden="true"></i>
               <h3>Profil a příspěvky</h3>
               <p>Vlastní materiály, lajky a přehled o tom, co jsi do třídy nahrál.</p>
             </article>
@@ -523,7 +517,7 @@
         <span>StudyHub</span>
       </a>
       <nav class="app-topbar-nav" aria-label="Hlavní navigace">
-        <button type="button" class="app-nav-link" data-view="home" onclick="window.setAppView('home')">Home</button>
+        <button type="button" class="app-nav-link" data-view="home" onclick="window.setAppView('home')">Přehled</button>
         <button type="button" class="app-nav-link" data-view="info" onclick="window.setAppView('info')">Informace</button>
         <button type="button" class="app-nav-link" onclick="window.openDonate()"><i class="icon-heart ui-icon" aria-hidden="true"></i> Podpořit</button>
         <button type="button" class="app-nav-link" data-view="search" onclick="window.openGlobalSearch()">Hledat</button>
@@ -582,14 +576,18 @@
       <section id="homeOverviewHero" class="study-hero">
         <div class="study-hero-content">
           <span class="study-hero-eyebrow" id="heroEyebrow">T2A · přehled třídy</span>
-          <h1 tabindex="-1">Materiály, termíny a rozvrh<br /><span>pro tvoji třídu</span></h1>
-          <p>Zápisy z hodin, termíny písemek a rozvrh se změnami – na jednom místě.</p>
+          <h1 tabindex="-1">Tvoje třída<br /><mark>na jednom místě</mark></h1>
+          <p>Materiály, termíny písemek, rozvrh se změnami a chat se spolužáky.</p>
           <div class="study-hero-actions">
-            <button type="button" onclick="window.openNoteFormFromHome()">Přidat zápis</button>
-            <button type="button" onclick="window.toggleModal('timetableModal')">Otevřít rozvrh</button>
+            <button type="button" onclick="window.openNoteFormFromHome()">Přidat materiál</button>
+            <button type="button" onclick="window.toggleModal('timetableModal')">Rozvrh</button>
           </div>
         </div>
-        <div class="study-hero-art" aria-hidden="true">✦</div>
+        <ul class="hero-shortcuts">
+          <li><button type="button" onclick="window.openGlobalSearch()"><i class="icon-search ui-icon" aria-hidden="true"></i>Hledat v materiálech</button></li>
+          <li><button type="button" onclick="window.openSuggestionsModal()"><i class="icon-lightbulb ui-icon" aria-hidden="true"></i>Návrhy a nápady</button></li>
+          <li><button type="button" onclick="window.openProfileModal()"><i class="icon-user-round ui-icon" aria-hidden="true"></i>Můj profil</button></li>
+        </ul>
       </section>
 
       <!-- ================= ZMĚNY ROZVRHU (suplování, odpadlé hodiny, učebny) ================= -->
@@ -600,7 +598,7 @@
             <h2 class="text-xs font-bold text-white">Suplování, odpadlé hodiny a změny učeben</h2>
           </div>
           <button type="button" onclick="window.openBakalariModal()" class="text-[11px] bg-gray-800 hover:bg-gray-700 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg font-semibold cursor-pointer">
-            ➕ Přidat změnu
+            Přidat změnu
           </button>
         </div>
         <div id="bakalariAlertsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
@@ -610,7 +608,7 @@
       <section id="homeExamsOverview" class="bg-gradient-to-r from-red-500/10 via-cardbg to-cardbg border border-red-500/30 rounded-2xl p-3.5 shadow-lg">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
           <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-red-600 text-white rounded">Quick Dashboard</span>
+            <span class="px-2 py-0.5 text-[10px] font-medium bg-red-600 text-white rounded">Termíny</span>
             <h2 class="text-xs sm:text-sm font-bold text-white">Nadcházející písemky a testy</h2>
           </div>
           <span id="todayDateLabel" class="text-[11px] text-gray-400"></span>
@@ -644,9 +642,9 @@
       </section>
 
       <section id="infoView" class="hidden app-info-view space-y-4">
-        <div class="app-info-intro">
-          <span class="study-hero-eyebrow">STUDY PORTAL MADE BY STUDENTS</span>
-          <h1 tabindex="-1">Všechno pro školu<br /><span>na jednom místě.</span></h1>
+                  <div class="app-info-intro">
+          <span class="study-hero-eyebrow">Informace o StudyHubu</span>
+          <h1 tabindex="-1">Co v StudyHubu<br /><mark>najdeš</mark></h1>
           <p>StudyHub propojuje třídní přehled, studijní materiály a spolužáky v jednom přehledném prostoru.</p>
         </div>
         <div class="app-info-grid">
@@ -674,7 +672,7 @@
 
       <section id="globalSearchView" class="hidden app-search-view">
         <div class="app-search-header">
-          <span class="study-hero-eyebrow">GLOBÁLNÍ HLEDÁNÍ</span>
+          <span class="study-hero-eyebrow">Hledání</span>
           <h1 tabindex="-1">Najdi zápis, test nebo dotaz</h1>
           <p>Prohledá všechny třídy a předměty – názvy, obsah zápisů, termíny testů i poradnu.</p>
           <div class="app-search-field">
@@ -685,14 +683,14 @@
           <p id="globalSearchSummary" class="app-search-summary" role="status" aria-live="polite"></p>
           <div class="app-search-filters" role="group" aria-label="Filtry hledání">
             <button type="button" class="search-chip is-active" data-search-kind="all" aria-pressed="true" onclick="window.setSearchFilter('kind', 'all')">Vše</button>
-            <button type="button" class="search-chip" data-search-kind="note" aria-pressed="false" onclick="window.setSearchFilter('kind', 'note')">📝 Zápisy</button>
-            <button type="button" class="search-chip" data-search-kind="exam" aria-pressed="false" onclick="window.setSearchFilter('kind', 'exam')">📅 Testy</button>
-            <button type="button" class="search-chip" data-search-kind="qa" aria-pressed="false" onclick="window.setSearchFilter('kind', 'qa')">❓ Dotazy</button>
+            <button type="button" class="search-chip" data-search-kind="note" aria-pressed="false" onclick="window.setSearchFilter('kind', 'note')">Zápisy</button>
+            <button type="button" class="search-chip" data-search-kind="exam" aria-pressed="false" onclick="window.setSearchFilter('kind', 'exam')">Testy</button>
+            <button type="button" class="search-chip" data-search-kind="qa" aria-pressed="false" onclick="window.setSearchFilter('kind', 'qa')">Dotazy</button>
             <button type="button" class="search-chip" data-search-class="mine" aria-pressed="false" onclick="window.setSearchFilter('onlyMyClass', !this.classList.contains('is-active'))">Jen moje třída</button>
           </div>
           <div class="app-search-ocr">
             <button type="button" id="ocrIndexBtn" class="app-search-ocr-button" onclick="window.indexPhotosForSearch()">
-              🔎 Prohledat text na fotkách
+              Prohledat text na fotkách
             </button>
             <span id="ocrStatus" class="app-search-ocr-status" role="status" aria-live="polite"></span>
           </div>
@@ -3844,9 +3842,9 @@
         date: "7. prosince 2026",
         title: "Nový vzhled StudyHubu",
         items: [
-          { tag: "Nové", text: "Celý web má novou vizuální stránku: papírové pozadí, inkoustovou modř a klidnou navigaci bez zářivých přechodů." },
+          { tag: "Nové", text: "Celý web má novou podobu: modrý plakát se žlutým zvýrazňovačem, papírové pozadí a vlastní písmo pro nadpisy." },
           { tag: "Nové", text: "Veřejná stránka je postavená nad skutečným rozvrhem a materiály, ne nad dekorativní ukázkou. Rovnou z ní vidíš, co StudyHub umí." },
-          { tag: "Vylepšení", text: "Karty, tlačítka a formuláře mají stejné rohy, linky a písmo, takže se stránka čte klidněji." },
+          { tag: "Vylepšení", text: "Na počítači se z horní lišty stal svislý rejstřík vlevo. Přehled třídy má dnešní výuku a termíny testů vedle sebe." },
           { tag: "Vylepšení", text: "Z nadpisů a tlačítek zmizely emoji a zbytečné vykřičníky. Texty jsou kratší a věcné." }
         ]
       },
