@@ -381,7 +381,7 @@
       </form>
 
       <form id="resetCodeForm" class="space-y-4 hidden">
-        <p class="text-xs text-gray-400">V mailu je odkaz i šestimístný kód. Když odkaz neprojde (školní filtr ho otevře dřív než ty), opiš sem kód – platí hodinu.</p>
+        <p class="text-xs text-gray-400">Opiš sem kód z <b>nejnovějšího</b> mailu od StudyHub. Když v mailu otevřeš i odkaz, kód tím propadne – používej jen kód.</p>
         <div>
           <label class="block text-xs text-gray-400 mb-1" for="resetCodeEmail">Školní e-mail</label>
           <input id="resetCodeEmail" type="email" required placeholder="student@spselit.cz"
@@ -2515,6 +2515,15 @@
       } catch (err) { btn.textContent = "Poslat odkaz"; btn.disabled = false; showAuthError("Chyba serveru."); }
     });
 
+    (function () {
+      const codeInput = document.getElementById("resetCodeToken");
+      if (!codeInput) return;
+      codeInput.addEventListener("input", () => {
+        const digits = codeInput.value.replace(/\D+/g, "").slice(0, 10);
+        if (codeInput.value !== digits) codeInput.value = digits;
+      });
+    })();
+
     document.getElementById("resetCodeForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!checkRateLimit()) return;
@@ -2522,15 +2531,19 @@
       const token = document.getElementById("resetCodeToken").value.replace(/\s+/g, "");
       const btn = document.getElementById("resetCodeSubmitBtn");
       if (hasForbiddenSqlChars(email) || !email.endsWith(ALLOWED_SCHOOL_DOMAIN)) return showAuthError("Použij platný školní e-mail.");
-      if (!/^\d{6,10}$/.test(token)) return showAuthError("Kód z mailu má šest číslic. Zkontroluj ho prosím.");
+      if (!/^\d{6,10}$/.test(token)) return showAuthError("Kód z mailu je jen z číslic (6–10 znaků). Zkontroluj ho prosím.");
       if (!sb) return showAuthError("Chyba spojení se serverem.");
       btn.textContent = "Ověřuji kód..."; btn.disabled = true;
       try {
         const { data, error } = await sb.auth.verifyOtp({ email, token, type: "recovery" });
         btn.textContent = "Ověřit kód"; btn.disabled = false;
         if (error || !data?.session) {
+          const detail = String(error?.message || "");
+          console.warn("[StudyHub] Obnova hesla: verifyOtp selhal.", error?.code || "", detail, "email:", email, "délka kódu:", token.length);
+          if (/rate limit|too many|security purposes/i.test(detail)) return showAuthError("⏳ Zkoušíš to moc rychle. Zkus to za minutu.");
           recordFailedAttempt();
-          return showAuthError("❌ Kód nesedí nebo už vypršel. Nech si poslat nový e-mail.");
+          if (/expired/i.test(detail)) return showAuthError("⌛ Kódu vypršela platnost. Nech si poslat nový e-mail a použij kód z něj.");
+          return showAuthError("❌ Kód nesedí. Opiš ho z nejnovějšího mailu (server: " + (detail || "bez odpovědi") + ").");
         }
         resetFailedAttempts();
         document.getElementById("resetCodeToken").value = "";
@@ -3557,7 +3570,8 @@
           { tag: "Nové", text: "V přihlášení je nově odkaz „Zapomněl jsi heslo?“. Pošle ti e-mail s odkazem, kde si nastavíš nové heslo – platí hodinu." },
           { tag: "Nové", text: "Když odkaz neprojde (školní filtr ho otevře dřív), opiš šestimístný kód z mailu a nastav si heslo přes něj." },
           { tag: "Nové", text: "Po otevření odkazu nebo zadání kódu se StudyHub zeptá na nové heslo (aspoň 6 znaků, dvakrát pro kontrolu) a rovnou tě přihlásí." },
-          { tag: "Oprava", text: "Formulář obnovy pustí jen jedno odeslání za minutu, aby se přes něj nedaly spamovat cizí schránky." }
+          { tag: "Oprava", text: "Formulář obnovy pustí jen jedno odeslání za minutu, aby se přes něj nedaly spamovat cizí schránky." },
+          { tag: "Oprava", text: "Do pole s kódem jde vložit i kód s mezerami – StudyHub si z něj nechá jen číslice. Když kód nesedí, napíše i důvod ze serveru, aby se dalo zjistit, jestli vypršel, nebo je opsaný špatně." }
         ]
       },
       {
