@@ -407,10 +407,13 @@ export default {
     }
 
     const clientIp = request.headers.get("cf-connecting-ip") || "neznama";
-    if (isRateLimitedLocal(clientIp) || (await countSharedHit(clientIp)) > RATE_MAX) {
+    const sharedHits = await countSharedHit(clientIp);
+    // Diagnostika: kolikátý požadavek z téhle IP v této minutě to je.
+    const rateHeaders = { "x-studyhub-rl": `${sharedHits}/${RATE_MAX}` };
+    if (isRateLimitedLocal(clientIp) || sharedHits > RATE_MAX) {
       return jsonResponse(
         { ok: false, error: "Příliš mnoho požadavků. Zkus to za minutu." },
-        { "cache-control": "no-store", "retry-after": "60" },
+        { "cache-control": "no-store", "retry-after": "60", ...rateHeaders },
         429
       );
     }
@@ -421,7 +424,7 @@ export default {
     const staleKey = new Request(`${url.origin}/__rozvrhy/${CACHE_VERSION}/last`, { method: "GET" });
 
     const fresh = await cache.match(freshKey);
-    if (fresh) return new Response(fresh.body, { headers: { ...Object.fromEntries(fresh.headers), "cache-control": "no-store" } });
+    if (fresh) return new Response(fresh.body, { headers: { ...Object.fromEntries(fresh.headers), "cache-control": "no-store", ...rateHeaders } });
 
     try {
       if (!inFlightBuild) {
@@ -437,7 +440,7 @@ export default {
       };
       await cache.put(freshKey, new Response(body, { headers: { ...common, "cache-control": `public, max-age=${TTL_FRESH}` } }));
       await cache.put(staleKey, new Response(body, { headers: { ...common, "cache-control": `public, max-age=${TTL_STALE}` } }));
-      return new Response(body, { headers: { ...common, "cache-control": "no-store", "x-studyhub-source": "bakalari" } });
+      return new Response(body, { headers: { ...common, "cache-control": "no-store", "x-studyhub-source": "bakalari", ...rateHeaders } });
     } catch (error) {
       const stale = await cache.match(staleKey);
       if (stale) {
