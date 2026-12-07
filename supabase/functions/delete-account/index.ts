@@ -10,7 +10,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
-const ADMIN_EMAILS = ["palickr1@spselit.cz", "admin@spselit.cz"];
+const ADMIN_EMAILS = ["palickr1@spselit.cz", "admin@spselit.cz", "siftaja1@spselit.cz"];
 const RETENTION_DAYS = 30;
 
 const corsHeaders = {
