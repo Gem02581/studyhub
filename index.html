@@ -819,7 +819,7 @@
     </main>
 
     <!-- 3. PRAVÝ BOČNÍ PANEL: GLOBÁLNÍ ŽIVÝ CHAT TŘÍDY T2A -->
-    <aside id="globalChatSidebar" class="fixed inset-y-0 left-0 z-40 w-80 bg-cardbg border-r border-white/10 flex flex-col transform -translate-x-full lg:translate-x-0 lg:static lg:h-screen lg:sticky lg:top-0 transition-transform duration-200 shrink-0 shadow-2xl lg:shadow-none glass-panel">
+    <aside id="globalChatSidebar" class="fixed inset-y-0 right-0 z-40 w-80 bg-cardbg border-l border-white/10 flex flex-col transform translate-x-full lg:translate-x-0 lg:static lg:h-screen lg:sticky lg:top-0 transition-transform duration-200 shrink-0 shadow-2xl lg:shadow-none glass-panel">
       <div class="p-4 border-b border-white/10 flex items-center justify-between bg-cardbg/60 glass-panel">
         <div class="flex items-center gap-2.5">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -876,7 +876,7 @@
     </footer>
   </div>
 
-  <button type="button" id="mobileChatToggle" onclick="window.toggleMobileChat()" class="hidden lg:hidden fixed bottom-4 left-4 z-30 bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-3 rounded-full shadow-2xl flex items-center gap-2 text-xs border border-red-400/40">
+  <button type="button" id="mobileChatToggle" onclick="window.toggleMobileChat()" class="hidden lg:hidden fixed bottom-4 right-4 z-30 bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-3 rounded-full shadow-2xl flex items-center gap-2 text-xs border border-red-400/40">
     <span id="mobileChatLabel">💬 Chat T2A</span>
   </button>
 
@@ -2354,8 +2354,8 @@
     window.toggleMobileChat = function() {
       const panel = document.getElementById("globalChatSidebar");
       if (!panel) return;
-      panel.classList.toggle("-translate-x-full");
-      if (panel.classList.contains("-translate-x-full")) return;
+      panel.classList.toggle("translate-x-full");
+      if (panel.classList.contains("translate-x-full")) return;
       chatUnreadCount = 0;
       const messages = state.globalChat.filter(isInActiveClass);
       if (messages.length) lastSeenChatId = messages[messages.length - 1].id;
@@ -2779,7 +2779,7 @@
       const panel = document.getElementById("globalChatSidebar");
       if (!panel) return false;
       if (window.matchMedia("(min-width: 1024px)").matches) return true;
-      return !panel.classList.contains("-translate-x-full");
+      return !panel.classList.contains("translate-x-full");
     }
 
     function updateChatUnreadBadge() {
