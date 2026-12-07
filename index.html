@@ -829,7 +829,7 @@
           </div>
         </div>
         <div class="flex items-center gap-1">
-          <button type="button" onclick="window.loadAllFromSupabase()" title="Obnovit zprávy" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded hover:bg-gray-800">
+          <button type="button" onclick="window.refreshChatNow()" title="Obnovit zprávy" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded hover:bg-gray-800">
             🔄
           </button>
           <button type="button" onclick="window.toggleMobileChat()" class="lg:hidden text-xs bg-gray-800 text-gray-300 px-2.5 py-1 rounded-lg">
@@ -2614,11 +2614,13 @@
       await window.loadAllFromSupabase();
       applyProfileClass();
       await ensureMyProfileAndCheckTimeBadges(false);
-      await window.loadAllFromSupabase();
+      // Badge se ukládají jen do profilu – nemá smysl kvůli tomu stahovat znovu vše.
+      await refreshTables(["profiles"]);
       initRealtimeChannel();
 
+      // Chat se kontroluje přírůstkově každých 10 s a jen když je stránka vidět.
       if (chatPollingTimer) clearInterval(chatPollingTimer);
-      chatPollingTimer = setInterval(refreshGlobalChatOnly, 6000);
+      chatPollingTimer = setInterval(chatPollTick, 10000);
     }
 
     // Potvrzení e-mailu se do stránky vrací buď jako tokeny v adrese (hash),
@@ -2740,60 +2742,111 @@
     // ============================================================================
     // NAČÍTÁNÍ DAT ZE SUPABASE
     // ============================================================================
-    window.loadAllFromSupabase = async function() {
-      if (!sb || !currentUser) return;
-      try {
-        // Limity jsou tu kvůli egress kvótě Supabase: dřív se tahaly celé tabulky.
-        const [notesRes, examsRes, qaRes, chatRes, profRes, likesRes, suggRes, alertsRes] = await Promise.all([
-          sb.from("notes").select("*").order("created_at", { ascending: false }).limit(300),
-          sb.from("exams").select("*").order("exam_date", { ascending: true }).limit(200),
-          sb.from("qa").select("*").neq("subject", "__GLOBAL_CHAT__").order("created_at", { ascending: false }).limit(300),
-          sb.from("qa").select("*").eq("subject", "__GLOBAL_CHAT__").order("created_at", { ascending: false }).limit(80),
-          sb.from("profiles").select("*").limit(500),
-          sb.from("note_likes").select("*").limit(2000),
-          sb.from("suggestions").select("*").order("created_at", { ascending: false }).limit(200),
-          sb.from("schedule_alerts").select("*").order("alert_date", { ascending: true }).limit(200)
-        ]);
-
-        if (!profRes.error && profRes.data) {
-          const map = {};
-          profRes.data.forEach(p => { map[String(p.email).toLowerCase()] = p; });
-          state.profiles = map;
-        }
-        if (!likesRes.error && likesRes.data) state.likes = likesRes.data;
-        if (!suggRes.error && suggRes.data) state.suggestions = suggRes.data;
-        if (!alertsRes.error && alertsRes.data) state.alerts = alertsRes.data;
-
-        if (!notesRes.error && notesRes.data) {
-          state.notes = notesRes.data.filter(n => n.subject !== "__CONFIG__" && !n.deleted_at).map(n => ({
+    // Každou tabulku jde načíst samostatně. Po smazání nebo vložení se dotahuje
+    // jen ta jedna – dřív se po každé akci stahovalo všech osm tabulek, včetně
+    // base64 fotek u zápisů a avatarů u profilů, což se počítá do kvóty přenosu.
+    // Limity jsou tu kvůli egress kvótě Supabase: dřív se tahaly celé tabulky.
+    const tableLoaders = {
+      notes: async () => {
+        const res = await sb.from("notes").select("*").order("created_at", { ascending: false }).limit(300);
+        if (!res.error && res.data) {
+          state.notes = res.data.filter(n => n.subject !== "__CONFIG__" && !n.deleted_at).map(n => ({
             id: n.id, classCode: rowClass(n), subject: n.subject, type: n.type, title: n.title, content: n.content || "",
             imageData: n.image_data || "", images: parseNoteImages(n.image_data), fileName: n.file_name || "",
             ocrText: n.ocr_text || "", author: n.author_email, createdAt: n.created_at
           }));
         }
-
-        if (!examsRes.error && examsRes.data) {
-          state.exams = examsRes.data.filter(e => !e.deleted_at).map(e => ({ id: e.id, classCode: rowClass(e), subject: e.subject, topic: e.topic, date: e.exam_date, author: e.author_email }));
+        return res;
+      },
+      exams: async () => {
+        const res = await sb.from("exams").select("*").order("exam_date", { ascending: true }).limit(200);
+        if (!res.error && res.data) {
+          state.exams = res.data.filter(e => !e.deleted_at).map(e => ({ id: e.id, classCode: rowClass(e), subject: e.subject, topic: e.topic, date: e.exam_date, author: e.author_email }));
         }
-
-        if (!chatRes.error && chatRes.data) {
-          state.globalChat = chatRes.data.filter(q => !q.deleted_at).map(q => ({
-            id: q.id, classCode: rowClass(q), message: q.question, author: q.author_email, createdAt: q.created_at
-          })).reverse();
-        }
-        if (!qaRes.error && qaRes.data) {
-          state.qa = qaRes.data.filter(q => !q.deleted_at).map(q => ({
+        return res;
+      },
+      qa: async () => {
+        const res = await sb.from("qa").select("*").neq("subject", "__GLOBAL_CHAT__").order("created_at", { ascending: false }).limit(300);
+        if (!res.error && res.data) {
+          state.qa = res.data.filter(q => !q.deleted_at).map(q => ({
             id: q.id, classCode: rowClass(q), subject: q.subject, question: q.question, replies: Array.isArray(q.replies) ? q.replies : [], author: q.author_email
           }));
         }
+        return res;
+      },
+      // Chat se načítá bez sloupce replies (u zpráv se nepoužívá) a rovnou si
+      // poznamená id poslední zprávy, aby se dál dotahovaly jen nové přírůstky.
+      chat: async () => {
+        const res = await sb.from("qa")
+          .select("id, class_code, question, author_email, created_at, deleted_at")
+          .eq("subject", "__GLOBAL_CHAT__")
+          .order("created_at", { ascending: false })
+          .limit(80);
+        if (!res.error && res.data) {
+          state.globalChat = res.data.filter(q => !q.deleted_at).map(q => ({
+            id: q.id, classCode: rowClass(q), message: q.question, author: q.author_email, createdAt: q.created_at
+          })).reverse();
+          chatSyncCursor = state.globalChat.reduce((max, m) => Math.max(max, Number(m.id) || 0), 0);
+          chatLastFullSync = Date.now();
+        }
+        return res;
+      },
+      profiles: async () => {
+        const res = await sb.from("profiles").select("*").limit(500);
+        if (!res.error && res.data) {
+          const map = {};
+          res.data.forEach(p => { map[String(p.email).toLowerCase()] = p; });
+          state.profiles = map;
+        }
+        return res;
+      },
+      likes: async () => {
+        const res = await sb.from("note_likes").select("*").limit(2000);
+        if (!res.error && res.data) state.likes = res.data;
+        return res;
+      },
+      suggestions: async () => {
+        const res = await sb.from("suggestions").select("*").order("created_at", { ascending: false }).limit(200);
+        if (!res.error && res.data) state.suggestions = res.data;
+        return res;
+      },
+      alerts: async () => {
+        const res = await sb.from("schedule_alerts").select("*").order("alert_date", { ascending: true }).limit(200);
+        if (!res.error && res.data) state.alerts = res.data;
+        return res;
+      }
+    };
 
-        updateTopbarProfileButton();
-        updateAdminTargetDropdowns();
-        updateAiKeyButtonBadge();
-        renderAll();
-        renderGlobalChat();
+    // Názvy tabulek z databáze → klíče loaderů (jedna tabulka se může jmenovat jinak).
+    const TABLE_LOADER_ALIASES = { notes: "notes", exams: "exams", qa: "qa", profiles: "profiles", note_likes: "likes", suggestions: "suggestions", schedule_alerts: "alerts" };
+
+    function reloadViews() {
+      updateTopbarProfileButton();
+      updateAdminTargetDropdowns();
+      updateAiKeyButtonBadge();
+      renderAll();
+      renderGlobalChat();
+    }
+
+    window.loadAllFromSupabase = async function() {
+      if (!sb || !currentUser) return;
+      try {
+        await Promise.all(Object.values(tableLoaders).map(load => load()));
+        reloadViews();
       } catch (e) { console.warn("Chyba načítání dat:", e); }
     };
+
+    // Dotáhne jen vyjmenované tabulky (např. po smazání zápisu jen "notes").
+    async function refreshTables(tables) {
+      if (!sb || !currentUser) return;
+      const names = [...new Set([].concat(tables).map(name => TABLE_LOADER_ALIASES[name] || name))]
+        .filter(name => Object.prototype.hasOwnProperty.call(tableLoaders, name));
+      if (!names.length) return;
+      try {
+        await Promise.all(names.map(name => tableLoaders[name]()));
+        reloadViews();
+      } catch (e) { console.warn("Chyba načítání dat:", e); }
+    }
 
     // Vloží řádek a při chybějícím sloupci class_code (nerozběhnutý supabase/classes.sql)
     // to zkusí znovu bez něj, aby web studentům nepadal.
@@ -2913,18 +2966,53 @@
       }
     }
 
-    async function refreshGlobalChatOnly() {
+    // Chat se dotahuje přírůstkově – stahuje se jen to, co přibylo od minulé
+    // kontroly (běžně nula řádků). Jednou za 5 minut se udělá plná
+    // synchronizace, aby zmizely i zprávy smazané někým jiným.
+    let chatSyncCursor = 0;
+    let chatLastFullSync = 0;
+    const CHAT_FULL_RESYNC_MS = 5 * 60 * 1000;
+
+    async function refreshGlobalChatOnly(forceFull = false) {
       if (!sb || !currentUser) return;
       try {
-        const { data, error } = await sb.from("qa").select("*").eq("subject", "__GLOBAL_CHAT__").order("created_at", { ascending: false }).limit(80);
-        if (!error && data) {
-          const oldLastId = state.globalChat.length ? state.globalChat[state.globalChat.length - 1].id : 0;
-          state.globalChat = data.map(q => ({ id: q.id, classCode: rowClass(q), message: q.question, author: q.author_email, createdAt: q.created_at })).reverse();
-          const newLastId = state.globalChat.length ? state.globalChat[state.globalChat.length - 1].id : 0;
-          if (newLastId !== oldLastId) renderGlobalChat();
+        const wantsFull = forceFull || !chatSyncCursor || (Date.now() - chatLastFullSync) > CHAT_FULL_RESYNC_MS;
+        if (wantsFull) {
+          const { error } = await tableLoaders.chat();
+          if (!error) renderGlobalChat();
+          return;
         }
+        const { data, error } = await sb.from("qa")
+          .select("id, class_code, question, author_email, created_at, deleted_at")
+          .eq("subject", "__GLOBAL_CHAT__")
+          .gt("id", chatSyncCursor)
+          .order("id", { ascending: true })
+          .limit(50);
+        if (error || !data || !data.length) return;
+        chatSyncCursor = data.reduce((max, q) => Math.max(max, Number(q.id) || 0), chatSyncCursor);
+        const known = new Set(state.globalChat.map(m => Number(m.id)));
+        const added = data.filter(q => !q.deleted_at).map(q => ({
+          id: q.id, classCode: rowClass(q), message: q.question, author: q.author_email, createdAt: q.created_at
+        })).filter(m => !known.has(Number(m.id)));
+        if (!added.length) return;
+        state.globalChat = state.globalChat.concat(added);
+        renderGlobalChat();
       } catch (e) {}
     }
+
+    // Tlačítko „Obnovit zprávy“ v hlavičce chatu – obnoví jen chat, ne celou appku.
+    window.refreshChatNow = function() { return refreshGlobalChatOnly(true); };
+
+    // Kontrola chatu se přeskočí, když je tab na pozadí – nestahuje se zbytečně.
+    function chatPollTick() {
+      if (!sb || !currentUser) return;
+      if (document.visibilityState !== "visible") return;
+      refreshGlobalChatOnly();
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && sb && currentUser) refreshGlobalChatOnly();
+    });
 
     function getActiveGeminiKey() { return localStorage.getItem("t2a_gemini_key") || ""; }
 
@@ -3569,6 +3657,17 @@
     const CHANGELOG = [
       {
         date: "7. prosince 2026",
+        title: "Šetrnější načítání dat",
+        items: [
+          { tag: "Vylepšení", text: "Chat si teď bere jen nové zprávy, ne celou historii pořád dokola. Web je díky tomu rychlejší a spotřebuje méně přenosu dat." },
+          { tag: "Vylepšení", text: "Když máš StudyHub na pozadí v jiném tabu, nic nestahuje. Po návratu se sám dorovná." },
+          { tag: "Vylepšení", text: "Po smazání nebo přidání se načte jen ta část dat, které se to týká – dřív se kvůli tomu stahovalo úplně všechno." },
+          { tag: "Oprava", text: "Tlačítko „Obnovit zprávy“ v chatu obnoví jen chat, ne celou appku." },
+          { tag: "Oprava", text: "Zprávy smazané někým jiným zmizí z chatu nejpozději do 5 minut (dřív hned), aby se nemusela pořád stahovat celá historie." }
+        ]
+      },
+      {
+        date: "7. prosince 2026",
         title: "Obnova zapomenutého hesla",
         items: [
           { tag: "Nové", text: "V přihlášení je nově odkaz „Zapomněl jsi heslo?“. Pošle ti e-mail s odkazem, kde si nastavíš nové heslo – platí hodinu." },
@@ -4084,7 +4183,7 @@
         window.studyhubToast("Vrácení se nepovedlo: " + error.message, { type: "error" });
         return;
       }
-      await window.loadAllFromSupabase();
+      await refreshTables([table]);
       window.studyhubToast("Vráceno zpět.", { type: "success", timeout: 2400 });
     }
 
@@ -4373,7 +4472,7 @@
         window.studyhubToast("Lajkování se nepovedlo: " + res.error.message, { type: "error" });
         return;
       }
-      await window.loadAllFromSupabase();
+      await refreshTables(["likes"]);
     };
 
     // ============================================================================
@@ -4542,7 +4641,7 @@
         currentUser.name = nextName;
         try { await sb.auth.updateUser({ data: { full_name: nextName } }); } catch (e) {}
         updateTopbarProfileButton();
-        await window.loadAllFromSupabase();
+        await refreshTables(["profiles"]);
         window.openProfileModal(currentUser.email);
         const m2 = document.getElementById("profileSaveMsg");
         m2.textContent = "✅ Profil uložen!";
@@ -4631,7 +4730,7 @@
       }
 
       e.target.reset();
-      await window.loadAllFromSupabase();
+      await refreshTables(["suggestions"]);
       renderSuggestionsList();
     });
 
@@ -4639,14 +4738,14 @@
       if (!currentUser || !sb) return;
       const { error } = await sb.rpc("toggle_suggestion_vote", { p_suggestion_id: suggId });
       if (error) return alert("Chyba hlasování: " + error.message);
-      await window.loadAllFromSupabase();
+      await refreshTables(["suggestions"]);
       renderSuggestionsList();
     };
 
     window.deleteSuggestion = async function(suggId) {
       if (!currentUser || !sb) return;
       await sb.from("suggestions").delete().eq("id", suggId);
-      await window.loadAllFromSupabase();
+      await refreshTables(["suggestions"]);
       renderSuggestionsList();
     };
 
@@ -4679,13 +4778,13 @@
       if (error) return alert("Chyba ukládání alertu: " + error.message);
       e.target.reset();
       window.toggleModal("bakalariModal");
-      await window.loadAllFromSupabase();
+      await refreshTables(["alerts"]);
     });
 
     window.deleteAlert = async function(alertId) {
       if (!currentUser || !sb) return;
       await sb.from("schedule_alerts").delete().eq("id", alertId);
-      await window.loadAllFromSupabase();
+      await refreshTables(["alerts"]);
     };
 
     // ============================================================================
@@ -4915,7 +5014,7 @@
 
       if (error) return alert("Chyba uložení přezdívky: " + error.message);
       e.target.reset();
-      await window.loadAllFromSupabase();
+      await refreshTables(["profiles"]);
       window.openAdminModal();
     });
 
@@ -4934,7 +5033,7 @@
       }], { onConflict: "email" });
 
       if (error) return alert("Chyba uložení: " + error.message);
-      await window.loadAllFromSupabase();
+      await refreshTables(["profiles"]);
       window.openAdminModal();
     };
 
@@ -4942,7 +5041,7 @@
       if (!isAdmin() || !sb) return;
       const { error } = await sb.from("profiles").update({ custom_nickname: "", custom_tag: "" }).eq("email", email);
       if (error) return alert("Chyba resetu: " + error.message);
-      await window.loadAllFromSupabase();
+      await refreshTables(["profiles"]);
       window.openAdminModal();
     };
 
@@ -5054,7 +5153,7 @@
       e.target.reset();
       window.clearPendingNoteFiles();
       window.toggleForm("noteForm");
-      await window.loadAllFromSupabase();
+      await refreshTables(["notes"]);
       window.studyhubToast(`Zápis „${title}“ je nahraný v ${activeSubject}.`, { type: "success" });
     });
 
@@ -5071,7 +5170,7 @@
       }
       e.target.reset();
       window.toggleForm("examForm");
-      await window.loadAllFromSupabase();
+      await refreshTables(["exams"]);
       window.studyhubToast("Termín testu je zapsaný.", { type: "success" });
     });
 
@@ -5087,7 +5186,7 @@
         return;
       }
       e.target.reset();
-      await window.loadAllFromSupabase();
+      await refreshTables(["qa"]);
       window.studyhubToast("Dotaz je přidaný.", { type: "success" });
     });
 
@@ -5098,7 +5197,7 @@
       if (!targetQa || !input.value.trim()) return;
       const myDisplay = getDisplayUser(currentUser.email).name;
       await sb.from("qa").update({ replies: [...targetQa.replies, input.value.trim() + " (" + myDisplay + ")"] }).eq("id", qaId);
-      await window.loadAllFromSupabase();
+      await refreshTables(["qa"]);
     };
 
     // ============================================================================
@@ -5277,7 +5376,7 @@
       const snapshot = state.notes.find(note => Number(note.id) === Number(noteId));
       const { error } = await sb.from("notes").delete().eq("id", noteId);
       if (error) return window.studyhubToast("Smazání se nepovedlo: " + error.message, { type: "error" });
-      await window.loadAllFromSupabase();
+      await refreshTables(["notes"]);
       if (!document.getElementById("profileModal").classList.contains("hidden")) window.openProfileModal();
       if (!document.getElementById("adminModal").classList.contains("hidden")) window.openAdminModal();
       window.studyhubToast("Zápis smazán.", { actionLabel: "Vrátit", onAction: () => restoreRow("notes", snapshot) });
@@ -5288,7 +5387,7 @@
       const snapshot = state.exams.find(exam => Number(exam.id) === Number(examId));
       const { error } = await sb.from("exams").delete().eq("id", examId);
       if (error) return window.studyhubToast("Smazání se nepovedlo: " + error.message, { type: "error" });
-      await window.loadAllFromSupabase();
+      await refreshTables(["exams"]);
       if (!document.getElementById("adminModal").classList.contains("hidden")) window.openAdminModal();
       window.studyhubToast("Termín testu smazán.", { actionLabel: "Vrátit", onAction: () => restoreRow("exams", snapshot) });
     };
@@ -5306,7 +5405,7 @@
       } : null);
       const { error } = await sb.from("qa").delete().eq("id", qaId);
       if (error) return window.studyhubToast("Smazání se nepovedlo: " + error.message, { type: "error" });
-      await window.loadAllFromSupabase();
+      await refreshTables(["qa", "chat"]);
       window.studyhubToast(chatMessage ? "Zpráva smazána." : "Dotaz smazán.", { actionLabel: "Vrátit", onAction: () => restoreRow("qa", restorePayload) });
     };
 
