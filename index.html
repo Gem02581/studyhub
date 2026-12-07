@@ -1738,6 +1738,7 @@
     let lessonStatusTimer = null;
     let lastLessonAnnouncement = null;
     let timetableModalTrigger = null;
+    let timetableReturnUrl = "/";
     let realtimeChannel = null;
     let onlineUsers = [];
     let audioCtx = null;
@@ -2621,6 +2622,8 @@
       // Chat se kontroluje přírůstkově každých 10 s a jen když je stránka vidět.
       if (chatPollingTimer) clearInterval(chatPollingTimer);
       chatPollingTimer = setInterval(chatPollTick, 10000);
+      // Otevřený odkaz vede na svou stránku i po přihlášení.
+      applyRouteFromLocation();
     }
 
     // Potvrzení e-mailu se do stránky vrací buď jako tokeny v adrese (hash),
@@ -2731,6 +2734,8 @@
       if (sb) { try { await sb.auth.signOut(); } catch (e) {} }
       currentUser = null;
       activeAppView = "home";
+      // Po odhlášení zpátky na úvodní adresu.
+      try { history.replaceState({}, "", "/"); } catch (e) {}
       window.closeAppNav();
       document.getElementById("appShell").classList.add("hidden");
       document.getElementById("publicLanding").classList.remove("hidden");
@@ -3558,6 +3563,137 @@
       });
     }
 
+    // ============================================================================
+    // ADRESY (router) – Home, /informace, /hledat, /predmet/<předmět>, /rozvrh
+    // ============================================================================
+    // Dřív se pohledy přepínaly jen v paměti a adresa zůstala pořád stejná, takže
+    // nešlo poslat odkaz na předmět ani použít tlačítko Zpět. Každý pohled má teď
+    // vlastní adresu a při načtení se z ní i obnoví.
+    function parseRoute() {
+      const path = (String(location.pathname || "/").replace(/\/+$/, "") || "/").toLowerCase();
+      if (path === "/" || path === "/home") return { view: "home" };
+      if (path === "/informace") return { view: "info" };
+      if (path === "/hledat") {
+        const params = new URLSearchParams(location.search);
+        const kind = ["note", "exam", "qa"].includes(params.get("typ")) ? params.get("typ") : "all";
+        return { view: "search", q: params.get("q") || "", kind };
+      }
+      if (path === "/rozvrh") return { view: "timetable" };
+      const subject = path.match(/^\/predmet\/([a-z0-9]{2,8})$/);
+      if (subject) return { view: "subject", subject: subject[1].toUpperCase() };
+      return null;
+    }
+
+    function routeUrl(route) {
+      const url = new URL(location.href);
+      url.hash = "";
+      url.pathname = !route || route.view === "home" ? "/"
+        : route.view === "info" ? "/informace"
+          : route.view === "search" ? "/hledat"
+            : route.view === "timetable" ? "/rozvrh"
+              : "/predmet/" + encodeURIComponent(String(route.subject || activeSubject).toLowerCase());
+      // Hledaný výraz patří do adresy, aby šel odkaz poslat dál.
+      url.searchParams.delete("q");
+      url.searchParams.delete("typ");
+      if (route && route.view === "search") {
+        if (route.q) url.searchParams.set("q", route.q);
+        if (route.kind && route.kind !== "all") url.searchParams.set("typ", route.kind);
+      }
+      return url;
+    }
+
+    // Zapíše jen adresu – používá se po akci, která pohled už sama přepnula.
+    function pushRoute(route, options = {}) {
+      const url = routeUrl(route);
+      if (url.href === location.href) return;
+      try {
+        const state = { ...(history.state || {}), view: route.view };
+        if (options.replace) history.replaceState(state, "", url);
+        else history.pushState(state, "", url);
+      } catch (e) {}
+    }
+
+    function applyRoute(route, options = {}) {
+      const resolved = route || { view: "home" };
+      const timetableModal = document.getElementById("timetableModal");
+
+      if (resolved.view === "timetable") {
+        window.closeAppNav();
+        if (timetableModal && timetableModal.classList.contains("hidden")) window.toggleModal("timetableModal");
+        const label = document.getElementById("appViewLabel");
+        if (label) label.textContent = "Rozvrh";
+        return;
+      }
+      // Návrat z /rozvrh (třeba tlačítkem Zpět) modal zavře.
+      if (timetableModal && !timetableModal.classList.contains("hidden")) {
+        window.toggleModal("timetableModal", { restoreFocus: false });
+      }
+
+      if (resolved.view === "home" || resolved.view === "info") {
+        activeAppView = resolved.view;
+        window.closeAppNav();
+        applyAppView();
+        return;
+      }
+
+      if (resolved.view === "search") {
+        const input = document.getElementById("globalSearchInput");
+        if (input && resolved.q !== undefined) input.value = resolved.q;
+        if (resolved.kind && searchFilters.kind !== resolved.kind) window.setSearchFilter("kind", resolved.kind);
+        activeAppView = "search";
+        window.closeAppNav();
+        applyAppView();
+        renderGlobalSearch();
+        if (resolved.q) requestServerSearch(resolved.q);
+        if (options.focusSearch !== false) input?.focus();
+        return;
+      }
+
+      if (resolved.view === "subject") {
+        const code = String(resolved.subject || "").toUpperCase();
+        // Odkaz může být na předmět z jiné třídy – najde se třída, která ho má.
+        if (!subjectsForClass(activeClass).includes(code)) {
+          const other = CLASSES.map(cls => cls.code).find(classCode => subjectsForClass(classCode).includes(code));
+          if (other) window.setActiveClass(other, { keepSubject: true });
+        }
+        const opened = window.selectSubject(code, {
+          skipRoute: true,
+          focusHeading: options.focusHeading !== false
+        });
+        // Neznámý předmět v adrese – adresa se opraví na Home, aby nelhala.
+        if (!opened) navigateToRoute({ view: "home" }, { replace: true });
+      }
+    }
+
+    function navigateToRoute(route, options = {}) {
+      pushRoute(route, options);
+      applyRoute(route, options);
+    }
+
+    function applyRouteFromLocation() {
+      const route = parseRoute();
+      if (!route) {
+        navigateToRoute({ view: "home" }, { replace: true });
+        return;
+      }
+      applyRoute(route, { focusHeading: false, focusSearch: false });
+    }
+
+    // Hledaný výraz se propíše do adresy, aby šel poslat odkaz na výsledky.
+    function syncSearchUrl() {
+      if (activeAppView !== "search") return;
+      if ((String(location.pathname || "/").replace(/\/+$/, "") || "/").toLowerCase() !== "/hledat") return;
+      const input = document.getElementById("globalSearchInput");
+      pushRoute({ view: "search", q: input ? input.value.trim() : "", kind: searchFilters.kind }, { replace: true });
+    }
+
+    // Zpět/vpřed v prohlížeči přepne i pohled, ne jen třídu.
+    window.addEventListener("popstate", () => {
+      const route = parseRoute();
+      if (route) applyRoute(route, { focusHeading: false });
+      else navigateToRoute({ view: "home" }, { replace: true });
+    });
+
     const APP_NAV_MENUS = [
       { kind: "subjects", dropdown: "appNavDropdown", toggle: "appNavToggle" },
       { kind: "classes", dropdown: "appClassDropdown", toggle: "appClassNavToggle" }
@@ -3638,9 +3774,7 @@
 
     window.setAppView = function(view) {
       if (view !== "home" && view !== "info") return;
-      activeAppView = view;
-      window.closeAppNav();
-      applyAppView();
+      navigateToRoute({ view });
       const heading = document.querySelector(view === "info" ? "#infoView h1" : "#homeOverviewHero h1");
       heading?.focus();
     };
@@ -3655,6 +3789,16 @@
     // CO JE NOVÉHO
     // ============================================================================
     const CHANGELOG = [
+      {
+        date: "7. prosince 2026",
+        title: "Každá stránka má vlastní odkaz",
+        items: [
+          { tag: "Nové", text: "Home, Informace, Hledání, Rozvrh i materiály předmětu mají teď vlastní adresu – třeba /predmet/mat nebo /hledat?q=maturita. Odkaz můžeš poslat spolužákovi a on otevře přesně to, co vidíš ty." },
+          { tag: "Nové", text: "Tlačítko Zpět v prohlížeči tě vrátí tam, odkud jsi přišel. Dřív zůstala adresa pořád stejná a Zpět z webu rovnou odcházelo." },
+          { tag: "Vylepšení", text: "Odkaz na předmět tě přepne i na správnou třídu, ve které se předmět učí, a otevře jeho materiály." },
+          { tag: "Vylepšení", text: "Hledaný výraz zůstane v adrese, takže se dá poslat odkaz na výsledky hledání i s filtrem typu." }
+        ]
+      },
       {
         date: "7. prosince 2026",
         title: "Šetrnější načítání dat",
@@ -4003,8 +4147,8 @@
     };
 
     window.openTimetableFromNav = function() {
-      window.closeAppNav();
-      window.toggleModal("timetableModal");
+      // Adresu /rozvrh si modal zapíše sám, takže funguje odkaz i tlačítko Zpět.
+      navigateToRoute({ view: "timetable" });
     };
 
     document.getElementById("appSubjectMenu").addEventListener("click", event => {
@@ -4067,9 +4211,9 @@
       document.getElementById("cheatSheetContent").scrollIntoView({ behavior: "smooth" });
     };
 
-    window.selectSubject = function(code) {
+    window.selectSubject = function(code, options = {}) {
       const next = String(code || "").toUpperCase();
-      if (!syncClassSubjects().includes(next)) return;
+      if (!syncClassSubjects().includes(next)) return false;
       activeSubject = next;
       activeAppView = "subject";
       window.closeAppNav();
@@ -4078,7 +4222,10 @@
         window.toggleModal("timetableModal", { restoreFocus: false });
       }
       renderAll();
-      document.getElementById("subjectViewHeading").focus();
+      // Adresa odpovídá otevřenému předmětu, aby šel poslat odkaz.
+      if (!options.skipRoute) pushRoute({ view: "subject", subject: next });
+      if (options.focusHeading !== false) document.getElementById("subjectViewHeading").focus();
+      return true;
     };
 
     function canManageItem(authorEmail) {
@@ -5740,6 +5887,8 @@
       renderGlobalChat();
       renderGlobalSearch();
       if (changed && currentUser) initRealtimeChannel();
+      // Když se třída přepne na stránce předmětu, adresa musí odpovídat.
+      if (activeAppView === "subject") pushRoute({ view: "subject", subject: activeSubject }, { replace: true });
     };
 
     window.setActiveGroup = function(group) {
@@ -5916,6 +6065,7 @@
       clearTimeout(searchDebounceTimer);
       searchDebounceTimer = setTimeout(() => {
         renderGlobalSearch();
+        syncSearchUrl();
         requestServerSearch(document.getElementById("globalSearchInput")?.value || "");
       }, 140);
     };
@@ -6014,6 +6164,7 @@
         button.setAttribute("aria-pressed", String(searchFilters.onlyMyClass));
       });
       renderGlobalSearch();
+      syncSearchUrl();
       requestServerSearch(document.getElementById("globalSearchInput")?.value || "");
     };
 
@@ -6190,19 +6341,15 @@
     };
 
     window.openGlobalSearch = function() {
-      activeAppView = "search";
-      window.closeAppNav();
-      applyAppView();
-      renderGlobalSearch();
+      const input = document.getElementById("globalSearchInput");
+      navigateToRoute({ view: "search", q: input ? input.value.trim() : "", kind: searchFilters.kind });
       document.getElementById("globalSearchInput")?.focus();
     };
 
     window.openSearchResult = function(classCode, subject, kind, id) {
       if (classCode && classCode !== activeClass) window.setActiveClass(classCode, { keepSubject: true });
-      if (subjectsForClass(activeClass).includes(subject)) activeSubject = subject;
-      activeAppView = "subject";
-      window.closeAppNav();
-      renderAll();
+      // Adresa odpovídá výsledku, na který se z hledání skočilo.
+      window.selectSubject(subjectsForClass(activeClass).includes(subject) ? subject : activeSubject, { focusHeading: false });
       const selector = kind === "exam" ? `#exam-${id}` : kind === "qa" ? `#qa-${id}` : `#note-${id}`;
       const target = document.querySelector(selector);
       if (target) {
@@ -6551,6 +6698,20 @@
       m.classList.toggle("flex");
       if (opening) openModalFocusTrap(m, id);
       else closeModalFocusTrap(m, id);
+      if (id === "timetableModal") {
+        const route = parseRoute();
+        if (opening) {
+          // Rozvrh má vlastní adresu, aby šel poslat odkazem a Zpět ho zavřelo.
+          if (!route || route.view !== "timetable") {
+            timetableReturnUrl = location.pathname + location.search;
+            pushRoute({ view: "timetable" });
+          }
+        } else if (route && route.view === "timetable") {
+          try { history.replaceState(history.state, "", timetableReturnUrl || "/"); } catch (e) {}
+          const back = parseRoute();
+          if (back) applyRoute(back, { focusHeading: false, focusSearch: false });
+        }
+      }
       if (id === "timetableModal") {
         if (opening) {
           document.getElementById("timetableCloseButton").focus();

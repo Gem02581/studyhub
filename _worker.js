@@ -400,7 +400,25 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname !== "/api/rozvrhy" && url.pathname !== "/api/rozvrhy/") {
-      return env.ASSETS.fetch(request);
+      // Appka má skutečné adresy (/informace, /hledat, /predmet/mat, /rozvrh).
+      // Statické soubory se servírují normálně; když cesta neexistuje a jde
+      // o načtení stránky v prohlížeči, vrátí se shell index.html a routu
+      // dopočítá JavaScript. API a soubory s příponou zůstávají nedotčené.
+      const response = await env.ASSETS.fetch(request);
+      const wantsShell = request.method === "GET"
+        && response.status === 404
+        && !url.pathname.includes(".")
+        && String(request.headers.get("accept") || "").includes("text/html");
+      if (!wantsShell) return response;
+      const shellUrl = new URL(request.url);
+      shellUrl.pathname = "/index.html";
+      shellUrl.search = "";
+      const shell = await env.ASSETS.fetch(new Request(shellUrl.toString(), request));
+      if (!shell.ok) return response;
+      const headers = new Headers(shell.headers);
+      headers.set("content-type", "text/html; charset=utf-8");
+      headers.set("cache-control", "no-cache");
+      return new Response(shell.body, { status: 200, headers });
     }
     if (request.method !== "GET" && request.method !== "HEAD") {
       return jsonResponse({ ok: false, error: "Použij GET." }, { "cache-control": "no-store" }, 405);
