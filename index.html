@@ -2743,14 +2743,16 @@
     window.loadAllFromSupabase = async function() {
       if (!sb || !currentUser) return;
       try {
-        const [notesRes, examsRes, qaRes, profRes, likesRes, suggRes, alertsRes] = await Promise.all([
-          sb.from("notes").select("*").order("created_at", { ascending: false }),
-          sb.from("exams").select("*").order("exam_date", { ascending: true }),
-          sb.from("qa").select("*").order("created_at", { ascending: false }),
-          sb.from("profiles").select("*"),
-          sb.from("note_likes").select("*"),
-          sb.from("suggestions").select("*").order("created_at", { ascending: false }),
-          sb.from("schedule_alerts").select("*").order("alert_date", { ascending: true })
+        // Limity jsou tu kvůli egress kvótě Supabase: dřív se tahaly celé tabulky.
+        const [notesRes, examsRes, qaRes, chatRes, profRes, likesRes, suggRes, alertsRes] = await Promise.all([
+          sb.from("notes").select("*").order("created_at", { ascending: false }).limit(300),
+          sb.from("exams").select("*").order("exam_date", { ascending: true }).limit(200),
+          sb.from("qa").select("*").neq("subject", "__GLOBAL_CHAT__").order("created_at", { ascending: false }).limit(300),
+          sb.from("qa").select("*").eq("subject", "__GLOBAL_CHAT__").order("created_at", { ascending: false }).limit(80),
+          sb.from("profiles").select("*").limit(500),
+          sb.from("note_likes").select("*").limit(2000),
+          sb.from("suggestions").select("*").order("created_at", { ascending: false }).limit(200),
+          sb.from("schedule_alerts").select("*").order("alert_date", { ascending: true }).limit(200)
         ]);
 
         if (!profRes.error && profRes.data) {
@@ -2774,11 +2776,13 @@
           state.exams = examsRes.data.filter(e => !e.deleted_at).map(e => ({ id: e.id, classCode: rowClass(e), subject: e.subject, topic: e.topic, date: e.exam_date, author: e.author_email }));
         }
 
-        if (!qaRes.error && qaRes.data) {
-          state.globalChat = qaRes.data.filter(q => q.subject === "__GLOBAL_CHAT__" && !q.deleted_at).map(q => ({
+        if (!chatRes.error && chatRes.data) {
+          state.globalChat = chatRes.data.filter(q => !q.deleted_at).map(q => ({
             id: q.id, classCode: rowClass(q), message: q.question, author: q.author_email, createdAt: q.created_at
           })).reverse();
-          state.qa = qaRes.data.filter(q => q.subject !== "__GLOBAL_CHAT__" && !q.deleted_at).map(q => ({
+        }
+        if (!qaRes.error && qaRes.data) {
+          state.qa = qaRes.data.filter(q => !q.deleted_at).map(q => ({
             id: q.id, classCode: rowClass(q), subject: q.subject, question: q.question, replies: Array.isArray(q.replies) ? q.replies : [], author: q.author_email
           }));
         }
@@ -3571,6 +3575,7 @@
           { tag: "Nové", text: "Když odkaz neprojde (školní filtr ho otevře dřív), opiš šestimístný kód z mailu a nastav si heslo přes něj." },
           { tag: "Nové", text: "Po otevření odkazu nebo zadání kódu se StudyHub zeptá na nové heslo (aspoň 6 znaků, dvakrát pro kontrolu) a rovnou tě přihlásí." },
           { tag: "Oprava", text: "Formulář obnovy pustí jen jedno odeslání za minutu, aby se přes něj nedaly spamovat cizí schránky." },
+          { tag: "Oprava", text: "StudyHub už ze Supabase nestahuje celé tabulky, ale jen nejnovějších pár stovek záznamů. Šetří to přenos dat, který Supabase počítá do kvóty." },
           { tag: "Oprava", text: "Do pole s kódem jde vložit i kód s mezerami – StudyHub si z něj nechá jen číslice. Když kód nesedí, napíše i důvod ze serveru, aby se dalo zjistit, jestli vypršel, nebo je opsaný špatně." }
         ]
       },
