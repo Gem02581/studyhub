@@ -26,15 +26,15 @@
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 
   <!-- ROZVRHY: offline záloha (assets/timetables.js), živá data dodává /api/rozvrhy z _worker.js -->
-  <script src="/assets/timetables.js?v=20261209"></script>
+  <script src="/assets/timetables.js?v=20261210"></script>
   <!-- QR PLATBA PRO PODPORU (qrcode-generator, MIT, lokální kopie) -->
   <script src="/assets/qrcode-generator.js"></script>
 
-  <script src="/assets/js/appearance.js?v=20261209"></script>
-  <link rel="stylesheet" href="/assets/tailwind.css?v=20261209" />
-  <link rel="stylesheet" href="/assets/studyhub.css?v=20261209" />
+  <script src="/assets/js/appearance.js?v=20261210"></script>
+  <link rel="stylesheet" href="/assets/tailwind.css?v=20261210" />
+  <link rel="stylesheet" href="/assets/studyhub.css?v=20261210" />
 
-  <script src="/assets/js/landing.js?v=20261209"></script>
+  <script src="/assets/js/landing.js?v=20261210"></script>
 </head>
 <body class="bg-darkbg text-gray-100 min-h-screen font-sans">
 
@@ -345,31 +345,6 @@
         </div>
       </section>
 
-      <!-- ================= ZMĚNY ROZVRHU (suplování, odpadlé hodiny, učebny) ================= -->
-      <section id="homeAlertsOverview" class="bg-cardbg border border-gray-800 rounded-2xl p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div class="flex items-center gap-2">
-            <h2 class="text-xs font-bold text-gray-50">Změny rozvrhu</h2>
-          </div>
-          <button type="button" onclick="window.openBakalariModal()" class="text-[11px] bg-gray-800 hover:bg-gray-700 text-gray-100 border border-gray-700 px-2.5 py-1 rounded-lg font-semibold cursor-pointer">
-            Přidat změnu
-          </button>
-        </div>
-        <div id="bakalariAlertsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-      </section>
-
-      <!-- ================= KOMPAKTNÍ QUICK DASHBOARD ================= -->
-      <section id="homeExamsOverview" class="bg-cardbg border border-gray-800 rounded-2xl p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-          <div class="flex items-center gap-2">
-            <h2 class="text-xs sm:text-sm font-bold text-gray-50">Nadcházející testy</h2>
-          </div>
-          <span id="todayDateLabel" class="text-[11px] text-gray-400"></span>
-        </div>
-
-        <div id="quickDashboardGrid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 items-start"></div>
-      </section>
-
       <section id="homeLessonOverview" class="lesson-overview" aria-labelledby="lessonOverviewHeading">
         <div class="lesson-overview-heading">
           <div>
@@ -379,6 +354,7 @@
           </div>
           <button type="button" class="lesson-timetable-link" onclick="window.openTimetableFromNav()">Celý rozvrh</button>
         </div>
+        <div id="dayRail" class="day-rail" hidden></div>
         <div class="lesson-overview-grid">
           <article class="lesson-card lesson-card-current">
             <h3>Teď</h3>
@@ -393,6 +369,34 @@
         </div>
         <p id="lessonStatusAnnouncement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
       </section>
+
+<div class="home-columns">
+      <!-- ================= KOMPAKTNÍ QUICK DASHBOARD ================= -->
+      <section id="homeExamsOverview" class="bg-cardbg border border-gray-800 rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2">
+            <h2 class="text-xs sm:text-sm font-bold text-gray-50">Nadcházející testy</h2>
+          </div>
+          <span id="todayDateLabel" class="text-[11px] text-gray-400"></span>
+        </div>
+
+        <div id="quickDashboardGrid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 items-start"></div>
+      </section>
+
+      <!-- ================= ZMĚNY ROZVRHU (suplování, odpadlé hodiny, učebny) ================= -->
+      <section id="homeAlertsOverview" class="bg-cardbg border border-gray-800 rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <h2 class="text-xs font-bold text-gray-50">Změny rozvrhu</h2>
+          </div>
+          <button type="button" onclick="window.openBakalariModal()" class="text-[11px] bg-gray-800 hover:bg-gray-700 text-gray-100 border border-gray-700 px-2.5 py-1 rounded-lg font-semibold cursor-pointer">
+            Přidat změnu
+          </button>
+        </div>
+        <div id="bakalariAlertsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      </section>
+
+      </div>
 
       <section id="infoView" class="hidden app-info-view space-y-4">
         <div class="app-info-intro">
@@ -409,7 +413,7 @@
           <article class="app-info-card">
             <i class="icon-book-open ui-icon" aria-hidden="true"></i>
             <h2>Materiály k předmětům</h2>
-            <p>Vyber předmět v horní navigaci a prohlížej zápisy, fotky, termíny testů i otázky.</p>
+            <p>Vyber předmět v navigaci a prohlížej zápisy, fotky, termíny testů i otázky.</p>
           </article>
           <article class="app-info-card">
             <i class="icon-users ui-icon" aria-hidden="true"></i>
@@ -419,7 +423,7 @@
         </div>
         <div class="app-info-note">
           <strong>Jak začít</strong>
-          <span>V horní liště otevři Předměty nebo Rozvrh a přejdi rovnou k tomu, co právě potřebuješ.</span>
+          <span>V navigaci otevři Předměty nebo Rozvrh a přejdi rovnou k tomu, co právě potřebuješ.</span>
         </div>
       </section>
 
@@ -527,8 +531,8 @@
         <!-- LEVÉ 2 SLOUPCE: ZÁPISY, FOTKY A AI TAHÁK -->
         <div class="xl:col-span-2 space-y-5">
           <section class="bg-cardbg border border-gray-800 rounded-2xl p-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-              <div>
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div class="flex-1 min-w-[14rem]">
                 <h3 class="font-bold text-sm">Nahrané zápisy, fotky sešitů a testy</h3>
                 <p class="text-xs text-gray-400">Podporuje více fotek najednou i lajkování (❤️) užitečných materiálů.</p>
               </div>
@@ -1230,27 +1234,27 @@
     </div>
   </dialog>
 
-  <script src="/assets/js/util.js?v=20261209"></script>
-  <script src="/assets/js/photos.js?v=20261209"></script>
-  <script src="/assets/js/config.js?v=20261209"></script>
-  <script src="/assets/js/pranks.js?v=20261209"></script>
-  <script src="/assets/js/profiles.js?v=20261209"></script>
-  <script src="/assets/js/auth.js?v=20261209"></script>
-  <script src="/assets/js/data.js?v=20261209"></script>
-  <script src="/assets/js/chat.js?v=20261209"></script>
-  <script src="/assets/js/home.js?v=20261209"></script>
-  <script src="/assets/js/nav.js?v=20261209"></script>
-  <script src="/assets/js/changelog.js?v=20261209"></script>
-  <script src="/assets/js/subject.js?v=20261209"></script>
-  <script src="/assets/js/community.js?v=20261209"></script>
-  <script src="/assets/js/admin.js?v=20261209"></script>
-  <script src="/assets/js/forms.js?v=20261209"></script>
-  <script src="/assets/js/ai.js?v=20261209"></script>
-  <script src="/assets/js/classes.js?v=20261209"></script>
-  <script src="/assets/js/search.js?v=20261209"></script>
-  <script src="/assets/js/timetable.js?v=20261209"></script>
-  <script src="/assets/js/ui.js?v=20261209"></script>
-  <script src="/assets/js/init.js?v=20261209"></script>
-  <script src="/assets/js/register-sw.js?v=20261209"></script>
+  <script src="/assets/js/util.js?v=20261210"></script>
+  <script src="/assets/js/photos.js?v=20261210"></script>
+  <script src="/assets/js/config.js?v=20261210"></script>
+  <script src="/assets/js/pranks.js?v=20261210"></script>
+  <script src="/assets/js/profiles.js?v=20261210"></script>
+  <script src="/assets/js/auth.js?v=20261210"></script>
+  <script src="/assets/js/data.js?v=20261210"></script>
+  <script src="/assets/js/chat.js?v=20261210"></script>
+  <script src="/assets/js/home.js?v=20261210"></script>
+  <script src="/assets/js/nav.js?v=20261210"></script>
+  <script src="/assets/js/changelog.js?v=20261210"></script>
+  <script src="/assets/js/subject.js?v=20261210"></script>
+  <script src="/assets/js/community.js?v=20261210"></script>
+  <script src="/assets/js/admin.js?v=20261210"></script>
+  <script src="/assets/js/forms.js?v=20261210"></script>
+  <script src="/assets/js/ai.js?v=20261210"></script>
+  <script src="/assets/js/classes.js?v=20261210"></script>
+  <script src="/assets/js/search.js?v=20261210"></script>
+  <script src="/assets/js/timetable.js?v=20261210"></script>
+  <script src="/assets/js/ui.js?v=20261210"></script>
+  <script src="/assets/js/init.js?v=20261210"></script>
+  <script src="/assets/js/register-sw.js?v=20261210"></script>
 </body>
 </html>

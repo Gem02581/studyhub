@@ -194,6 +194,24 @@
       return new Intl.DateTimeFormat("cs-CZ", { weekday: "long", day: "numeric", month: "long" }).format(date);
     }
 
+    function renderDayRail(lessons, nowMinutes) {
+      const rail = document.getElementById("dayRail");
+      if (!rail) return;
+      const { segments, now } = dayRailSegments(lessons, nowMinutes);
+      const html = segments.map(({ lesson, left, width, state }) => `
+        <button type="button" class="rail-lesson is-${state}${lesson.cancelled ? " is-cancelled" : ""}" style="left:${left}%;width:${width}%"
+          onclick="window.selectSubject(${jsArg(lesson.code)})" title="${escapeHtml(formatLessonTime(lesson.start) + "–" + formatLessonTime(lesson.end))}"
+          aria-label="${escapeHtml(`${lesson.period}. hodina ${lesson.code}${lesson.cancelled ? ", odpadá" : ""}`)}">
+          <span>${escapeHtml(lesson.code)}</span><small>${formatLessonTime(lesson.start)}</small>
+        </button>`).join("") + (now === null ? "" : `<span class="rail-now" style="left:${now}%" aria-hidden="true"></span>`);
+      rail.hidden = !segments.length;
+      // Beze změny nepřekreslovat, jinak by se animace pouštěla každou minutu znovu.
+      if (rail.dataset.html !== html) {
+        rail.dataset.html = html;
+        rail.innerHTML = html;
+      }
+    }
+
     function renderLessonOverview() {
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -227,6 +245,10 @@
       const nextButton = document.getElementById("nextLessonButton");
       const dateLabel = document.getElementById("lessonOverviewDate");
       if (!currentStatus || !nextWhen || !currentButton || !nextButton || !dateLabel) return;
+
+      // Po skončení výuky (a o víkendu) ukazuje osa nejbližší školní den.
+      const showToday = todayLessons.some(lesson => lesson.end > nowMinutes);
+      renderDayRail(showToday || !nextLesson ? todayLessons : getScheduledLessons(nextLesson.date), showToday ? nowMinutes : null);
 
       dateLabel.textContent = new Intl.DateTimeFormat("cs-CZ", {
         weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"

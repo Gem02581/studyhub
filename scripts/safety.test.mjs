@@ -37,3 +37,13 @@ test("every script parses and every precached file exists", () => {
     assert.ok(sw.includes(path), `sw.js does not precache ${path}`);
   }
 });
+
+test("dayRailSegments places lessons to scale and marks now", () => {
+  const { dayRailSegments } = vm.runInNewContext(read("util.js") + ";({ dayRailSegments })");
+  const day = [{ start: 0, end: 25 }, { start: 50, end: 100 }];
+  const { segments, now } = dayRailSegments(day, 60);
+  assert.deepEqual([...segments].map(s => [s.left, s.width, s.state]), [[0, 25, "past"], [50, 50, "now"]]);
+  assert.equal(now, 60);
+  assert.equal(dayRailSegments(day, null).now, null);
+  assert.equal(dayRailSegments([], 60).segments.length, 0);
+});

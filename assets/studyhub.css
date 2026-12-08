@@ -107,10 +107,8 @@ html[data-theme="light"] .text-purple-300 { color: #582cbe; }
 .footer-changelog-link:hover { color: var(--text); text-decoration: underline; }
 @media (max-width: 860px) {
   .landing-hero { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-block: 48px; }
-  .landing-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+  }
 @media (max-width: 520px) {
-  .landing-features { grid-template-columns: 1fr; gap: 24px; }
   .landing-nav-feature { display: none; }
   .landing-nav-links { gap: 12px; }
   .day-row { grid-template-columns: 40px 32px minmax(0, 1fr) auto; gap: 8px; padding: 0 14px; }
@@ -385,7 +383,75 @@ body.chaos-shake { animation: chaosShake .18s infinite; }
 @keyframes eminemThrow { from { opacity: 1; transform: scale(.85); } to { opacity: 1; transform: scale(1.6) rotate(6deg); } }
 .animate-eminem-throw { animation: eminemThrow .35s ease-in forwards; }
 
+/* ---------- day rail: the school day drawn to scale ---------- */
+.day-rail { position: relative; height: 56px; margin-bottom: 20px; }
+.day-rail[hidden] { display: none; }
+.rail-lesson { position: absolute; top: 0; bottom: 0; display: grid; place-content: center; justify-items: center; min-width: 0; overflow: hidden; padding: 0; border: 0; border-inline: 1px solid rgb(var(--surface)); border-radius: 6px; background: rgb(var(--g-900)); color: var(--text); animation: rail-in .35s var(--ease) both; transform-origin: left; }
+.rail-lesson span { font: 600 12px var(--mono); }
+.rail-lesson small { color: var(--muted); font-size: 11px; }
+.rail-lesson:hover { background: rgb(var(--g-800)); }
+.rail-lesson.is-past { opacity: .5; }
+.rail-lesson.is-now { background: var(--appearance-accent-strong); color: #fff; }
+.rail-lesson.is-now small { color: #fff; }
+.rail-lesson.is-cancelled span { text-decoration: line-through; }
+.rail-now { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text); pointer-events: none; }
+@media (max-width: 640px) { .rail-lesson small { display: none; } .rail-lesson span { font-size: 11px; } }
+
+/* ---------- home columns ---------- */
+.home-columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.home-columns > section:first-child:has(+ .hidden), .home-columns > .hidden + section { grid-column: 1 / -1; }
+.home-columns #quickDashboardGrid, .home-columns #bakalariAlertsList { grid-template-columns: minmax(0, 1fr); }
+.home-columns:not(:has(> section:not(.hidden))) { display: none; }
+@media (max-width: 760px), (min-width: 1024px) and (max-width: 1199px) { .home-columns { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- wide screens: navigation moves to a side rail ---------- */
+@media (min-width: 1200px) {
+  #appShell:not(.hidden) { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-content: start; }
+  #appShell > :not(.app-topbar) { grid-column: 2; }
+  #appShell > .app-topbar { grid-column: 1; grid-row: 1 / span 20; align-self: start; flex-direction: column; align-items: stretch; gap: 16px; height: 100vh; padding: 16px 12px; border-right: 1px solid var(--line); border-bottom: 0; overflow-y: auto; }
+  .app-topbar-brand { padding: 0 10px; }
+  .app-topbar-nav { flex-direction: column; align-items: stretch; }
+  .app-topbar-nav .app-nav-link { width: 100%; height: 36px; justify-content: flex-start; }
+  .app-nav-chevron, .app-nav-suggestions-count { margin-left: auto; }
+  .app-nav-dropdown { position: static; width: auto; max-height: 40vh; margin: 4px 0; padding: 4px; border-color: var(--line); box-shadow: none; }
+  .app-subject-menu { grid-template-columns: minmax(0, 1fr); }
+  .app-topbar-actions { margin: auto 0 0; padding-top: 12px; border-top: 1px solid var(--line); justify-content: space-between; }
+  #appWorkspace { min-height: 100vh; }
+  #globalChatSidebar { top: 0; height: 100vh; }
+}
+
+/* ---------- motion: answers what you just did ---------- */
+@keyframes rail-in { from { opacity: 0; transform: scaleX(.6); } }
+@keyframes view-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+@keyframes fade-in { from { opacity: 0; } }
+/* restarts by itself whenever a view goes from display:none to shown */
+#subjectContentView, #infoView, #globalSearchView { animation: view-in .24s var(--ease); }
+[id$="Modal"].flex, #imageLightbox:not(.hidden) { animation: fade-in .16s var(--ease); }
+[id$="Modal"].flex > * { animation: pop-in .24s var(--ease); }
+.app-nav-dropdown:not(.hidden), .class-picker-panel:not(.hidden) { animation: view-in .16s var(--ease); }
+.preferences-dialog[open] .preferences-panel { animation: pop-in .24s var(--ease); }
+button:active:not(:disabled), .btn:active { transform: scale(.97); }
+.rail-lesson:active { transform: none; }
+@media (min-width: 1024px) { .landing-hero .day-row { transition: background-color .2s var(--ease); } }
+/* the one unprompted moment: the sample day fills in on first load */
+.landing-hero .day-row, .landing-hero .day-test { animation: view-in .4s var(--ease) both; }
+.landing-hero .day-row:nth-child(1) { animation-delay: .1s; }
+.landing-hero .day-row:nth-child(2) { animation-delay: .18s; }
+.landing-hero .day-row:nth-child(3) { animation-delay: .26s; }
+.landing-hero .day-row:nth-child(4) { animation-delay: .34s; }
+.landing-hero .day-test { animation-delay: .5s; }
+
+/* ---------- landing features: heading beside a ruled list ---------- */
+#funkce > .landing-container { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 40px; align-items: start; }
+#funkce h2 { position: sticky; top: 24px; margin: 0; }
+.landing-features { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.landing-features > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; padding: 18px 0; border-top: 1px solid var(--line); }
+.landing-features dd { margin: 0; }
+@media (max-width: 860px) { #funkce > .landing-container { grid-template-columns: minmax(0, 1fr); gap: 20px; } #funkce h2 { position: static; } }
+@media (max-width: 520px) { .landing-features > div { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+
 @media print { .app-topbar, #globalChatSidebar, .app-copyright { display: none !important; } }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
