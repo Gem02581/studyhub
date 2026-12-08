@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>StudyHub — knihovna studijních materiálů</title>
+    <meta
+      name="description"
+      content="Otevřená knihovna pracovních listů, zápisů, řešení a testů. Hledej podle předmětu, ročníku a typu, nahrávej vlastní materiály a ptej se asistenta."
+    />
+    <meta name="theme-color" content="#f4f0e6" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+    />
+    <link rel="stylesheet" href="styles.css?v=2" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
+  <body>
+    <a class="skip" href="#knihovna">Přeskočit na knihovnu</a>
+
+    <header class="topbar">
+      <div class="wrap topbar-in">
+        <a class="brand" href="./">
+          <span class="brand-mark" aria-hidden="true">SH</span>
+          <span class="brand-text">
+            <strong>StudyHub</strong>
+            <span>knihovna materiálů</span>
+          </span>
+        </a>
+
+        <nav class="nav" aria-label="Hlavní navigace">
+          <a href="#knihovna">Knihovna</a>
+          <a href="#predmety">Předměty</a>
+          <a href="#jak-to-funguje">Jak to funguje</a>
+        </nav>
+
+        <div class="top-actions">
+          <button class="btn btn-ghost" id="assistantToggle" type="button">
+            <span class="dot-live" aria-hidden="true"></span> Asistent
+          </button>
+          <button class="btn btn-ink" id="authOpen" type="button">Přihlásit se</button>
+          <div class="account hidden" id="accountBox">
+            <span class="account-name" id="accountName"></span>
+            <button class="btn btn-ghost" id="signOutBtn" type="button">Odhlásit</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="demo-ribbon hidden" id="demoRibbon">
+      <div class="wrap demo-ribbon-in">
+        <p><strong>Demo režim</strong> — ukázková data jen v tomto prohlížeči, do databáze se nic neukládá.</p>
+        <button class="btn btn-ghost" id="demoExit" type="button">Vypnout demo</button>
+      </div>
+    </div>
+
+    <main>
+      <section class="hero wrap">
+        <div class="hero-main">
+          <p class="eyebrow">Otevřená knihovna · pracovní listy, zápisy, řešení</p>
+          <h1>Materiály, které už <em>někdo napsal</em>.</h1>
+          <p class="lede">
+            Pracovní listy, zápisy z hodin, vypracovaná řešení a testy od učitelů i studentů.
+            Bez tříd a rozvrhů — jen materiály a hledání podle předmětu, ročníku a typu.
+          </p>
+
+          <form class="search" id="searchForm" role="search">
+            <label class="sr-only" for="searchInput">Hledat v materiálech</label>
+            <input
+              id="searchInput"
+              name="q"
+              type="search"
+              autocomplete="off"
+              placeholder="Zadej téma, předmět nebo název — třeba lineární funkce"
+            />
+            <button class="btn btn-ink search-btn" type="submit">Hledat</button>
+          </form>
+
+          <ul class="quick" aria-label="Rychlé filtry">
+            <li><button type="button" data-quick-type="pracovni-list">Pracovní listy</button></li>
+            <li><button type="button" data-quick-type="zapis">Zápisy</button></li>
+            <li><button type="button" data-quick-type="reseni">Řešení</button></li>
+            <li><button type="button" data-quick-type="test">Testy</button></li>
+          </ul>
+        </div>
+
+        <aside class="catalog-card" aria-label="Stav knihovny">
+          <div class="catalog-head">
+            <span class="mono">Katalog</span>
+            <span class="catalog-stamp" aria-hidden="true">otevřeno všem</span>
+          </div>
+          <dl class="catalog-stats">
+            <div>
+              <dt>Materiálů</dt>
+              <dd id="statMaterials">—</dd>
+            </div>
+            <div>
+              <dt>Předmětů</dt>
+              <dd id="statSubjects">—</dd>
+            </div>
+            <div>
+              <dt>Přispěvatelů</dt>
+              <dd id="statAuthors">—</dd>
+            </div>
+          </dl>
+          <p class="catalog-note">
+            Každý materiál má předmět, ročník a typ. Díky tomu se dá najít i za rok —
+            a to i někým, kdo ho nenahrál.
+          </p>
+          <p class="catalog-empty hidden" id="catalogEmpty">
+            Knihovna je zatím prázdná. První materiál může být tvůj.
+          </p>
+        </aside>
+      </section>
+
+      <section class="section subjects wrap" id="predmety" aria-labelledby="predmetyTitle">
+        <div class="section-head">
+          <h2 id="predmetyTitle">Procházet podle předmětů</h2>
+          <p class="section-note">Počet vedle předmětu je počet materiálů, které v knihovně opravdu jsou.</p>
+        </div>
+        <div class="subject-grid" id="subjectGrid"></div>
+        <p class="muted-note hidden" id="subjectEmpty">
+          Předměty se tu objeví, jakmile do knihovny přibude první materiál.
+        </p>
+      </section>
+
+      <section class="section library" id="knihovna" aria-labelledby="knihovnaTitle">
+        <div class="wrap">
+          <div class="lib-head">
+            <div>
+              <h2 id="knihovnaTitle">Knihovna</h2>
+              <p class="lib-count" id="resultCount" aria-live="polite">Načítám materiály…</p>
+            </div>
+            <button class="btn btn-ink" id="uploadOpen" type="button">Nahrát materiál</button>
+          </div>
+
+          <div class="demo-banner hidden" id="demoBanner">
+            <div>
+              <p class="demo-banner-title">Databáze ještě není založená</p>
+              <p class="demo-banner-text">
+                Můžeš si knihovnu projít v demu: hledání, filtry, nahrání i asistent fungují s ukázkovými daty.
+                Cvičný účet je <b>demo@studyhub.cz</b> a heslo <b>demo1234</b>.
+              </p>
+            </div>
+            <button class="btn btn-ink" id="demoBannerStart" type="button">Vyzkoušet demo</button>
+          </div>
+
+          <div class="filters" role="group" aria-label="Filtry knihovny">
+            <div class="filter filter-grow">
+              <label class="mono" for="libSearch">Hledat</label>
+              <input id="libSearch" type="search" autocomplete="off" placeholder="téma, název, popis" />
+            </div>
+            <div class="filter">
+              <label class="mono" for="filterSubject">Předmět</label>
+              <select id="filterSubject">
+                <option value="">Všechny</option>
+              </select>
+            </div>
+            <div class="filter">
+              <label class="mono" for="filterType">Typ</label>
+              <select id="filterType">
+                <option value="">Všechny</option>
+                <option value="pracovni-list">Pracovní list</option>
+                <option value="zapis">Zápis</option>
+                <option value="reseni">Řešení</option>
+                <option value="test">Test</option>
+                <option value="jine">Jiné</option>
+              </select>
+            </div>
+            <div class="filter">
+              <label class="mono" for="filterGrade">Ročník</label>
+              <select id="filterGrade">
+                <option value="">Všechny</option>
+                <option value="z6">6. třída</option>
+                <option value="z7">7. třída</option>
+                <option value="z8">8. třída</option>
+                <option value="z9">9. třída</option>
+                <option value="s1">1. ročník SŠ</option>
+                <option value="s2">2. ročník SŠ</option>
+                <option value="s3">3. ročník SŠ</option>
+                <option value="s4">4. ročník SŠ</option>
+                <option value="vs">Vysoká škola</option>
+                <option value="jine">Jiné</option>
+              </select>
+            </div>
+            <div class="filter">
+              <label class="mono" for="filterSort">Řadit</label>
+              <select id="filterSort">
+                <option value="new">Nejnovější</option>
+                <option value="popular">Nejotevíranější</option>
+              </select>
+            </div>
+            <button class="btn btn-ghost filter-reset" id="resetFilters" type="button">Zrušit filtry</button>
+          </div>
+
+          <ol class="results" id="results"></ol>
+
+          <div class="empty hidden" id="resultsEmpty">
+            <p class="empty-title">Tady zatím nic není.</p>
+            <p class="empty-text" id="resultsEmptyText">
+              Zkus jiné hledání nebo nahraj materiál, který chybí.
+            </p>
+            <button class="btn btn-ink" id="emptyUpload" type="button">Nahrát materiál</button>
+          </div>
+
+          <div class="more">
+            <button class="btn btn-ghost hidden" id="loadMore" type="button">Načíst další</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section steps wrap" id="jak-to-funguje" aria-labelledby="stepsTitle">
+        <div class="section-head">
+          <h2 id="stepsTitle">Jak to funguje</h2>
+          <p class="section-note">Tři kroky. Žádná přihláška do kurzu, žádná třída.</p>
+        </div>
+        <ol class="step-list">
+          <li>
+            <span class="mono step-num">01</span>
+            <h3>Nahraj, co máš</h3>
+            <p>Pracovní list, zápis z hodiny, vypracované řešení nebo test. PDF, fotku, dokument i odkaz.</p>
+          </li>
+          <li>
+            <span class="mono step-num">02</span>
+            <h3>Zařaď ho</h3>
+            <p>Předmět, ročník a typ materiálu. Tři údaje, díky kterým ho najde i někdo jiný než ty.</p>
+          </li>
+          <li>
+            <span class="mono step-num">03</span>
+            <h3>Najdi kdykoli</h3>
+            <p>Hledej podle tématu nebo filtruj. Když si nevíš rady, zeptej se asistenta knihovny.</p>
+          </li>
+        </ol>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-in">
+        <div>
+          <p class="footer-brand">StudyHub</p>
+          <p class="footer-note">
+            Otevřená knihovna studijních materiálů pro kohokoli — studenty, učitele i rodiče.
+            Rozvrhy, třídy ani známky tu nenajdeš.
+          </p>
+        </div>
+        <nav class="footer-nav" aria-label="Patička">
+          <a href="#knihovna">Knihovna</a>
+          <a href="#predmety">Předměty</a>
+          <a href="#jak-to-funguje">Jak to funguje</a>
+          <button type="button" class="linkish" id="assistantFooter">Asistent</button>
+        </nav>
+      </div>
+      <p class="footer-legal wrap">© <span id="year">2026</span> StudyHub · materiály nahrávají uživatelé, za obsah odpovídá ten, kdo je nahrál.</p>
+    </footer>
+
+    <!-- AI asistent -->
+    <aside class="assistant" id="assistantPanel" aria-label="Asistent knihovny" aria-hidden="true">
+      <div class="assistant-head">
+        <div>
+          <p class="mono">Asistent knihovny</p>
+          <p class="assistant-sub" id="assistantStatus">Zeptej se na materiály i na učivo.</p>
+        </div>
+        <button class="icon-btn" id="assistantClose" type="button" aria-label="Zavřít asistenta">✕</button>
+      </div>
+
+      <div class="assistant-log" id="assistantLog" aria-live="polite">
+        <div class="msg msg-bot">
+          <p>
+            Ahoj. Najdu ti materiál podle tématu a když bude potřeba, látku ti i vysvětlím.
+            Co řešíš?
+          </p>
+        </div>
+      </div>
+
+      <div class="assistant-suggest" id="assistantSuggest">
+        <button type="button">Pracovní listy k procentům</button>
+        <button type="button">Vysvětli mi lineární funkce</button>
+        <button type="button">Co je v knihovně z fyziky?</button>
+      </div>
+
+      <form class="assistant-form" id="assistantForm">
+        <label class="sr-only" for="assistantInput">Dotaz na asistenta</label>
+        <textarea id="assistantInput" rows="2" placeholder="Napiš dotaz…"></textarea>
+        <button class="btn btn-ink" type="submit" id="assistantSend">Odeslat</button>
+      </form>
+    </aside>
+
+    <!-- Přihlášení / registrace -->
+    <dialog class="dlg" id="authDialog" aria-labelledby="authTitle">
+      <div class="dlg-in">
+        <div class="dlg-head">
+          <p class="mono" id="authKicker">Účet</p>
+          <h2 id="authTitle">Přihlásit se</h2>
+          <button class="icon-btn" type="button" data-close="authDialog" aria-label="Zavřít">✕</button>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Přihlášení nebo registrace">
+          <button type="button" class="tab is-active" id="tabSignIn" role="tab" aria-selected="true">Přihlásit se</button>
+          <button type="button" class="tab" id="tabSignUp" role="tab" aria-selected="false">Vytvořit účet</button>
+        </div>
+
+        <form id="authForm" class="form" novalidate>
+          <label class="field hidden" id="nameField">
+            <span class="mono">Jméno nebo přezdívka</span>
+            <input id="authName" type="text" autocomplete="nickname" maxlength="40" placeholder="Jak tě mají ostatní vidět" />
+          </label>
+          <label class="field">
+            <span class="mono">E-mail</span>
+            <input id="authEmail" type="email" autocomplete="email" required placeholder="ty@email.cz" />
+          </label>
+          <label class="field">
+            <span class="mono">Heslo</span>
+            <input id="authPassword" type="password" autocomplete="current-password" required minlength="8" placeholder="Alespoň 8 znaků" />
+          </label>
+          <p class="form-msg" id="authMsg" role="alert"></p>
+          <button class="btn btn-ink btn-block" type="submit" id="authSubmit">Přihlásit se</button>
+          <p class="form-hint" id="authHint">
+            Účet je zdarma a stačí běžný e-mail. Žádná školní adresa.
+          </p>
+        </form>
+
+        <div class="demo-hint">
+          <p class="mono">Cvičný účet (demo)</p>
+          <p class="demo-hint-text">
+            Nechceš zakládat účet? Přihlas se do dema — <b>demo@studyhub.cz</b>, heslo <b>demo1234</b>.
+            Data zůstanou jen v tomto prohlížeči.
+          </p>
+          <div class="demo-hint-actions">
+            <button class="btn btn-ghost" id="demoFill" type="button">Vyplnit údaje</button>
+            <button class="btn btn-ink" id="demoStart" type="button">Vstoupit do dema</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Nahrání materiálu -->
+    <dialog class="dlg dlg-wide" id="uploadDialog" aria-labelledby="uploadTitle">
+      <div class="dlg-in">
+        <div class="dlg-head">
+          <p class="mono">Nový materiál</p>
+          <h2 id="uploadTitle">Nahrát do knihovny</h2>
+          <button class="icon-btn" type="button" data-close="uploadDialog" aria-label="Zavřít">✕</button>
+        </div>
+
+        <form id="uploadForm" class="form form-grid" novalidate>
+          <label class="field field-full">
+            <span class="mono">Název <b aria-hidden="true">*</b></span>
+            <input id="uploadName" type="text" required maxlength="160" placeholder="Třeba: Lineární funkce — pracovní list" />
+          </label>
+
+          <label class="field">
+            <span class="mono">Předmět <b aria-hidden="true">*</b></span>
+            <select id="uploadSubject" required></select>
+          </label>
+
+          <label class="field">
+            <span class="mono">Typ materiálu <b aria-hidden="true">*</b></span>
+            <select id="uploadType" required>
+              <option value="pracovni-list">Pracovní list</option>
+              <option value="zapis">Zápis z hodiny</option>
+              <option value="reseni">Řešení</option>
+              <option value="test">Test</option>
+              <option value="jine">Jiné</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="mono">Ročník <b aria-hidden="true">*</b></span>
+            <select id="uploadGrade" required>
+              <option value="z6">6. třída</option>
+              <option value="z7">7. třída</option>
+              <option value="z8">8. třída</option>
+              <option value="z9">9. třída</option>
+              <option value="s1">1. ročník SŠ</option>
+              <option value="s2">2. ročník SŠ</option>
+              <option value="s3">3. ročník SŠ</option>
+              <option value="s4">4. ročník SŠ</option>
+              <option value="vs">Vysoká škola</option>
+              <option value="jine">Jiné</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="mono">Téma / štítky</span>
+            <input id="uploadTags" type="text" maxlength="120" placeholder="lineární funkce, graf, rovnice" />
+          </label>
+
+          <label class="field field-full">
+            <span class="mono">Popis</span>
+            <textarea id="uploadDesc" rows="3" maxlength="600" placeholder="Co v materiálu je, pro koho se hodí, co se procvičí."></textarea>
+          </label>
+
+          <label class="field field-full filefield">
+            <span class="mono">Soubor (PDF, obrázek, dokument — do 20 MB)</span>
+            <input id="uploadFile" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.odt,.txt,.png,.jpg,.jpeg,.webp" />
+          </label>
+
+          <label class="field field-full">
+            <span class="mono">…nebo odkaz</span>
+            <input id="uploadLink" type="url" placeholder="https://…" />
+          </label>
+
+          <label class="check field-full">
+            <input id="uploadRights" type="checkbox" required />
+            <span>Mám právo materiál sdílet a nevadí mi, že ho uvidí kdokoli.</span>
+          </label>
+
+          <p class="form-msg field-full" id="uploadMsg" role="alert"></p>
+
+          <div class="form-actions field-full">
+            <button class="btn btn-ghost" type="button" data-close="uploadDialog">Zrušit</button>
+            <button class="btn btn-ink" type="submit" id="uploadSubmit">Nahrát materiál</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- Detail materiálu -->
+    <dialog class="dlg dlg-wide" id="detailDialog" aria-labelledby="detailTitle">
+      <div class="dlg-in">
+        <div class="dlg-head">
+          <p class="mono" id="detailKicker">Materiál</p>
+          <h2 id="detailTitle">—</h2>
+          <button class="icon-btn" type="button" data-close="detailDialog" aria-label="Zavřít">✕</button>
+        </div>
+        <div class="detail" id="detailBody"></div>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="app.js?v=4"></script>
+  </body>
+</html>
