@@ -195,28 +195,30 @@ Projekt Pages má jako **produkční branch `feature/class-tabs-search`**. Deplo
 s `--branch main` skončí jen jako Preview a `studyhub.work` se nezmění.
 
 ```
-cp index.html .deploy/index.html
-cp _worker.js .deploy/_worker.js
-cp sw.js .deploy/sw.js
-cp assets/timetables.js .deploy/assets/timetables.js
-cp assets/studyhub.css .deploy/assets/studyhub.css
-cp _headers .deploy/_headers
-../node_modules/.bin/wrangler.exe pages deploy .deploy --project-name studyhub \
-  --branch feature/class-tabs-search --commit-dirty=true
+npm install            # jen poprvé
+npm run build:css      # po každé změně tříd v index.html nebo assets/js
+npm test
+rm -rf .deploy && mkdir .deploy
+cp -r index.html _worker.js sw.js _headers manifest.webmanifest assets sounds eminem.png yaris.gif .deploy/
+npx wrangler pages deploy .deploy --project-name studyhub --branch feature/class-tabs-search
 ```
 
-`assets/studyhub.css` se načítá s verzí (`?v=20261206`), protože Cloudflare
-drží assety v cache až 4 hodiny. **Když upravíš CSS, zvyš číslo verze**
-v `index.html` i v `sw.js`, jinak studenti uvidí starý vzhled.
+Soubory v `assets/` se načítají s verzí `?v=…`, protože je Cloudflare drží v cache.
+**Když je upravíš, zvyš číslo verze** v `index.html` i v `sw.js` (test hlídá, že se shodují).
 
-Napojení na Bakaláře (`functions/api/bakalari.js` a `netlify/functions/bakalari.js`)
-je zrušené. `BAKA_URL`, `BAKA_USER` ani `BAKA_PASS` se už nikde nečtou,
-v Cloudflare Pages je můžeš smazat. Rozvrhy jsou statický snapshot v
-`assets/timetables.js` a změny hlásí studenti v aplikaci.
+Rozvrhy stahuje `_worker.js` živě z veřejných Bakalářů (15 minut v cache) a
+`assets/timetables.js` slouží jako záloha. `BAKA_URL`, `BAKA_USER` ani `BAKA_PASS`
+se nečtou, v Cloudflare Pages je můžeš smazat.
 
-Cloudflare na zóně posílá automatickou **CSP hlavičku jen v report-only režimu**
-(`Content-Security-Policy-Report-Only`). Web načítá Tailwind, Supabase, KaTeX
-a Tesseract z CDN, takže ji nezapínej vynuceně – jinak se aplikace nespustí.
+## 6b. Zabezpečení databáze a fotky
+
+1. Spusť `supabase/hardening.sql` (nejdřív na testovací větvi databáze). Přidá
+   tabulku správců `admins`, pravidla jen pro školní účty, atomické odpovědi a
+   soukromý bucket `note-photos`.
+2. Znovu nasaď Edge Function `delete-account` (čte `admins` a uklízí osiřelé fotky).
+3. Správce se přidává jen řádkem v tabulce `admins`.
+
+Bez kroku 1 web funguje po staru: fotky se ukládají do databáze.
 
 ## 7. Přihlášení (školní e-mail a heslo)
 

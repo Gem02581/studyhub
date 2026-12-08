@@ -1,0 +1,11 @@
+{
+  "name": "studyhub",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i assets/tailwind.src.css -o assets/tailwind.css --minify",
+    "test": "node --test scripts/safety.test.mjs"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

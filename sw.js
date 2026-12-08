@@ -1,11 +1,37 @@
 // StudyHub – offline shell.
 // Navigace i /assets/ jsou network-first: po deployi se vždy načte čerstvé CSS
 // a cache slouží jen jako záloha, když je klient offline (žádné staré assety).
-const CACHE_NAME = "studyhub-shell-v22";
+const CACHE_NAME = "studyhub-shell-v23";
 const SHELL = [
   "/index.html",
-  "/assets/studyhub.css?v=20261215",
-  "/assets/timetables.js?v=20261206",
+  "/assets/timetables.js?v=20261209",
+  "/assets/qrcode-generator.js",
+  "/assets/js/appearance.js?v=20261209",
+  "/assets/tailwind.css?v=20261209",
+  "/assets/studyhub.css?v=20261209",
+  "/assets/js/landing.js?v=20261209",
+  "/assets/js/util.js?v=20261209",
+  "/assets/js/photos.js?v=20261209",
+  "/assets/js/config.js?v=20261209",
+  "/assets/js/pranks.js?v=20261209",
+  "/assets/js/profiles.js?v=20261209",
+  "/assets/js/auth.js?v=20261209",
+  "/assets/js/data.js?v=20261209",
+  "/assets/js/chat.js?v=20261209",
+  "/assets/js/home.js?v=20261209",
+  "/assets/js/nav.js?v=20261209",
+  "/assets/js/changelog.js?v=20261209",
+  "/assets/js/subject.js?v=20261209",
+  "/assets/js/community.js?v=20261209",
+  "/assets/js/admin.js?v=20261209",
+  "/assets/js/forms.js?v=20261209",
+  "/assets/js/ai.js?v=20261209",
+  "/assets/js/classes.js?v=20261209",
+  "/assets/js/search.js?v=20261209",
+  "/assets/js/timetable.js?v=20261209",
+  "/assets/js/ui.js?v=20261209",
+  "/assets/js/init.js?v=20261209",
+  "/assets/js/register-sw.js?v=20261209",
   "/manifest.webmanifest",
   "/assets/icons/icon-192.png",
   "/assets/icons/icon-512.png"

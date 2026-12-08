@@ -10,7 +10,6 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
-const ADMIN_EMAILS = ["palickr1@spselit.cz", "admin@spselit.cz", "siftaja1@spselit.cz"];
 const RETENTION_DAYS = 30;
 
 const corsHeaders = {
@@ -55,7 +54,34 @@ Deno.serve(async (req) => {
     // Prázdné tělo = jen zjištění stavu.
   }
 
-  if (ADMIN_EMAILS.includes(email)) {
+  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+  const { data: adminRow, error: adminError } = await admin.from("admins").select("email").eq("email", email).maybeSingle();
+  // Fail closed: without the list an admin account could be deleted.
+  if (adminError) return json({ error: "Seznam správců nejde načíst." }, 500);
+
+  // Removes photo files that no note references any more (e.g. after an account purge).
+  if (action === "sweep") {
+    if (!adminRow) return json({ error: "Jen pro správce." }, 403);
+    const bucket = admin.storage.from("note-photos");
+    const { data: folders } = await bucket.list("", { limit: 1000 });
+    let removed = 0;
+    for (const folder of folders || []) {
+      // shortcut: 1000 files per student, paginate if anyone gets near it
+      const { data: files } = await bucket.list(folder.name, { limit: 1000 });
+      const orphans: string[] = [];
+      for (const item of files || []) {
+        // a fresh upload has no note row yet
+        if (Date.now() - Date.parse(item.created_at) < 86400000) continue;
+        const path = folder.name + "/" + item.name;
+        const { count, error } = await admin.from("notes").select("id", { count: "exact", head: true }).like("image_data", "%" + path + "%");
+        if (!error && count === 0) orphans.push(path);
+      }
+      if (orphans.length) removed += (await bucket.remove(orphans)).data?.length || 0;
+    }
+    return json({ ok: true, removed });
+  }
+
+  if (adminRow) {
     return json(
       {
         error: "Účet správce nejde smazat – StudyHub musí mít vždy alespoň jednoho správce.",
@@ -64,8 +90,6 @@ Deno.serve(async (req) => {
       403
     );
   }
-
-  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
   if (action === "status") {
     const { data, error } = await admin
