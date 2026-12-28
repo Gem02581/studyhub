@@ -61,12 +61,24 @@
         return;
       }
       errEl.classList.add("hidden");
-      btn.textContent = files.length > 1 ? `Zpracovávám ${files.length} fotek...` : "Ukládám...";
-      btn.disabled = true;
-
       const imageFiles = files.filter(f => f.type.startsWith("image/"));
+      // Tlačítko se samo změní v ukazatel: každá fotka má tři kroky (zmenšit, přečíst, nahrát) a nakonec se uloží zápis.
+      const steps = imageFiles.length * 3 + 1;
+      let stepsDone = 0;
+      const progress = (label, done = 0) => {
+        stepsDone += done;
+        if (label) btn.textContent = label;
+        btn.style.setProperty("--done", stepsDone / steps);
+      };
+      progress(imageFiles.length ? "Zmenšuji fotky…" : "Ukládám…");
+      btn.disabled = true;
+      btn.classList.add("is-working");
+
       const compressedImages = [];
-      for (const imgFile of imageFiles) compressedImages.push(await compressImageFile(imgFile));
+      for (const imgFile of imageFiles) {
+        compressedImages.push(await compressImageFile(imgFile));
+        progress("", 1);
+      }
 
       // Fotky se hned přečtou (OCR) a text se uloží k zápisu – hledání pak
       // nemusí znovu načítat obrázky a najde i to, co je jen na fotce.
@@ -75,8 +87,9 @@
         try {
           const pieces = [];
           for (let i = 0; i < compressedImages.length; i += 1) {
-            btn.textContent = `Čtu text z fotky ${i + 1}/${compressedImages.length}…`;
+            progress(`Čtu text z fotky ${i + 1}/${compressedImages.length}…`);
             pieces.push(await runOcrOnImage(compressedImages[i]));
+            progress("", 1);
           }
           ocrText = pieces.filter(Boolean).join(" ").replace(/\s+/g, " ").trim().slice(0, 12000);
         } catch (err) {
@@ -84,7 +97,9 @@
         }
       }
 
-      const storedImages = await uploadNotePhotos(compressedImages);
+      stepsDone = compressedImages.length * 2;
+      progress(compressedImages.length ? "Nahrávám fotky…" : "Ukládám…");
+      const storedImages = await uploadNotePhotos(compressedImages, () => progress("", 1));
       let serializedImageData = "";
       if (storedImages.length === 1) serializedImageData = storedImages[0];
       else if (storedImages.length > 1) serializedImageData = JSON.stringify(storedImages);
@@ -98,6 +113,12 @@
         author_email: currentUser.email
       });
 
+      if (!error) {
+        progress("Hotovo", 1);
+        await new Promise(resolve => setTimeout(resolve, 450));
+      }
+      btn.classList.remove("is-working");
+      btn.style.removeProperty("--done");
       btn.textContent = "Nahrát do předmětu";
       btn.disabled = false;
       if (error) {
@@ -337,12 +358,13 @@
       const snapshot = state.notes.find(note => Number(note.id) === Number(noteId));
       const doomed = state.notes.find(n => n.id === noteId);
       const { error } = await sb.from("notes").delete().eq("id", noteId);
-      if (!error && doomed) await removeNotePhotos(doomed.imageData);
       if (error) return window.studyhubToast("Smazání se nepovedlo: " + error.message, { type: "error" });
+      // Fotky zmizí až po tom, co zmizí nabídka „Vrátit“ (7 s). Když se stránka zavře dřív, uklidí je úklid fotek ve správě (akce sweep).
+      const photoCleanup = doomed && setTimeout(() => removeNotePhotos(doomed.imageData), 9000);
       await refreshTables(["notes"]);
       if (!document.getElementById("profileModal").classList.contains("hidden")) window.openProfileModal();
       if (!document.getElementById("adminModal").classList.contains("hidden")) window.openAdminModal();
-      window.studyhubToast("Zápis smazán.", { actionLabel: "Vrátit", onAction: () => restoreRow("notes", snapshot) });
+      window.studyhubToast("Zápis smazán.", { actionLabel: "Vrátit", onAction: () => { clearTimeout(photoCleanup); restoreRow("notes", snapshot); } });
     };
 
     window.deleteExam = async function(examId) {

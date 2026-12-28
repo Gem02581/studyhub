@@ -28,7 +28,7 @@ async function signPhotoRefs(rawValues) {
 }
 
 // Returns one reference per photo; a failed upload keeps the inline data URL so nothing is lost.
-async function uploadNotePhotos(dataUrls) {
+async function uploadNotePhotos(dataUrls, onEach = () => {}) {
   if (!dataUrls.length) return [];
   const { data } = await sb.auth.getUser();
   const userId = data?.user?.id;
@@ -42,6 +42,8 @@ async function uploadNotePhotos(dataUrls) {
       return error ? dataUrl : PHOTO_PREFIX + path;
     } catch (error) {
       return dataUrl;
+    } finally {
+      onEach();
     }
   }));
 }

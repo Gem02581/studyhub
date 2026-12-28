@@ -73,6 +73,8 @@
       if (id === "timetableModal") {
         if (opening) {
           document.getElementById("timetableCloseButton").focus();
+          // Na mobilu je týden pod sebou, tak ať je vidět hned dnešek.
+          if (window.matchMedia("(max-width: 760px)").matches) document.querySelector("#timetableGrid .is-today")?.scrollIntoView();
         } else {
           const trigger = timetableModalTrigger;
           timetableModalTrigger = null;
@@ -86,27 +88,20 @@
       if (event.key !== "Escape") return;
       const lightbox = document.getElementById("imageLightbox");
       if (lightbox && !lightbox.classList.contains("hidden")) {
+        event.stopPropagation();
         window.closeLightbox();
         return;
       }
       const openModal = [...document.querySelectorAll('[id$="Modal"]')]
         .reverse()
         .find(element => element.tagName !== "DIALOG" && element.classList.contains("flex") && !element.classList.contains("hidden"));
+      const chat = document.getElementById("globalChatSidebar");
+      if (!openModal && chat.contains(document.activeElement)) window.toggleMobileChat();
       if (!openModal) return;
       if (openModal.id === "timetableModal" || openModal.id === "authModal") return;
+      event.stopPropagation();
       window.toggleModal(openModal.id);
     }, true);
-
-    window.openLightbox = function(src) {
-      document.getElementById("lightboxImg").src = src;
-      document.getElementById("imageLightbox").classList.remove("hidden");
-      document.getElementById("imageLightbox").classList.add("flex");
-    };
-
-    window.closeLightbox = function() {
-      document.getElementById("imageLightbox").classList.add("hidden");
-      document.getElementById("imageLightbox").classList.remove("flex");
-    };
 
     window.saveApiKey = function() {
       const key = document.getElementById("geminiKeyInput").value.trim();
@@ -121,11 +116,7 @@
       if (!dialog || dialog.open) return;
 
       const form = document.getElementById("preferencesForm");
-      const preferences = window.StudyHubAppearance.get();
-      Object.entries(preferences).forEach(([name, value]) => {
-        const option = form.querySelector(`input[name="${name}"][value="${value}"]`);
-        if (option) option.checked = true;
-      });
+      form.elements.theme.value = window.StudyHubAppearance.get().theme;
       document.getElementById("preferencesStatus").textContent = "";
       dialog.showModal();
       document.body.classList.add("overflow-hidden");
@@ -135,16 +126,6 @@
     window.closePreferencesModal = function() {
       const dialog = document.getElementById("preferencesModal");
       if (dialog?.open) dialog.close();
-    };
-
-    window.resetAppearancePreferences = function() {
-      window.StudyHubAppearance.reset();
-      const form = document.getElementById("preferencesForm");
-      Object.entries(window.StudyHubAppearance.get()).forEach(([name, value]) => {
-        const option = form.querySelector(`input[name="${name}"][value="${value}"]`);
-        if (option) option.checked = true;
-      });
-      document.getElementById("preferencesStatus").textContent = "Výchozí vzhled byl obnoven.";
     };
 
     window.openAIKeySettingsFromPreferences = function() {
@@ -178,6 +159,7 @@
       "📷": "camera", "💬": "message-circle", "👤": "user-round", "🔑": "key-round",
       "🔊": "volume-2", "🎯": "target", "🌐": "globe-2", "⚠️": "triangle-alert",
       "🚨": "siren", "🚪": "door-open", "🌈": "rainbow", "↗": "arrow-up-right",
+      "ℹ️": "info", "⚑": "flag", "✕": "x", "←": "arrow-left", "☕": "coffee", "💳": "credit-card", "🏦": "landmark", "★": "star", "☆": "star",
       "❤️": "heart", "⏳": "hourglass",
       "❌": "circle-x", "✅": "circle-check", "🛡️": "shield-check", "🔄": "refresh-cw",
       "🗑️": "trash-2", "✨": "sparkles", "🤍": "heart", "⚡": "zap",

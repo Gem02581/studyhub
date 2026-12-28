@@ -13,13 +13,11 @@
     function chatPanelIsOpen() {
       const panel = document.getElementById("globalChatSidebar");
       if (!panel) return false;
-      if (window.matchMedia("(min-width: 1024px)").matches) return true;
       return !panel.classList.contains("translate-x-full");
     }
 
     function updateChatUnreadBadge() {
       const toggle = document.getElementById("mobileChatToggle");
-      const label = document.getElementById("mobileChatLabel");
       if (!toggle) return;
       let dot = toggle.querySelector(".chat-unread-dot");
       if (chatUnreadCount > 0) {
@@ -31,11 +29,11 @@
         }
         dot.textContent = chatUnreadCount > 9 ? "9+" : String(chatUnreadCount);
         toggle.classList.add("has-unread");
-        if (label) label.textContent = `Chat ${activeClass} · ${chatUnreadCount} nových`;
+        toggle.setAttribute("aria-label", `Chat, ${countWord(chatUnreadCount, "nová zpráva", "nové zprávy", "nových zpráv")}`);
       } else {
         if (dot) dot.remove();
         toggle.classList.remove("has-unread");
-        if (label) label.textContent = `Chat ${activeClass}`;
+        toggle.removeAttribute("aria-label");
       }
     }
 
@@ -77,15 +75,15 @@
         if (showDivider) dividerShown = true;
         return `
           ${showDivider ? `<div class="chat-divider" role="separator"><span>Nové zprávy</span></div>` : ""}
-          <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+          <div data-key="msg-${Number(msg.id)}" class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
             <div class="flex items-center gap-1.5 mb-1 px-1">
               <button type="button" onclick="window.openProfileModal(${jsArg(u.email)})" class="flex items-center gap-1.5 hover:underline cursor-pointer">
                 ${renderAvatarCircle(u, "w-5 h-5 text-[9px]")}
-                <span class="text-[10px] font-bold ${u.isAdmin ? 'text-red-400' : 'text-gray-300'}">${escapeHtml(u.name)}${u.isAdmin ? ' 🛡️' : ''}</span>
+                <span class="text-[10px] font-bold ${u.isAdmin ? 'text-red-400' : 'text-gray-300'}">${escapeHtml(u.name)}${u.isAdmin ? ' <i class="icon-shield-check ui-icon" aria-hidden="true"></i>' : ''}</span>
               </button>
               ${tagHtml}
               <span class="text-[9px] text-gray-600">${formatChatTime(msg.createdAt)}</span>
-              ${canManageItem(msg.author) ? `<button type="button" onclick="window.deleteQa(${msg.id})" title="Smazat zprávu" class="text-[10px] text-gray-500 hover:text-red-400 ml-0.5">×</button>` : ''}
+              ${canManageItem(msg.author) ? `<button type="button" onclick="window.deleteQa(${msg.id})" title="Smazat zprávu" aria-label="Smazat zprávu" class="text-[10px] text-gray-500 hover:text-red-400 ml-0.5"><i class="icon-x ui-icon" aria-hidden="true"></i></button>` : ''}
             </div>
             <div class="max-w-[90%] rounded-2xl px-3 py-2 text-xs leading-relaxed break-words ${
               isMe ? 'bg-red-600 text-white rounded-br-none' : 'bg-gray-900 border border-gray-800 text-gray-200 rounded-bl-none'
@@ -144,6 +142,7 @@
         if (impVal) targetEmail = impVal;
       }
       const targetUser = getDisplayUser(targetEmail);
+      const bubble = window.sendBubble?.(text);
 
       const { error } = await insertRow("qa", {
         subject: "__GLOBAL_CHAT__",
@@ -152,7 +151,11 @@
         replies: [targetUser.name],
         author_email: targetEmail
       });
-      if (error) return window.studyhubToast("Zprávu se nepovedlo odeslat: " + error.message, { type: "error" });
+      if (error) {
+        bubble?.remove();
+        if (!input.value) input.value = text;
+        return window.studyhubToast("Zprávu se nepovedlo odeslat: " + error.message, { type: "error" });
+      }
       await refreshGlobalChatOnly();
       renderGlobalChat();
     });

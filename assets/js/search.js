@@ -67,6 +67,8 @@
         ocrScriptPromise = new Promise((resolve, reject) => {
           const script = document.createElement("script");
           script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+          script.integrity = "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F";
+          script.crossOrigin = "anonymous";
           script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error("OCR knihovna se nenačetla."));
           script.onerror = () => reject(new Error("Nepodařilo se načíst OCR knihovnu – zkontroluj připojení k internetu."));
           document.head.appendChild(script);
@@ -226,13 +228,42 @@
             serverSearchState = { query: "", results: [] };
             return;
           }
-          serverSearchState = { query, results: data.map(mapServerSearchRow).filter(Boolean) };
+          const results = data.map(mapServerSearchRow).filter(Boolean);
+          await loadResultPhotos(results);
+          if (token !== serverSearchToken) return;
+          serverSearchState = { query, results };
           renderGlobalSearch();
         } catch (e) {
           serverSearchState = { query: "", results: [] };
         }
       }, 200);
     }
+
+    // Fotky k nálezům. Zápisy, které prohlížeč ještě nemá, si je dotáhnou z databáze.
+    async function loadResultPhotos(results) {
+      const missing = results.filter(result => result.kind === "note" && !state.notes.some(note => Number(note.id) === Number(result.id)));
+      if (!missing.length) return;
+      try {
+        const { data } = await sb.from("notes").select("id,image_data").in("id", missing.map(result => result.id));
+        await signPhotoRefs((data || []).map(row => row.image_data));
+        (data || []).forEach(row => { missing.find(result => Number(result.id) === Number(row.id)).photos = parseNoteImages(row.image_data); });
+      } catch (error) { /* Bez fotek zůstane u nálezu jen text. */ }
+    }
+
+    // Fotka, na které je hledané slovo, jde první.
+    function resultPhotos(result, terms) {
+      if (result.kind !== "note") return [];
+      const note = state.notes.find(item => Number(item.id) === Number(result.id));
+      if (!note) return result.photos || [];
+      const cache = getOcrCache();
+      const photos = noteImageSources(note).map((src, index) => {
+        const text = normalizeSearchText(cache[ocrKeyFor(note, index, src)] || "");
+        return { src, hit: Boolean(text) && terms.length > 0 && terms.every(term => text.includes(term)) };
+      });
+      return photos.filter(photo => photo.hit).concat(photos.filter(photo => !photo.hit)).map(photo => photo.src);
+    }
+
+    function hasPhotos(result) { return resultPhotos(result, []).length > 0; }
 
     window.setSearchFilter = function(key, value) {
       if (key === "kind") searchFilters.kind = value;
@@ -350,12 +381,21 @@
       const summary = document.getElementById("globalSearchSummary");
       const query = input ? input.value.trim() : "";
       const terms = normalizeSearchText(query).trim().split(/\s+/).filter(Boolean);
+      if (activeAppView === "search") updateStageLetters();
+
+      // Než někdo začne psát, stojí tu poslední zápisy jeho třídy.
+      const start = document.getElementById("searchStart");
+      const onlyPhotos = searchFilters.kind === "photo";
+      const latest = query ? [] : state.notes.filter(note => isInActiveClass(note) && (!onlyPhotos || noteImageSources(note).length)).sort((a, b) => Number(b.id) - Number(a.id)).slice(0, onlyPhotos ? 40 : 5);
+      start.innerHTML = latest.length ? `<h2>${onlyPhotos ? "Fotky třídy" : "Naposledy nahráno"}</h2>` + latest.map(note => searchResultHtml({
+        kind: "note", kindLabel: note.type || "Zápis", classCode: rowClass(note), subject: note.subject, title: note.title, preview: note.content, id: note.id
+      }, [])).join("") : "";
 
       const ocrCount = countPhotoOcr();
       const ocrStatus = document.getElementById("ocrStatus");
       if (ocrStatus && !ocrRunning) {
         ocrStatus.textContent = ocrCount.total
-          ? `Text z fotek: ${ocrCount.done}/${ocrCount.total} přečteno` + (ocrCount.done < ocrCount.total ? " – klikni na tlačítko a hledání projde i fotky." : " – hledání prochází i text na fotkách.")
+          ? `Přečteno ${ocrCount.done} z ${countWord(ocrCount.total, "fotky", "fotek", "fotek")}.`
           : "Zatím nejsou nahrané žádné fotky k přečtení.";
       }
       const ocrIndexButton = document.getElementById("ocrIndexBtn");
@@ -377,7 +417,7 @@
       const counts = { note: 0, exam: 0, qa: 0 };
       all.forEach(result => { counts[result.kind] = (counts[result.kind] || 0) + 1; });
       const results = all
-        .filter(result => searchFilters.kind === "all" || result.kind === searchFilters.kind)
+        .filter(result => searchFilters.kind === "all" || (searchFilters.kind === "photo" ? hasPhotos(result) : result.kind === searchFilters.kind))
         .filter(result => !searchFilters.onlyMyClass || result.classCode === activeClass)
         .sort((a, b) => a.classCode.localeCompare(b.classCode) || a.subject.localeCompare(b.subject));
 
@@ -398,22 +438,25 @@
 
       if (!results.length) {
         box.innerHTML = all.length
-          ? `<p class="app-search-empty">Tomuto filtru neodpovídá nic. Zruš filtr a uvidíš ${countWord(all.length, "výsledek", "výsledky", "výsledků")}.</p>`
-          : `<p class="app-search-empty">Nic jsme nenašli. Zkus jiné slovo nebo kratší výraz.</p>`;
+          ? `<p class="empty">Tomuto filtru neodpovídá nic. Zruš filtr a uvidíš ${countWord(all.length, "výsledek", "výsledky", "výsledků")}.</p>`
+          : `<p class="empty">Nic jsme nenašli. Zkus jiné slovo nebo kratší výraz.</p>`;
         return;
       }
 
-      box.innerHTML = results.slice(0, 80).map(result => `
-        <button type="button" class="app-search-result" data-kind="${result.kind}" onclick="window.openSearchResult(${jsArg(result.classCode)}, ${jsArg(result.subject)}, ${jsArg(result.kind)}, ${Number(result.id)})">
-          <span class="app-search-result-top">
-            <span class="app-search-class">${escapeHtml(result.classCode)}</span>
-            <span class="app-search-subject">${escapeHtml(result.subject)}</span>
-            <span class="app-search-kind">${escapeHtml(result.kindLabel)}</span>
-          </span>
-          <span class="app-search-title">${highlightSearchText(result.title, terms)}</span>
-          ${result.preview ? `<span class="app-search-preview">${highlightSearchText(String(result.preview).slice(0, 220), terms)}</span>` : ""}
+      box.innerHTML = results.slice(0, 80).map(result => searchResultHtml(result, terms)).join("") + (results.length > 80 ? `<p class="empty">Zobrazeno prvních 80 z ${results.length} výsledků, upřesni hledání.</p>` : "");
+    }
+
+    function searchResultHtml(result, terms) {
+      const photos = resultPhotos(result, terms);
+      return `
+        <button type="button" class="result${photos.length ? " has-photos" : ""}" data-kind="${result.kind}" onclick="window.openSearchResult(${jsArg(result.classCode)}, ${jsArg(result.subject)}, ${jsArg(result.kind)}, ${Number(result.id)})">
+          <span class="result-code">${escapeHtml(result.subject)}</span>
+          <span class="result-by">${escapeHtml(result.kindLabel)}, ${escapeHtml(result.classCode)}</span>
+          <span class="result-title">${highlightSearchText(result.title, terms)}</span>
+          ${result.preview ? `<span class="result-text">${highlightSearchText(String(result.preview).slice(0, 220), terms)}</span>` : ""}
+          ${photos.length ? `<span class="result-photos" data-count="${Math.min(photos.length, 3)}">${photos.slice(0, 3).map(src => `<img src="${escapeHtml(src)}" alt="" loading="lazy" />`).join("")}${photos.length > 3 ? `<b>+${photos.length - 3}</b>` : ""}</span>` : ""}
         </button>
-      `).join("") + (results.length > 80 ? `<p class="app-search-empty">Zobrazeno prvních 80 z ${results.length} výsledků – upřesni hledání.</p>` : "");
+      `;
     }
     window.renderGlobalSearch = renderGlobalSearch;
 
@@ -432,13 +475,15 @@
     window.openSearchResult = function(classCode, subject, kind, id) {
       if (classCode && classCode !== activeClass) window.setActiveClass(classCode, { keepSubject: true });
       // Adresa odpovídá výsledku, na který se z hledání skočilo.
-      window.selectSubject(subjectsForClass(activeClass).includes(subject) ? subject : activeSubject, { focusHeading: false });
+      window.selectSubject(subject, { focusHeading: false });
       const selector = kind === "exam" ? `#exam-${id}` : kind === "qa" ? `#qa-${id}` : `#note-${id}`;
+      window.showSubjectTab(kind === "exam" ? "exams" : kind === "qa" ? "qa" : "notes");
+      if (kind === "note" && noteFilter !== "all") window.setNoteFilter("all");
       const target = document.querySelector(selector);
       if (target) {
         target.scrollIntoView({ behavior: "smooth", block: "center" });
         target.classList.add("search-hit");
         setTimeout(() => target.classList.remove("search-hit"), 2400);
       }
-      document.getElementById("subjectViewHeading")?.focus();
+      document.getElementById("subjectViewHeading")?.focus({ preventScroll: true });
     };

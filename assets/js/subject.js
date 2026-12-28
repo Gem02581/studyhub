@@ -23,7 +23,7 @@
     });
     document.addEventListener("keydown", event => {
       const timetableModal = document.getElementById("timetableModal");
-      const isTimetableOpen = timetableModal && !timetableModal.classList.contains("hidden");
+      const isTimetableOpen = timetableModal && !timetableModal.classList.contains("hidden") && document.getElementById("bakalariModal").classList.contains("hidden");
       if (isTimetableOpen && event.key === "Tab") {
         const focusable = Array.from(timetableModal.querySelectorAll(
           'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -46,29 +46,29 @@
           window.toggleModal("timetableModal");
           return;
         }
-        const toggle = document.getElementById("appNavToggle");
-        const wasOpen = toggle?.getAttribute("aria-expanded") === "true";
+        const open = APP_NAV_MENUS.map(menu => document.getElementById(menu.toggle)).find(toggle => toggle?.getAttribute("aria-expanded") === "true");
         window.closeAppNav();
-        if (wasOpen) toggle.focus();
+        open?.focus();
       }
     });
 
     window.jumpToSubjectAndCheatSheet = function(code) {
       window.selectSubject(code);
       window.generateAICheatSheet();
-      document.getElementById("cheatSheetContent").scrollIntoView({ behavior: "smooth" });
     };
 
     window.selectSubject = function(code, options = {}) {
-      const next = String(code || "").toUpperCase();
-      if (!syncClassSubjects().includes(next)) return false;
-      activeSubject = next;
-      activeAppView = "subject";
-      window.closeAppNav();
+      const next = openableSubject(code);
+      if (!next) return false;
+      // Zavřený rozvrh vrací předchozí stránku, proto se předmět nastaví až po něm.
       const timetableModal = document.getElementById("timetableModal");
       if (timetableModal && !timetableModal.classList.contains("hidden")) {
         window.toggleModal("timetableModal", { restoreFocus: false });
       }
+      if (next !== activeSubject || activeAppView !== "subject") window.showSubjectTab("notes");
+      activeSubject = next;
+      activeAppView = "subject";
+      window.closeAppNav();
       renderAll();
       // Adresa odpovídá otevřenému předmětu, aby šel poslat odkaz.
       if (!options.skipRoute) pushRoute({ view: "subject", subject: next });
@@ -104,9 +104,8 @@
       const toast = document.createElement("div");
       toast.className = "studyhub-toast is-" + type;
       const icon = document.createElement("span");
-      icon.className = "studyhub-toast-icon";
+      icon.className = `studyhub-toast-icon ui-icon icon-${type === "success" ? "circle-check" : type === "error" ? "triangle-alert" : "info"}`;
       icon.setAttribute("aria-hidden", "true");
-      icon.textContent = type === "success" ? "✅" : type === "error" ? "⚠️" : "ℹ️";
       const label = document.createElement("span");
       label.className = "studyhub-toast-text";
       label.textContent = message;
@@ -136,7 +135,7 @@
       close.type = "button";
       close.className = "studyhub-toast-close";
       close.setAttribute("aria-label", "Zavřít oznámení");
-      close.textContent = "✕";
+      close.innerHTML = '<i class="icon-x ui-icon" aria-hidden="true"></i>';
       close.addEventListener("click", dismiss);
       toast.appendChild(close);
 
@@ -151,6 +150,7 @@
       notes: row => ({
         subject: row.subject, class_code: row.classCode, type: row.type, title: row.title,
         content: row.content || "", file_name: row.fileName || "", image_data: row.imageData || "",
+        ocr_text: row.ocrText || "",
         author_email: row.author
       }),
       exams: row => ({
@@ -187,6 +187,7 @@
     // ============================================================================
     const SAVED_NOTES_KEY = "studyhub_saved_notes_v1";
     let noteFilter = "all";
+    let saveMotion = null;
 
     function readSavedNoteIds() {
       try {
@@ -205,6 +206,7 @@
       const nowSaved = !ids.has(id);
       if (nowSaved) ids.add(id); else ids.delete(id);
       writeSavedNoteIds(ids);
+      saveMotion = { id, on: nowSaved, start: Date.now() };
       renderAll();
       window.studyhubToast(nowSaved ? "Přidáno do Uložené." : "Odebráno z Uložené.", { type: "success", timeout: 2200 });
     };
@@ -239,7 +241,7 @@
         const remove = document.createElement("button");
         remove.type = "button";
         remove.setAttribute("aria-label", `Odebrat ${file.name || "soubor"}`);
-        remove.textContent = "✕";
+        remove.innerHTML = '<i class="icon-x ui-icon" aria-hidden="true"></i>';
         remove.addEventListener("click", () => window.removeNoteFile(index));
         item.appendChild(remove);
         list.appendChild(item);
@@ -334,34 +336,15 @@
       renderAppNavigation();
 
       const subj = getSubjectInfo(activeSubject);
-      document.getElementById("activeSubjectCode").textContent = subj.code;
-      document.getElementById("activeSubjectName").textContent = subj.name;
-      document.getElementById("activeSubjectMeta").textContent = "Vyučující: " + subj.teacher + " • Učebna: " + subj.room + " • Třída: " + activeClass;
-      document.getElementById("examSubjectLabel").textContent = subj.code;
-      document.getElementById("cheatSheetSubject").textContent = subj.code;
-      const qaBadge = document.getElementById("qaSubjectBadge");
-      if (qaBadge) qaBadge.textContent = subj.code;
+      document.getElementById("activeSubjectMeta").textContent = [subj.code, subj.teacher && `učí ${subj.teacher}`, subj.room && `učebna ${subj.room}`, `třída ${activeClass}`].filter(Boolean).join(", ");
 
-      const exams = state.exams.filter(e => e.subject === activeSubject && isInActiveClass(e));
-      document.getElementById("examList").innerHTML = exams.length ? exams.map(e => {
-        const diff = getExamUrgency(e.date);
-        const badge = diff < 0 ? "Proběhlo" : formatDaysDiffLabel(diff);
-        return `
-          <div id="exam-${e.id}" class="bg-gray-900 border ${diff === 1 || diff === 0 ? 'border-red-500' : 'border-gray-800'} rounded-xl p-3 flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between gap-1.5">
-                <span class="text-[10px] text-red-400 font-bold uppercase">${e.date} (${badge})</span>
-                <span class="flex items-center gap-1.5 shrink-0">
-                  ${canManageItem(e.author) ? `<button type="button" onclick="window.deleteExam(${e.id})" class="text-[10px] text-gray-500 hover:text-red-400">Smazat</button>` : ''}
-                  <button type="button" onclick="window.reportContent('exam', ${Number(e.id)}, ${jsArg(e.classCode)}, ${jsArg(e.subject)}, ${jsArg(e.topic)})" class="text-[10px] text-gray-500 hover:text-amber-400 cursor-pointer" title="Nahlásit tento test" aria-label="Nahlásit tento test">⚑</button>
-                </span>
-              </div>
-              <p class="text-xs font-semibold mt-1">${escapeHtml(e.topic)}</p>
-            </div>
-            <div class="text-[10px] text-gray-500 mt-2">Přidal: ${renderUserInlineBadge(e.author)}</div>
-          </div>
-        `;
-      }).join("") : `<p class="text-xs text-gray-500 col-span-3">Pro předmět ${subj.code} zatím není zapsaný žádný test.</p>`;
+      // Nejdřív nejbližší termíny, pak ty, co už byly.
+      const exams = state.exams.filter(e => e.subject === activeSubject && isInActiveClass(e))
+        .map(e => ({ ...e, diff: getExamUrgency(e.date) }))
+        .sort((a, b) => (a.diff < 0) - (b.diff < 0) || Math.abs(a.diff) - Math.abs(b.diff));
+      document.getElementById("tabExamsCount").textContent = String(exams.filter(e => e.diff >= 0).length);
+      document.getElementById("examList").innerHTML = firstLoad ? window.skeletonHtml("exam", 2) : exams.map(e => examRowHtml(e, true)).join("")
+        || `<p class="empty">Pro předmět ${escapeHtml(subj.name)} zatím není zapsaný žádný test.</p>`;
 
       const subjectNotes = state.notes.filter(n => n.subject === activeSubject && isInActiveClass(n));
       const savedNoteIds = readSavedNoteIds();
@@ -373,6 +356,7 @@
       });
       const allCountEl = document.getElementById("noteFilterAllCount");
       if (allCountEl) allCountEl.textContent = String(subjectNotes.length);
+      document.getElementById("tabNotesCount").textContent = String(subjectNotes.length);
       const mineCountEl = document.getElementById("noteFilterMineCount");
       if (mineCountEl) mineCountEl.textContent = String(subjectNotes.filter(note => String(note.author || "").toLowerCase() === myEmail).length);
       const savedCountEl = document.getElementById("noteFilterSavedCount");
@@ -382,88 +366,80 @@
         button.classList.toggle("is-active", active);
         button.setAttribute("aria-pressed", String(active));
       });
-      document.getElementById("notesList").innerHTML = notes.length ? notes.map(n => {
+      document.getElementById("notesList").innerHTML = firstLoad ? window.skeletonHtml("note", 4) : notes.length ? notes.map(n => {
         const imgs = n.images && n.images.length ? n.images : parseNoteImages(n.imageData);
         const noteLikes = state.likes.filter(l => l.note_id === n.id);
         const iLiked = currentUser && noteLikes.some(l => String(l.user_email).toLowerCase() === currentUser.email.toLowerCase());
+        const saved = savedNoteIds.has(Number(n.id));
+        const saveLabel = saved ? "Odebrat z uložených" : "Uložit mezi oblíbené";
         return `
-        <div id="note-${n.id}" class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-2.5">
-          <div class="flex flex-wrap items-start justify-between gap-2">
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked data-note-id="${n.id}" class="note-checkbox accent-red-600 rounded" />
-              <span class="text-[10px] px-2 py-0.5 rounded font-semibold ${
-                n.type === 'Test' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
-                n.type === 'Fotka' ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' :
-                'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-              }">${escapeHtml(n.type)}${imgs.length > 1 ? ` (${imgs.length}×)` : ''}</span>
-              <span class="text-xs font-bold">${escapeHtml(n.title)}</span>
-            </label>
-            <div class="flex items-center gap-2 text-[11px]">
-              ${renderUserInlineBadge(n.author)}
-              <button type="button" onclick="window.toggleNoteSaved(${n.id})" aria-pressed="${savedNoteIds.has(Number(n.id))}" title="${savedNoteIds.has(Number(n.id)) ? 'Odebrat z uložených' : 'Uložit mezi oblíbené'}" aria-label="${savedNoteIds.has(Number(n.id)) ? 'Odebrat z uložených' : 'Uložit mezi oblíbené'}" class="note-star${savedNoteIds.has(Number(n.id)) ? ' is-on' : ''}">${savedNoteIds.has(Number(n.id)) ? '★' : '☆'}</button>
-              <button type="button" onclick="window.toggleNoteLike(${n.id})"
-                class="flex items-center gap-1 px-2 py-0.5 rounded-lg border transition cursor-pointer ${
-                  iLiked ? 'bg-red-600/25 border-red-500 text-red-300 font-bold' : 'bg-gray-800 border-gray-700 text-gray-300 hover:border-red-500/60'
-                }">
-                ${iLiked ? '❤️' : '🤍'} <span>${noteLikes.length}</span>
-              </button>
-              ${canManageItem(n.author) ? `<button type="button" onclick="window.deleteNote(${n.id})" class="text-[11px] bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 px-2 py-0.5 rounded cursor-pointer">🗑️</button>` : ''}
-              <button type="button" onclick="window.reportContent('note', ${Number(n.id)}, ${jsArg(n.classCode)}, ${jsArg(n.subject)}, ${jsArg(n.title)})" class="text-[11px] text-gray-500 hover:text-amber-400 cursor-pointer" title="Nahlásit zápis" aria-label="Nahlásit zápis">⚑</button>
-            </div>
+        <article id="note-${n.id}" class="note">
+          ${imgs.length ? `<div class="note-photos" data-count="${Math.min(imgs.length, 4)}">${imgs.map((src, i) => `
+            <button type="button" onclick="window.openLightbox(this)" aria-label="Zvětšit fotku ${i + 1} z ${imgs.length}"><img src="${escapeHtml(src)}" alt="" loading="lazy" /></button>`).join("")}</div>` : ""}
+          <h3>${escapeHtml(n.title)}</h3>
+          <p class="by">${escapeHtml(n.type)}${imgs.length > 1 ? `, ${countWord(imgs.length, "fotka", "fotky", "fotek")}` : ""}, nahrál ${renderUserInlineBadge(n.author)}</p>
+          ${n.content ? `<p class="note-text">${escapeHtml(n.content)}</p>` : ""}
+          ${!imgs.length && n.fileName ? `<p class="note-text"><i class="icon-paperclip ui-icon" aria-hidden="true"></i> ${escapeHtml(n.fileName)}</p>` : ""}
+          <div class="row-tools">
+            <label class="note-pick"><input type="checkbox" ${window.unpicked?.has(Number(n.id)) ? "" : "checked "}data-note-id="${n.id}" class="note-checkbox" /><svg class="pick-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="m9.5 14 2.6 2.6 4.6-5"/></svg> Do taháku</label>
+            <button type="button" class="icon-btn note-like${iLiked ? " is-on" : ""}${motionClass(likeMotion, n.id, "is-pouring", "is-draining")}" aria-pressed="${Boolean(iLiked)}" aria-label="Líbí se mi, ${noteLikes.length}" title="Líbí se mi" onclick="window.toggleNoteLike(${n.id})"><span class="heart" aria-hidden="true"><i class="icon-heart ui-icon"></i><span></span></span> ${noteLikes.length}</button>
+            <button type="button" class="icon-btn note-star${saved ? " is-on" : ""}${motionClass(saveMotion, n.id, "is-saving", "is-unsaving")}" aria-pressed="${saved}" aria-label="${saveLabel}" title="${saveLabel}" onclick="window.toggleNoteSaved(${n.id})">${window.moveIcon("mark")}</button>
+            ${canManageItem(n.author) ? `<button type="button" class="icon-btn" aria-label="Smazat zápis" title="Smazat" onclick="window.deleteNote(${n.id})">${window.moveIcon("trash")}</button>` : ""}
+            <button type="button" class="icon-btn" aria-label="Nahlásit zápis" title="Nahlásit" onclick="window.reportContent('note', ${Number(n.id)}, ${jsArg(n.classCode)}, ${jsArg(n.subject)}, ${jsArg(n.title)})">${window.moveIcon("flag")}</button>
           </div>
-          ${n.content ? `<p class="text-xs text-gray-300 whitespace-pre-wrap pl-6">${escapeHtml(n.content)}</p>` : ''}
-          ${imgs.length ? `
-            <div class="pl-6 pt-1">
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                ${imgs.map((imgSrc, idx) => `
-                  <div class="relative group">
-                    <img src="${escapeHtml(imgSrc)}" onclick="window.openLightbox(this.src)" alt="Fotka zápisu ${idx + 1}" class="h-44 w-full object-cover rounded-xl border border-gray-700 cursor-zoom-in hover:opacity-90 transition" />
-                    <span class="absolute bottom-1.5 right-1.5 bg-black/75 text-[10px] text-gray-200 px-1.5 py-0.5 rounded">#${idx + 1}</span>
-                  </div>
-                `).join("")}
-              </div>
-              <span class="text-[10px] text-gray-500 block mt-1.5">Klikni na fotku pro zvětšení (${imgs.length} ${imgs.length === 1 ? 'fotka' : 'fotky/fotek'})</span>
-            </div>
-          ` : (n.fileName ? `<div class="pl-6"><span class="inline-block text-[10px] bg-gray-800 border border-gray-700 px-2 py-1 rounded text-gray-300">📎 ${escapeHtml(n.fileName)}</span></div>` : '')}
-        </div>
-      `}).join("") : `<p class="text-xs text-gray-500">${subjectNotes.length && noteFilter !== "all" ? "Tomuto filtru neodpovídá žádný zápis." : `Zatím žádné zápisy ani fotky pro ${subj.code}. Nahraj první!`}</p>`;
+        </article>
+      `}).join("") : subjectNotes.length && noteFilter !== "all"
+        ? `<p class="empty">Tomuto filtru neodpovídá žádný zápis.</p>`
+        : `<div class="empty empty-first"><p>${escapeHtml(subj.name)} zatím nemá žádné zápisy. Nahraj první, třeba fotku sešitu.</p><button type="button" class="btn" onclick="window.openNoteForm()">Přidat první zápis</button></div>`;
 
       const qas = state.qa.filter(q => q.subject === activeSubject && isInActiveClass(q));
-      document.getElementById("qaList").innerHTML = qas.length ? qas.map(q => `
-        <div id="qa-${q.id}" class="bg-gray-900 border border-gray-800 rounded-xl p-3 space-y-2">
-          <div class="flex items-start justify-between gap-2">
-            <p class="text-xs font-semibold">${escapeHtml(q.question)}</p>
-            <span class="flex items-center gap-1.5 shrink-0">
-              ${canManageItem(q.author) ? `<button type="button" onclick="window.deleteQa(${q.id})" class="text-[10px] text-gray-500 hover:text-red-400">🗑️</button>` : ''}
-              <button type="button" onclick="window.reportContent('qa', ${Number(q.id)}, ${jsArg(q.classCode)}, ${jsArg(q.subject)}, ${jsArg(q.question)})" class="text-[10px] text-gray-500 hover:text-amber-400 cursor-pointer" title="Nahlásit dotaz" aria-label="Nahlásit dotaz">⚑</button>
-            </span>
+      document.getElementById("tabQaCount").textContent = String(qas.length);
+      document.getElementById("qaList").innerHTML = firstLoad ? window.skeletonHtml("note", 2) : qas.length ? qas.map(q => `
+        <article id="qa-${q.id}" class="question">
+          <h3>${escapeHtml(q.question)}</h3>
+          <div class="row-tools">
+            <span class="by">Ptá se ${renderUserInlineBadge(q.author)}</span>
+            ${canManageItem(q.author) ? `<button type="button" class="icon-btn" aria-label="Smazat dotaz" title="Smazat" onclick="window.deleteQa(${q.id})">${window.moveIcon("trash")}</button>` : ""}
+            <button type="button" class="icon-btn" aria-label="Nahlásit dotaz" title="Nahlásit" onclick="window.reportContent('qa', ${Number(q.id)}, ${jsArg(q.classCode)}, ${jsArg(q.subject)}, ${jsArg(q.question)})">${window.moveIcon("flag")}</button>
           </div>
-          <div class="text-[10px] text-gray-500">Zeptal se: ${renderUserInlineBadge(q.author)}</div>
-          <div class="space-y-1 pl-2 border-l-2 border-gray-800">
-            ${q.replies.map(r => `<p class="text-xs text-gray-300">↳ ${escapeHtml(r)}</p>`).join("")}
+          ${q.replies.map(r => `<p class="answer">${escapeHtml(r)}</p>`).join("")}
+          <div class="answer-form">
+            <input id="reply-${q.id}" type="text" maxlength="300" aria-label="Odpověď" placeholder="Napiš odpověď" onkeydown="if(event.key==='Enter'){event.preventDefault();window.addReply(${q.id})}" />
+            <button type="button" class="btn" onclick="window.addReply(${q.id})">Odpovědět</button>
           </div>
-          <div class="flex gap-1 pt-1">
-            <input id="reply-${q.id}" type="text" maxlength="300" placeholder="Napiš odpověď..." class="flex-1 bg-darkbg border border-gray-700 rounded px-2 py-1 text-[11px]" />
-            <button type="button" onclick="window.addReply(${q.id})" class="bg-red-600 text-white px-2.5 py-1 rounded text-[11px] font-semibold">Odpovědět</button>
-          </div>
-        </div>
-      `).join("") : `<p class="text-xs text-gray-500">Zatím žádné dotazy v předmětu ${subj.code}.</p>`;
+        </article>
+      `).join("") : `<p class="empty">Zatím se nikdo na nic neptal.</p>`;
       applyAppView();
     }
 
     // ============================================================================
     // LAJKOVÁNÍ ZÁPISŮ
     // ============================================================================
+    // Srdce se plní hned po kliknutí. Seznam se mezitím překreslí, proto animace naváže tam, kde byla.
+    let likeMotion = null;
+    function motionClass(motion, noteId, on, off) {
+      const elapsed = motion && motion.id === noteId ? Date.now() - motion.start : Infinity;
+      return elapsed < 1200 ? ` ${motion.on ? on : off}" style="--since:-${elapsed}ms` : "";
+    }
+
     window.toggleNoteLike = async function(noteId) {
       if (!currentUser || !sb) return;
       const myEmail = currentUser.email.toLowerCase();
       const existing = state.likes.find(l => l.note_id === noteId && String(l.user_email).toLowerCase() === myEmail);
+
+      likeMotion = { id: noteId, on: !existing, start: Date.now() };
+      const heart = document.querySelector(`#note-${noteId} .note-like`);
+      heart?.classList.toggle("is-on", !existing);
+      heart?.classList.toggle("is-pouring", !existing);
+      heart?.classList.toggle("is-draining", Boolean(existing));
 
       const res = existing
         ? await sb.from("note_likes").delete().eq("id", existing.id)
         : await sb.from("note_likes").insert([{ note_id: noteId, user_email: myEmail }]);
 
       if (res.error) {
+        likeMotion = null;
+        renderAll();
         window.studyhubToast("Lajkování se nepovedlo: " + res.error.message, { type: "error" });
         return;
       }
@@ -510,7 +486,7 @@
               <div class="text-[10px] text-gray-400">Uploadů</div>
             </div>
             <div class="bg-darkbg border border-gray-800 rounded-xl px-3.5 py-2">
-              <div class="text-lg font-extrabold text-red-400">❤️ ${stats.totalLikesReceived}</div>
+              <div class="text-lg font-extrabold text-red-400"><i class="icon-heart ui-icon" aria-hidden="true"></i> ${stats.totalLikesReceived}</div>
               <div class="text-[10px] text-gray-400">Získaných lajků</div>
             </div>
           </div>
@@ -578,8 +554,8 @@
               <span class="text-xs font-semibold text-gray-50">${escapeHtml(n.title)}</span>
             </div>
             <div class="flex items-center gap-2 shrink-0 text-xs">
-              <span class="text-red-300 font-semibold">❤️ ${likesCount}</span>
-              ${canManageItem(n.author) ? `<button type="button" onclick="window.deleteNote(${n.id})" class="text-red-400 hover:underline">🗑️</button>` : ''}
+              <span class="text-red-300 font-semibold"><i class="icon-heart ui-icon" aria-hidden="true"></i> ${likesCount}</span>
+              ${canManageItem(n.author) ? `<button type="button" onclick="window.deleteNote(${n.id})" class="text-red-400 hover:underline" aria-label="Smazat zápis"><i class="icon-trash-2 ui-icon" aria-hidden="true"></i></button>` : ''}
             </div>
           </div>
         `;

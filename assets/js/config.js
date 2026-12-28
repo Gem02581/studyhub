@@ -194,7 +194,7 @@
     // zobrazí název z rozvrhu školy, jinak aspoň svůj kód.
     function getSubjectInfo(code) {
       return SUBJECTS.find(item => item.code === code)
-        || { code, name: SUBJECT_NAMES[code] || code, teacher: "", room: "" };
+        || { code, name: SUBJECT_NAMES[code] || SUBJECT_NAMES[Object.keys(SUBJECT_NAMES).find(key => key.toUpperCase() === String(code).toUpperCase())] || code, teacher: "", room: "" };
     }
 
     function getClassInfo(code) {
@@ -229,6 +229,19 @@
       classSubjectCodes = subjectsForClass(activeClass);
       if (!classSubjectCodes.length) classSubjectCodes = SUBJECTS.map(subject => subject.code);
       return classSubjectCodes;
+    }
+
+    // Testy a změny rozvrhu mívají zkratku (CJ, AJ) nebo předmět, který třída ve stálém rozvrhu nemá. I ten se musí dát otevřít.
+    const SHORT_CODES = { AJ: "ANJ", CJ: "CJL", TV: "TEV" };
+    function openableSubject(code) {
+      const next = String(code || "").trim().toUpperCase();
+      const own = syncClassSubjects();
+      if (!next || own.includes(next)) return next;
+      const used = [state.notes, state.exams, state.qa].some(rows => rows.some(row => isInActiveClass(row) && String(row.subject).toUpperCase() === next));
+      if (!used && own.includes(SHORT_CODES[next])) return SHORT_CODES[next];
+      const planned = Object.values(getTimetable(activeClass, activeGroup)).some(slots => (slots || []).some(slot => String(slot || "").toUpperCase() === next));
+      const changed = state.alerts.some(row => isInActiveClass(row) && String(row.subject).toUpperCase() === next) || collectWeekChanges(activeClass, activeGroup).some(change => [change.from, change.to].some(value => String(value || "").toUpperCase() === next));
+      return used || planned || changed || getSubjectInfo(next).name !== next ? next : "";
     }
 
     window.classSubjects = () => classSubjectCodes.slice();

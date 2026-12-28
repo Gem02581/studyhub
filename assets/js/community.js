@@ -35,9 +35,9 @@
                 class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
                   iVoted ? 'bg-amber-500/25 border-amber-400 text-amber-300' : 'bg-darkbg border-gray-700 text-gray-300 hover:border-amber-500/50'
                 }">
-                👍 ${votes.length}
+                <i class="icon-thumbs-up ui-icon" aria-hidden="true"></i> ${votes.length}
               </button>
-              ${canManageItem(s.author_email) ? `<button type="button" onclick="window.deleteSuggestion(${s.id})" class="text-xs text-gray-500 hover:text-red-400 px-1">🗑️</button>` : ''}
+              ${canManageItem(s.author_email) ? `<button type="button" onclick="window.deleteSuggestion(${s.id})" class="text-xs text-gray-500 hover:text-red-400 px-1" aria-label="Smazat návrh"><i class="icon-trash-2 ui-icon" aria-hidden="true"></i></button>` : ''}
             </div>
           </div>
         `;
@@ -238,12 +238,14 @@
       }
     };
 
+    window.holdToConfirm(document.getElementById("deleteAccountBtn"), 1600, () => window.requestAccountDeletion(), () => {
+      if (window.confirm(
+        "Opravdu smazat účet?\n\nTvé zápisy, testy a dotazy se hned přestanou zobrazovat a po 30 dnech se nevratně smažou i s účtem. Do té doby můžeš smazání zrušit."
+      )) window.requestAccountDeletion();
+    });
+
     window.requestAccountDeletion = async function() {
       if (!currentUser) return;
-      const confirmed = window.confirm(
-        "Opravdu smazat účet?\n\nTvé zápisy, testy a dotazy se hned přestanou zobrazovat a po 30 dnech se nevratně smažou i s účtem. Do té doby můžeš smazání zrušit."
-      );
-      if (!confirmed) return;
       try {
         const data = await callDeleteAccount("request");
         window.studyhubToast?.(

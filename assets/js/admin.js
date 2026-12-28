@@ -34,7 +34,7 @@
               <div class="text-[10px] text-gray-500">${escapeHtml(em)}</div>
             </div>
             <input id="nick-in-${idx}" type="text" value="${escapeHtml(origNick)}" placeholder="Vtipná přezdívka..." class="flex-1 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
-            <input id="tag-in-${idx}" type="text" value="${escapeHtml(origTag)}" placeholder="Tag (např. 🤡)" class="w-full sm:w-32 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
+            <input id="tag-in-${idx}" type="text" value="${escapeHtml(origTag)}" placeholder="Tag (např. kapitán)" class="w-full sm:w-32 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
             <div class="flex gap-1.5 shrink-0">
               <button type="button" onclick="window.saveCustomNickname(${jsArg(em)}, ${idx})" class="bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg cursor-pointer">Uložit</button>
               <button type="button" onclick="window.resetCustomNickname(${jsArg(em)})" class="bg-gray-800 hover:bg-gray-700 text-gray-300 text-[11px] px-2.5 py-1.5 rounded-lg cursor-pointer">Reset</button>

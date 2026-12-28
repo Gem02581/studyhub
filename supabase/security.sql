@@ -30,7 +30,7 @@ create policy "StudyHub admin broadcast" on realtime.messages
   with check (
     realtime.topic() like 'studyhub-live-%'
     and realtime.messages.extension = 'broadcast'
-    and lower(auth.jwt() ->> 'email') in ('admin@spselit.cz', 'palickr1@spselit.cz')
+    and public.is_admin()
   );
 
 -- 2) Profily: měnit smí jen vlastník nebo admin

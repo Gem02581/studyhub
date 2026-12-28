@@ -4,6 +4,11 @@
     updateClassLabels();
     renderTimetable();
     renderAll();
+    // Kdo má rád chat pořád otevřený, najde ho tak i příště.
+    if (window.innerWidth >= 1280 && localStorage.getItem("studyhub_chat_open") === "1") {
+      document.getElementById("globalChatSidebar").classList.remove("translate-x-full");
+      document.getElementById("mobileChatToggle").setAttribute("aria-expanded", "true");
+    }
     initAuthSession();
     registerSiteVisit();
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#111113" />
+  <meta name="theme-color" content="#f5f5f7" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -16,86 +16,91 @@
   <meta property="og:title" content="StudyHub" />
   <meta property="og:description" content="Zápisy, testy a rozvrh tvojí třídy na jednom místě." />
   <meta property="og:image" content="https://studyhub.work/assets/icons/icon-512.png" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 
   <!-- KNIHOVNY PRO ČISTÉ VYKRESLENÍ AI ODPOVĚDÍ A MATEMATICKÝCH VZORCŮ -->
-  <script src="https://cdn.jsdelivr.net/npm/marked@18.0.7/lib/marked.umd.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@18.0.7/lib/marked.umd.js" integrity="sha384-7njNzKcJUBdezPGfqUrIFizi2QkXJH0M6wF3o1h9GE/nce6X4YdecMwh31B19yTi" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js" integrity="sha384-0wW2WsM7JTc/TTsxe+kNSzU+dvZH64ADzDeTAofsegjyZ0zHFqR13c2PNlRYidAV" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous"></script>
 
   <!-- ROZVRHY: offline záloha (assets/timetables.js), živá data dodává /api/rozvrhy z _worker.js -->
-  <script src="/assets/timetables.js?v=20261210"></script>
+  <script src="/assets/timetables.js?v=20261237"></script>
   <!-- QR PLATBA PRO PODPORU (qrcode-generator, MIT, lokální kopie) -->
   <script src="/assets/qrcode-generator.js"></script>
 
-  <script src="/assets/js/appearance.js?v=20261210"></script>
-  <link rel="stylesheet" href="/assets/tailwind.css?v=20261210" />
-  <link rel="stylesheet" href="/assets/studyhub.css?v=20261210" />
+  <script src="/assets/js/appearance.js?v=20261237"></script>
+  <link rel="stylesheet" href="/assets/tailwind.css?v=20261237" />
+  <link rel="stylesheet" href="/assets/studyhub.css?v=20261237" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/schibsted-grotesk@5/index.css" />
+  <link rel="stylesheet" href="/assets/skin.css?v=20261237" />
+  <link rel="stylesheet" href="/assets/base.css?v=20261237" />
+  <link rel="stylesheet" href="/assets/app.css?v=20261237" />
+  <link rel="stylesheet" href="/assets/live.css?v=20261237" />
+  <link rel="stylesheet" href="/assets/landing.css?v=20261237" />
 
-  <script src="/assets/js/landing.js?v=20261210"></script>
+  <script src="/assets/js/landing.js?v=20261237"></script>
+  <script src="/assets/js/scroll.js?v=20261237" defer></script>
+  <link rel="stylesheet" href="/assets/reveal.css?v=20261237" />
+  <script type="module" src="/assets/modules/landing-scene.js?v=20261237"></script>
+  <script src="/assets/js/subject-art.js?v=20261237"></script>
+  <script src="/assets/js/schedule.js?v=20261237"></script>
+  <script src="/assets/js/motion.js?v=20261237"></script>
 </head>
 <body class="bg-darkbg text-gray-100 min-h-screen font-sans">
+  <script src="/assets/js/reveal.js?v=20261237"></script>
 
   <div id="publicLanding" class="landing-page">
-    <nav class="landing-nav">
-      <div class="landing-container landing-nav-row">
-        <a href="#" class="brand" aria-label="StudyHub – úvod"><span class="brand-mark">SPŠE</span>StudyHub</a>
-        <div class="landing-nav-links">
-          <a href="#funkce" class="btn-text landing-nav-feature">Funkce</a>
-          <button type="button" onclick="window.openAuthModal('login')" class="btn-text">Přihlásit se</button>
-          <button type="button" onclick="window.openAuthModal('register')" class="btn btn-primary">Vytvořit účet</button>
-        </div>
-      </div>
-    </nav>
-
-    <main>
-      <section class="landing-container landing-hero">
-        <div>
-          <h1 class="landing-title">Zápisy, testy a rozvrh tvojí třídy na jednom místě</h1>
-          <p class="landing-description">StudyHub pro studenty SPŠ ELIT Dobruška. Sdílej zápisy a fotky sešitů, hlídej termíny písemek a zeptej se spolužáků.</p>
-          <div class="landing-actions">
-            <button type="button" onclick="window.openAuthModal('login')" class="btn btn-primary btn-lg">Otevřít StudyHub</button>
-            <a href="#funkce" class="btn btn-lg">Co umí</a>
-          </div>
-        </div>
-
-        <figure class="day-card" aria-label="Ukázka denního přehledu">
-          <figcaption><span><span class="code code-solid">T2A</span> Úterý</span><span class="muted">Ukázka</span></figcaption>
-          <ol>
-            <li class="day-row"><span class="day-time">7:55</span><span class="code">MAT</span><span class="day-name">Matematika</span><span class="day-room">U12</span></li>
-            <li class="day-row is-now"><span class="day-time">8:50</span><span class="code">TPS</span><span class="day-name">Technika počítačů a sítí</span><span class="day-room">U31</span></li>
-            <li class="day-row"><span class="day-time">9:50</span><span class="code">FYZ</span><span class="day-name">Fyzika</span><span class="day-room">U8</span></li>
-            <li class="day-row"><span class="day-time">10:45</span><span class="code">ANJ</span><span class="day-name">Anglický jazyk</span><span class="day-room">U5</span></li>
-          </ol>
-          <div class="day-test"><span class="muted">Test za 2 dny</span><strong>IP adresace a podsítě</strong></div>
-        </figure>
-      </section>
-
-      <section id="funkce" class="landing-section">
-        <div class="landing-container">
-          <h2>Co ve StudyHubu najdeš</h2>
-          <dl class="landing-features">
-            <div><dt>Zápisy a materiály</dt><dd>Poznámky, fotky sešitů a staré testy sdílené se třídou.</dd></div>
-            <div><dt>Testy a rozvrh</dt><dd>Termíny písemek, týdenní rozvrh a jeho změny.</dd></div>
-            <div><dt>Poradna a chat</dt><dd>Dotazy k látce a živý chat třídy.</dd></div>
-            <div><dt>AI taháky</dt><dd>Z vybraných zápisů vznikne tahák. Potřebuješ vlastní API klíč.</dd></div>
-            <div><dt>Změny od spolužáků</dt><dd>Suplování, změnu učebny nebo odpadlou hodinu nahlásí kdokoli ze třídy.</dd></div>
-            <div><dt>Profil</dt><dd>Tvoje příspěvky, lajky a uložené zápisy.</dd></div>
-          </dl>
-        </div>
-      </section>
-    </main>
-    <footer class="landing-container landing-footer">
-      <span>© 2026 Gem02581 a Quixdv · Studentský projekt, není oficiálním produktem školy</span>
-      <span class="footer-links">
-        <button type="button" class="footer-changelog-link" onclick="window.openPrivacyNotice()">Ochrana osobních údajů</button>
-        <button type="button" class="footer-changelog-link" onclick="window.openTermsNotice()">Podmínky užívání</button>
-        <button type="button" class="footer-changelog-link" onclick="window.openDonate()">Podpořit</button>
-        <button type="button" class="footer-changelog-link" onclick="window.openChangelog()">Co je nového</button>
-      </span>
-    </footer>
+<header class="nav"><b translate="no">StudyHub</b><button type="button" class="btn" onclick="window.openAuthModal('login')">Přihlásit se</button></header>
+<canvas id="view" aria-hidden="true"></canvas>
+<main>
+<section class="run" id="open" data-p><div class="scene">
+  <div class="say top" data-s="0"><h1>Otevři školu.</h1><p>Zápisy, testy, rozvrh a&nbsp;chat tvojí třídy. Pro studenty SPŠ&nbsp;ELIT.</p><div class="act"><button type="button" class="btn" onclick="window.openAuthModal('register')">Vytvořit účet</button><a href="#vic">Zjistit víc</a></div></div>
+  <div class="say top" data-s="1"><h2>Celá třída na jedno otevření.</h2></div>
+  <div class="say lt" data-s="2"><h2>Víš, co odpadá.</h2><p>Suplování a&nbsp;odpadlé hodiny, které třída nahlásí, vidíš rovnou v&nbsp;rozvrhu.</p></div>
+  <div class="say rt" data-s="3"><h2>Nahraje jeden. Mají všichni.</h2><p>Každý předmět má svoje zápisy, fotky tabule, testy i&nbsp;otázky.</p></div>
+  <div class="say top night" data-s="4"><h2>Zhasni.</h2><p>Tmavý režim na večer před písemkou.</p></div>
+  <div class="say lt night" data-s="5"><h2>A&nbsp;vezmi ho s&nbsp;sebou.</h2><p>V&nbsp;telefonu je všechno, co v&nbsp;notebooku. I&nbsp;chat třídy.</p></div>
+  <div class="word" data-s="6"><h2 class="l1">Teď ho</h2><h2 class="l2">rozeber.</h2></div>
+  <div class="word mid2" data-s="7"><h2 class="l1">Čtyři <br>vrstvy,</h2><h2 class="l2">jedna <br>třída.</h2></div>
+  <div class="word" data-s="8"><h2 class="l1">Chat</h2></div>
+  <div class="word" data-s="9"><h2 class="l1">Rozvrh</h2></div>
+  <div class="word" data-s="10"><h2 class="l1">Zápisy</h2></div>
+  <div class="word" data-s="11"><h2 class="l1">Testy</h2></div>
+  <div class="word snug" data-s="12"><h2 class="l1">Postaveno</h2><h2 class="l2">studenty.</h2></div>
+  <div class="rig" aria-hidden="true">
+    <div class="lay back"></div>
+    <div class="lay in">
+      <div class="part" data-lift="70" data-src="deska" style="left:4.41%;top:1.71%;width:91.07%;height:72.76%"></div><div class="part" data-lift="118" data-src="spodek" style="left:4.41%;top:74.63%;width:92.23%;height:22.97%"></div><div class="part" data-lift="170" data-src="baterie" style="left:6.5%;top:35.71%;width:62.53%;height:49.95%"></div><div class="part" data-lift="225" data-src="kamery" style="left:4.41%;top:3.84%;width:38.4%;height:26.81%"></div>
+    </div>
+    <div class="lay sheet"><h3>Testy</h3><div class="r tall due"><span>Matematika<small>rovnice, příklady 1 až 12</small></span><strong>Zítra</strong></div><div class="r tall"><span>Angličtina<small>slovíčka</small></span><strong>7 dní</strong></div><div class="r tall"><span>Programování<small>cykly a&nbsp;pole</small></span><strong>8 dní</strong></div><div class="r tall"><span>Fyzika<small>Ohmův zákon</small></span><strong>12 dní</strong></div></div>
+    <div class="lay sheet"><h3>Zápisy</h3><img class="shot" src="/assets/img/kod.webp" alt=""><div class="r tall"><span>Cyklus for<small>Programování, dnes</small></span></div><div class="r tall"><span>Barevné modely<small>Grafický design, včera</small></span></div><div class="r tall"><span>Podsítě<small>Sítě, úterý</small></span></div><div class="r tall hot"><span>Přidat zápis<small>fotka nebo text</small></span></div></div>
+    <div class="lay sheet"><h3>Středa</h3><div class="r"><b>7:55</b>Matematika<em>U12</em></div><div class="r hot"><b>8:50</b><s>Fyzika</s><em>odpadá</em></div><div class="r on"><b>9:50</b>Programování<em>ještě 15 min</em></div><div class="r"><b>10:45</b>Angličtina<em>U5</em></div><div class="r"><b>11:40</b>Grafika<em>U22</em></div><div class="r"><b>12:35</b>Tělocvik<em>TV</em></div></div>
+    <div class="lay sheet"><h3>Chat třídy</h3><div class="m">Fotil někdo tabuli z&nbsp;programování?</div><div class="m me"><img src="/assets/img/kod.webp" alt="">Jo, je to i&nbsp;v&nbsp;zápisech.</div><div class="m">Díky! A&nbsp;ten plakát do grafiky je na kdy?</div><div class="m me">Na čtvrtek.</div><div class="write">Napsat třídě</div></div>
+    <div class="lay glass"></div>
+  </div>
+  <div class="tip rt" data-s="8" style="--y:-30;--w:calc(150px * var(--u))"><i></i>Zeptáš se třídy a&nbsp;odpověď zůstane hned vedle zápisů.</div>
+  <div class="tip rt" data-s="9" style="--y:-36;--w:calc(150px * var(--u))"><i></i>Vidíš, co je teď, kolik zbývá do konce a&nbsp;co odpadlo.</div>
+  <div class="tip rt" data-s="10" style="--y:232;--w:calc(215px * var(--u))"><i></i>Nahraje jeden, mají to všichni. Chyběl jsi? Zápis už tam je.</div>
+  <div class="tip rt" data-s="11" style="--y:-196;--w:calc(150px * var(--u))"><i></i>Co se píše zítra, to nepřehlédneš.</div>
+  <div class="tip rt" data-s="12" style="--y:-96;--w:calc(70px * var(--u))"><i></i>Studentský projekt SPŠ&nbsp;ELIT. Není to oficiální produkt školy.</div>
+</div></section>
+<div class="mid" id="vic">
+  <section class="read" data-p><p><span>Chyběl jsi v&nbsp;úterý? Zápis už tam je. Nevíš, co bude v&nbsp;testu? Někdo to napsal. Nestíháš? Zeptej se třídy.</span></p></section>
+  <section class="bento"><h2>Všechno, co se hodí před zvoněním.</h2>
+    <article class="t w2 ink"><h3>Kolik zbývá</h3><p>Do konce hodiny, do přestávky i&nbsp;do testu.</p><div class="sum"><strong data-from="30">15</strong><small>min</small><i></i></div></article>
+    <article class="t w4"><h3>Hledání</h3><p>Projde zápisy, testy i&nbsp;otázky celé třídy.</p><div class="find"><div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><u>cyklus</u></div><div class="hit" style="--i:0"><b>Cyklus for</b><em>Zápis</em><em>Programování a&nbsp;vývoj aplikací</em></div><div class="hit" style="--i:1"><b>Cykly a&nbsp;pole</b><em>Test za 5 dní</em><em>Programování a&nbsp;vývoj aplikací</em></div></div></article>
+    <article class="t w3 sea"><h3>Tahák</h3><p>AI z&nbsp;vybraných zápisů nechá jen to podstatné. Potřebuješ k&nbsp;tomu vlastní API klíč.</p><div class="hint"><strong>/26 = 62</strong><span>tolik zařízení se vejde do podsítě</span></div></article>
+    <article class="t photo w3"><img src="/assets/img/zoom/trida.webp" alt="" loading="lazy"><h3>Vyfoť tabuli.</h3><p>Fotku má celá třída a&nbsp;najdeš ji podle toho, co je na ní napsané.</p></article>
+  </section>
+</div>
+<section class="run end" id="close" data-p><div class="scene">
+  <div class="say top" data-s="13"><h2>Zazvonilo?</h2></div>
+  <div class="say top" data-s="14"><h2>Zavři. Máš hotovo.</h2><p>Stačí školní e-mail @spselit.cz.</p><div class="act"><button type="button" class="btn" onclick="window.openAuthModal('register')">Vytvořit účet</button><button type="button" onclick="window.openAuthModal('login')">Přihlásit se</button></div></div>
+</div></section>
+</main>
+<footer><span>© 2026 StudyHub. Studentský projekt, není oficiálním produktem školy.</span><nav aria-label="Informace"><button type="button" onclick="window.openPrivacyNotice()">Ochrana osobních údajů</button><button type="button" onclick="window.openTermsNotice()">Podmínky užívání</button><button type="button" onclick="window.openDonate()">Podpořit</button><button type="button" onclick="window.openChangelog()">Co je nového</button></nav></footer>
   </div>
 
   <!-- ================= EMINEM FLASHBANG OVERLAY ================= -->
@@ -128,7 +133,7 @@
   <!-- ================= LOGIN & REGISTER MODAL ================= -->
   <div id="authModal" class="fixed inset-0 bg-black/85 backdrop-blur-md hidden items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="authTitle">
     <div class="auth-panel relative bg-cardbg border border-gray-800 rounded-2xl w-full p-6 shadow-2xl">
-      <button type="button" class="auth-close" onclick="window.closeAuthModal()" aria-label="Zavřít přihlášení">✕</button>
+      <button type="button" class="auth-close" onclick="window.closeAuthModal()" aria-label="Zavřít přihlášení"><i class="icon-x ui-icon" aria-hidden="true"></i></button>
       <div class="auth-brand mb-5">
         <div class="auth-brand-mark" id="authClassMark">T2A</div>
         <h1 id="authTitle" class="text-xl font-bold">Vítej zpátky</h1>
@@ -182,7 +187,7 @@
           Už mám z e-mailu kód
         </button>
         <button type="button" onclick="window.openAuthModal('login')" class="w-full text-[11px] font-semibold text-gray-400 hover:text-gray-50 transition cursor-pointer">
-          ← Zpět na přihlášení
+          <i class="icon-arrow-left ui-icon" aria-hidden="true"></i> Zpět na přihlášení
         </button>
       </form>
 
@@ -202,7 +207,7 @@
           Ověřit kód
         </button>
         <button type="button" onclick="window.openAuthModal('reset')" class="w-full text-[11px] font-semibold text-gray-400 hover:text-gray-50 transition cursor-pointer">
-          ← Poslat nový odkaz
+          <i class="icon-arrow-left ui-icon" aria-hidden="true"></i> Poslat nový odkaz
         </button>
       </form>
 
@@ -270,421 +275,329 @@
     </div>
   </div>
 
-  <!-- ================= HLAVNÍ 3-SLOUPCOVÝ LAYOUT APLIKACE ================= -->
-  <div id="appShell" class="hidden flex flex-col min-h-screen">
-    <header class="app-topbar">
-      <a href="#" class="app-topbar-brand" onclick="window.setAppView('home'); return false;" aria-label="StudyHub – domů">
-        <span class="brand-mark" id="topbarClassMark">T2A</span>
-        <span>StudyHub</span>
-      </a>
-      <nav class="app-topbar-nav" aria-label="Hlavní navigace">
-        <button type="button" class="app-nav-link" data-view="home" onclick="window.setAppView('home')">Přehled</button>
-        <button type="button" class="app-nav-link" data-view="info" onclick="window.setAppView('info')">Informace</button>
-        <button type="button" class="app-nav-link" onclick="window.openDonate()"><i class="icon-heart ui-icon" aria-hidden="true"></i> Podpořit</button>
-        <button type="button" class="app-nav-link" data-view="search" onclick="window.openGlobalSearch()">Hledat</button>
-      <div class="app-nav">
-        <button id="appNavToggle" type="button" class="app-nav-link app-nav-toggle" aria-expanded="false" aria-controls="appNavDropdown" onclick="window.toggleAppNav('subjects')">
-          <span>Předměty</span>
-          <i class="icon-chevron-down ui-icon app-nav-chevron" aria-hidden="true"></i>
+  <!-- ================= APLIKACE: nahoře lišta, uprostřed telefon s dnešním rozvrhem, kolem něj všechno ostatní. Na telefonu dole záložky. ================= -->
+  <div id="appShell" class="hidden app">
+    <header class="side">
+      <a href="/" class="side-brand" translate="no" title="Úvodní stránka" onclick="window.openLanding(); return false;">StudyHub</a>
+      <div class="menu-host">
+        <button id="appClassNavToggle" type="button" class="side-class" aria-expanded="false" aria-controls="appClassDropdown" onclick="window.toggleAppNav('classes')">
+          <span class="sr-only">Třída</span>
+          <span id="appClassNavCurrent">T2A</span>
+          <i class="icon-chevron-down ui-icon" aria-hidden="true"></i>
         </button>
-        <div id="appNavDropdown" class="app-nav-dropdown hidden">
-          <div id="appSubjectMenu" class="app-subject-menu"></div>
+        <div id="appClassDropdown" class="menu menu-classes-box hidden">
+          <div id="appClassMenu" class="menu-classes" role="listbox" aria-label="Výběr třídy"></div>
         </div>
       </div>
-      <div class="app-nav">
-        <button id="appClassNavToggle" type="button" class="app-nav-link app-nav-toggle" aria-expanded="false" aria-controls="appClassDropdown" onclick="window.toggleAppNav('classes')">
-          <span>Třídy</span>
-          <span id="appClassNavCurrent" class="app-nav-class-current">T2A</span>
-          <i class="icon-chevron-down ui-icon app-nav-chevron" aria-hidden="true"></i>
-        </button>
-        <div id="appClassDropdown" class="app-nav-dropdown hidden">
-          <div id="appClassMenu" class="app-class-menu" role="listbox" aria-label="Výběr třídy"></div>
+      <nav class="dock" aria-label="Hlavní navigace">
+        <button type="button" data-view="home" onclick="window.setAppView('home')"><i class="icon-sun ui-icon" aria-hidden="true"></i><span>Dnes</span></button>
+        <button type="button" id="appNavToggle" data-view="subject" aria-expanded="false" aria-controls="appNavDropdown" onclick="window.toggleAppNav('subjects')"><i class="icon-book-open ui-icon" aria-hidden="true"></i><span>Předměty</span></button>
+        <button type="button" class="to-timetable" onclick="window.openTimetableFromNav()"><i class="icon-calendar-days ui-icon" aria-hidden="true"></i><span>Rozvrh</span></button>
+        <button type="button" data-view="search" onclick="window.openGlobalSearch()"><i class="icon-search ui-icon" aria-hidden="true"></i><span>Hledat</span></button>
+        <button type="button" id="mobileChatToggle" class="hidden" aria-expanded="false" aria-controls="globalChatSidebar" onclick="window.toggleMobileChat()"><i class="icon-message-circle ui-icon" aria-hidden="true"></i><span id="mobileChatLabel">Chat</span></button>
+        <div id="appNavDropdown" class="menu menu-subjects-box hidden">
+          <h2>Předměty</h2>
+          <div id="appSubjectMenu" class="menu-subjects"></div>
         </div>
-      </div>
-        <button type="button" class="app-nav-link" onclick="window.openTimetableFromNav()">Rozvrh</button>
-        <button type="button" class="app-nav-link app-nav-suggestions" onclick="window.openSuggestionsModal()">
-          <i class="icon-lightbulb ui-icon" aria-hidden="true"></i>
-          <span>Návrhy</span>
-          <span id="suggestionsCountBadge" class="app-nav-suggestions-count">0</span>
-        </button>
       </nav>
-      <div class="app-topbar-status">
-        <span class="app-status-dot"></span>
-        <span id="appViewLabel">Přehled</span>
-      </div>
-      <div class="app-topbar-actions" role="group" aria-label="Účet a nastavení">
-        <button type="button" id="profileNavButton" class="app-topbar-icon" aria-label="Můj profil" title="Můj profil" onclick="window.openProfileModal()">
-          <i class="icon-user-round ui-icon" aria-hidden="true"></i>
+      <div class="menu-host menu-host-me">
+        <button id="appMoreToggle" type="button" class="side-me" aria-expanded="false" aria-controls="appMoreDropdown" onclick="window.toggleAppNav('more')">
+          <span id="appMoreAvatar" aria-hidden="true"><i class="icon-user-round ui-icon"></i></span>
+          <span class="side-me-text sr-only">Účet a nastavení</span>
         </button>
-        <button type="button" class="app-topbar-icon" aria-label="Nastavení vzhledu" title="Nastavení vzhledu" onclick="window.openPreferencesModal()">
-          <i class="icon-settings ui-icon" aria-hidden="true"></i>
-        </button>
-        <button type="button" id="adminNavBtn" class="app-topbar-icon app-topbar-icon-admin hidden" aria-label="Otevřít administraci" title="Administrace" onclick="window.openAdminModal()">
-          <i class="icon-shield-check ui-icon" aria-hidden="true"></i>
-        </button>
-        <button type="button" class="app-topbar-icon app-topbar-icon-logout" aria-label="Odhlásit se" title="Odhlásit se" onclick="window.logout()">
-          <i class="icon-log-out ui-icon" aria-hidden="true"></i>
-        </button>
+          <div id="appMoreDropdown" class="menu menu-more hidden">
+            <button type="button" id="profileNavButton" onclick="window.closeAppNav(); window.openProfileModal()"><i class="icon-user-round ui-icon" aria-hidden="true"></i> Můj profil</button>
+            <button type="button" onclick="window.closeAppNav(); window.openPreferencesModal()"><i class="icon-sliders-horizontal ui-icon" aria-hidden="true"></i> Vzhled</button>
+            <button type="button" onclick="window.closeAppNav(); window.openSuggestionsModal()"><i class="icon-lightbulb ui-icon" aria-hidden="true"></i> Návrhy <span id="suggestionsCountBadge" class="menu-count">0</span></button>
+            <button type="button" data-view="info" onclick="window.setAppView('info')"><i class="icon-circle-help ui-icon" aria-hidden="true"></i> Jak to tu funguje</button>
+            <button type="button" onclick="window.closeAppNav(); window.openDonate()"><i class="icon-heart ui-icon" aria-hidden="true"></i> Podpořit</button>
+            <button type="button" id="adminNavBtn" class="hidden" onclick="window.closeAppNav(); window.openAdminModal()"><i class="icon-shield-check ui-icon" aria-hidden="true"></i> Administrace</button>
+            <button type="button" onclick="window.logout()"><i class="icon-log-out ui-icon" aria-hidden="true"></i> Odhlásit se</button>
+          </div>
       </div>
     </header>
 
+    <div id="stage" class="stage" data-view="home">
+      <main id="appMain">
 
-    <div id="appWorkspace" class="flex flex-col lg:flex-row flex-1 min-h-0">
-
-    <!-- HLAVNÍ OBSAH -->
-    <main class="flex-1 p-4 lg:p-6 max-w-5xl mx-auto w-full space-y-4 overflow-x-hidden">
-
-      <section id="homeOverviewHero" class="page-head">
-        <div>
-          <span class="code" id="heroEyebrow">T2A</span>
-          <h1 tabindex="-1">Přehled</h1>
-        </div>
-        <div class="page-head-actions">
-          <button type="button" class="btn btn-primary" onclick="window.openNoteFormFromHome()">Přidat zápis</button>
-          <button type="button" class="btn" onclick="window.toggleModal('timetableModal')">Rozvrh</button>
-        </div>
-      </section>
-
-      <section id="homeLessonOverview" class="lesson-overview" aria-labelledby="lessonOverviewHeading">
-        <div class="lesson-overview-heading">
-          <div>
-            <span class="lesson-overview-eyebrow" id="lessonOverviewEyebrow">ROZVRH T2A</span>
-            <h2 id="lessonOverviewHeading">Výuka právě teď</h2>
-            <p id="lessonOverviewDate"></p>
-          </div>
-          <button type="button" class="lesson-timetable-link" onclick="window.openTimetableFromNav()">Celý rozvrh</button>
-        </div>
-        <div id="dayRail" class="day-rail" hidden></div>
-        <div class="lesson-overview-grid">
-          <article class="lesson-card lesson-card-current">
-            <h3>Teď</h3>
-            <p id="currentLessonStatus" class="lesson-card-status"></p>
-            <button id="currentLessonButton" type="button" class="lesson-subject-button" hidden></button>
-          </article>
-          <article class="lesson-card lesson-card-next">
-            <h3 id="nextLessonHeading">Následuje</h3>
-            <p id="nextLessonWhen" class="lesson-card-status"></p>
-            <button id="nextLessonButton" type="button" class="lesson-subject-button" hidden></button>
-          </article>
-        </div>
-        <p id="lessonStatusAnnouncement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
-      </section>
-
-<div class="home-columns">
-      <!-- ================= KOMPAKTNÍ QUICK DASHBOARD ================= -->
-      <section id="homeExamsOverview" class="bg-cardbg border border-gray-800 rounded-2xl p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-          <div class="flex items-center gap-2">
-            <h2 class="text-xs sm:text-sm font-bold text-gray-50">Nadcházející testy</h2>
-          </div>
-          <span id="todayDateLabel" class="text-[11px] text-gray-400"></span>
-        </div>
-
-        <div id="quickDashboardGrid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 items-start"></div>
-      </section>
-
-      <!-- ================= ZMĚNY ROZVRHU (suplování, odpadlé hodiny, učebny) ================= -->
-      <section id="homeAlertsOverview" class="bg-cardbg border border-gray-800 rounded-2xl p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div class="flex items-center gap-2">
-            <h2 class="text-xs font-bold text-gray-50">Změny rozvrhu</h2>
-          </div>
-          <button type="button" onclick="window.openBakalariModal()" class="text-[11px] bg-gray-800 hover:bg-gray-700 text-gray-100 border border-gray-700 px-2.5 py-1 rounded-lg font-semibold cursor-pointer">
-            Přidat změnu
-          </button>
-        </div>
-        <div id="bakalariAlertsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-      </section>
-
-      </div>
-
-      <section id="infoView" class="hidden app-info-view space-y-4">
-        <div class="app-info-intro">
-          
-          <h1 tabindex="-1">Informace</h1>
-          <p>StudyHub propojuje třídní přehled, studijní materiály a spolužáky v jednom přehledném prostoru.</p>
-        </div>
-        <div class="app-info-grid">
-          <article class="app-info-card">
-            <i class="icon-layout-dashboard ui-icon" aria-hidden="true"></i>
-            <h2>Rychlý přehled</h2>
-            <p>Na Home najdeš nadcházející testy, školní změny a důležité dění ve třídě.</p>
-          </article>
-          <article class="app-info-card">
-            <i class="icon-book-open ui-icon" aria-hidden="true"></i>
-            <h2>Materiály k předmětům</h2>
-            <p>Vyber předmět v navigaci a prohlížej zápisy, fotky, termíny testů i otázky.</p>
-          </article>
-          <article class="app-info-card">
-            <i class="icon-users ui-icon" aria-hidden="true"></i>
-            <h2>Spolupráce ve třídě</h2>
-            <p>Sdílej užitečné podklady a domluv se se spolužáky v třídním chatu.</p>
-          </article>
-        </div>
-        <div class="app-info-note">
-          <strong>Jak začít</strong>
-          <span>V navigaci otevři Předměty nebo Rozvrh a přejdi rovnou k tomu, co právě potřebuješ.</span>
-        </div>
-      </section>
-
-      <section id="globalSearchView" class="hidden app-search-view">
-        <div class="app-search-header">
-          
-          <h1 tabindex="-1">Najdi zápis, test nebo dotaz</h1>
-          <p>Prohledá všechny třídy a předměty – názvy, obsah zápisů, termíny testů i poradnu.</p>
-          <div class="app-search-field">
-            <i class="icon-search ui-icon" aria-hidden="true"></i>
-            <input id="globalSearchInput" type="search" autocomplete="off" placeholder="Např. IP adresace, harmonické kmitání, maturita…" oninput="window.queueGlobalSearch()" />
-            <button type="button" class="app-search-clear" aria-label="Vymazat hledání" onclick="window.clearGlobalSearch()">✕</button>
-          </div>
-          <p id="globalSearchSummary" class="app-search-summary" role="status" aria-live="polite"></p>
-          <div class="app-search-filters" role="group" aria-label="Filtry hledání">
-            <button type="button" class="search-chip is-active" data-search-kind="all" aria-pressed="true" onclick="window.setSearchFilter('kind', 'all')">Vše</button>
-            <button type="button" class="search-chip" data-search-kind="note" aria-pressed="false" onclick="window.setSearchFilter('kind', 'note')">Zápisy</button>
-            <button type="button" class="search-chip" data-search-kind="exam" aria-pressed="false" onclick="window.setSearchFilter('kind', 'exam')">Testy</button>
-            <button type="button" class="search-chip" data-search-kind="qa" aria-pressed="false" onclick="window.setSearchFilter('kind', 'qa')">Dotazy</button>
-            <button type="button" class="search-chip" data-search-class="mine" aria-pressed="false" onclick="window.setSearchFilter('onlyMyClass', !this.classList.contains('is-active'))">Jen moje třída</button>
-          </div>
-          <div class="app-search-ocr">
-            <button type="button" id="ocrIndexBtn" class="app-search-ocr-button" onclick="window.indexPhotosForSearch()">
-              Prohledat text na fotkách
-            </button>
-            <span id="ocrStatus" class="app-search-ocr-status" role="status" aria-live="polite"></span>
-          </div>
-        </div>
-        <div id="globalSearchResults" class="app-search-results"></div>
-      </section>
-
-      <div id="subjectContentView" class="hidden space-y-4">
-      <!-- HLAVIČKA VYBRANÉHO PŘEDMĚTU -->
-      <h1 id="subjectViewHeading" class="sr-only subject-page-heading" tabindex="-1"></h1>
-      <header class="bg-cardbg border border-gray-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div class="flex items-center gap-3">
-            <span id="activeSubjectCode" class="px-3 py-1 rounded-lg bg-red-600/20 text-red-400 border border-red-500/30 font-bold text-lg">TPS</span>
-            <h2 id="activeSubjectName" class="text-xl font-bold">Technika počítačů a sítí</h2>
-          </div>
-          <p id="activeSubjectMeta" class="text-xs text-gray-400 mt-1">Vyučující: Li • Učebna: U31</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="window.generateAICheatSheet()" class="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-lg shadow-red-600/20 transition cursor-pointer">
-            Vytvořit AI Tahák z vybraných zápisů
-          </button>
-          <button type="button" onclick="window.toggleModal('settingsModal')" id="aiKeyBtn" class="bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs px-3 py-2.5 rounded-xl border border-gray-700 cursor-pointer">
-            AI Klíč
-          </button>
-        </div>
-      </header>
-
-      <section class="subject-ai-studio">
-        <div class="subject-ai-heading">
-          <div>
-            
-            <h3>Studijní pomocník</h3>
-            <p>Vytvoř si vysvětlení, rychlý kvíz nebo studijní plán z materiálů k předmětu.</p>
-          </div>
-          <button type="button" onclick="window.toggleModal('settingsModal')" class="subject-ai-key-button">
-            <i class="icon-key-round ui-icon" aria-hidden="true"></i>
-            <span>Nastavit AI</span>
-          </button>
-        </div>
-        <div class="subject-ai-actions">
-          <button type="button" class="subject-ai-action" data-ai-task="explain" onclick="window.runSubjectAI('explain')">
-            <i class="icon-lightbulb ui-icon" aria-hidden="true"></i>
-            <span><strong>Vysvětlit látku</strong><small>Jednoduše a na příkladu</small></span>
-          </button>
-          <button type="button" class="subject-ai-action" data-ai-task="quiz" onclick="window.runSubjectAI('quiz')">
-            <i class="icon-list-checks ui-icon" aria-hidden="true"></i>
-            <span><strong>Rychlý kvíz</strong><small>Procvič si znalosti</small></span>
-          </button>
-          <button type="button" class="subject-ai-action" data-ai-task="plan" onclick="window.runSubjectAI('plan')">
-            <i class="icon-calendar-check-2 ui-icon" aria-hidden="true"></i>
-            <span><strong>Studijní plán</strong><small>Připrav se na test</small></span>
-          </button>
-        </div>
-        <div id="subjectAiOutput" class="subject-ai-output" aria-live="polite">
-          Vyber AI nástroj. Odpověď se připraví podle zápisů a termínů v tomto předmětu.
-        </div>
-      </section>
-
-      <!-- TERMÍNY TESTŮ PRO VYBRANÝ PŘEDMĚT -->
-      <section class="bg-cardbg border border-gray-800 rounded-2xl p-4 sm:p-5">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="font-bold text-sm flex items-center gap-2">Termíny testů v předmětu <span id="examSubjectLabel" class="text-red-400">TPS</span></h3>
-          <button type="button" onclick="window.toggleForm('examForm')" class="text-xs bg-gray-800 hover:bg-gray-700 px-3 py-1.5 rounded-lg border border-gray-700 text-red-400 font-semibold">
-            + Přidat termín testu
-          </button>
-        </div>
-
-        <form id="examForm" class="hidden grid grid-cols-1 sm:grid-cols-4 gap-2 mb-4 bg-gray-900 p-3 rounded-xl border border-gray-800">
-          <input id="examTopic" type="text" required maxlength="120" placeholder="Téma testu (např. IP adresace a podsítě)" class="bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs sm:col-span-2" />
-          <input id="examDate" type="date" required class="bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs" />
-          <button type="submit" class="bg-red-600 hover:bg-red-500 text-white rounded-lg text-xs font-semibold py-2">Uložit termín</button>
-        </form>
-
-        <div id="examList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
-      </section>
-
-      <!-- ZÁPISY/FOTKY + PŘEDMĚTOVÁ PORADNA -->
-      <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
-
-        <!-- LEVÉ 2 SLOUPCE: ZÁPISY, FOTKY A AI TAHÁK -->
-        <div class="xl:col-span-2 space-y-5">
-          <section class="bg-cardbg border border-gray-800 rounded-2xl p-5">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div class="flex-1 min-w-[14rem]">
-                <h3 class="font-bold text-sm">Nahrané zápisy, fotky sešitů a testy</h3>
-                <p class="text-xs text-gray-400">Podporuje více fotek najednou i lajkování (❤️) užitečných materiálů.</p>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                <button type="button" onclick="window.toggleAllNotes(true)" class="bg-gray-800 hover:bg-gray-700 text-gray-200 text-[11px] font-medium px-2.5 py-1.5 rounded-lg border border-gray-700 transition cursor-pointer">
-                  Vybrat vše
-                </button>
-                <button type="button" onclick="window.toggleAllNotes(false)" class="bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-gray-200 text-[11px] font-medium px-2.5 py-1.5 rounded-lg border border-gray-700 transition cursor-pointer">
-                  Odebrat vše
-                </button>
-                <button type="button" onclick="window.toggleForm('noteForm')" class="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-xl transition cursor-pointer">
-                  + Nahrát zápis / fotky
-                </button>
-              </div>
+        <!-- DNES -->
+        <div data-for="home" class="view home">
+          <section class="now" aria-labelledby="homeHeading">
+            <p id="currentLessonStatus" class="now-lead"></p>
+            <h1 id="homeHeading" class="fit" tabindex="-1"><span id="homeHeadingFallback">Volno</span><button id="currentLessonButton" type="button" class="lesson-now" hidden></button></h1>
+            <p id="currentLessonDetails" class="now-note"></p>
+            <div id="lessonProgress" class="lesson-progress" hidden><span></span></div>
+            <div class="now-foot">
+              <button id="nextLessonButton" type="button" class="lesson-next" hidden></button>
+              <p id="nextLessonWhen" class="now-note" hidden></p>
+              <button type="button" class="btn btn-primary" onclick="window.openTimetableFromNav()">Celý rozvrh</button>
             </div>
+            <p id="lessonStatusAnnouncement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+          </section>
 
-            <form id="noteForm" class="hidden space-y-3 mb-5 bg-gray-900 p-4 rounded-xl border border-gray-800">
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <input id="noteTitle" type="text" required maxlength="100" placeholder="Název (např. Harmonické kmitání - 3 strany)" class="bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs sm:col-span-2" />
-                <select id="noteType" class="bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs">
-                  <option value="Zápis">Zápis z hodiny</option>
-                  <option value="Fotka">Fotky sešitu / tabule</option>
-                  <option value="Test">Starý test / Zadání</option>
-                </select>
+          <section class="device lit" aria-labelledby="dayHeading">
+            <div class="d-back" aria-hidden="true"></div>
+            <div class="d-in" aria-hidden="true"><img src="/assets/img/telefon/deska.webp" alt="" style="left:4.41%;top:1.71%;width:91.07%;height:72.76%" /><img src="/assets/img/telefon/spodek.webp" alt="" style="left:4.41%;top:74.63%;width:92.23%;height:22.97%" /><img src="/assets/img/telefon/baterie.webp" alt="" style="left:6.5%;top:35.71%;width:62.53%;height:49.95%" /><img src="/assets/img/telefon/kamery.webp" alt="" style="left:4.41%;top:3.84%;width:38.4%;height:26.81%" /></div>
+            <div class="d-screen">
+              <div class="section-head">
+                <h2 id="dayHeading">Dnes</h2>
+                <p id="lessonOverviewDate"></p>
               </div>
+              <div id="dayRail" class="day" hidden></div>
+              <p id="dayEmpty" class="empty" hidden>V rozvrhu nejsou žádné hodiny.</p>
+            </div>
+          </section>
 
-              <textarea id="noteContent" rows="4" maxlength="5000" placeholder="Volitelné: Napiš nebo vlož text zápisu (pokud nahráváš jen fotky, klidně nech prázdné)..." class="w-full bg-darkbg border border-gray-700 rounded-lg p-3 text-xs"></textarea>
+          <section class="tests call" aria-labelledby="examsHeading">
+            <div class="section-head">
+              <h2 id="examsHeading">Testy</h2>
+              <p id="todayDateLabel">Příštích 7 dní</p>
+            </div>
+            <div id="quickDashboardGrid" class="exams"></div>
+          </section>
 
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-darkbg p-3 rounded-lg border border-gray-800">
-                <div class="note-upload-zone flex-1" id="noteUploadZone">
-                  <label class="block text-[11px] text-gray-400 mb-1" for="noteFile">Přiložit fotky – vyber, vyfoť, přetáhni nebo vlož přes Ctrl+V:</label>
-                  <input id="noteFile" type="file" multiple accept="image/*,.pdf,.txt" class="text-xs text-gray-300" />
-                  <input id="noteCamera" type="file" accept="image/*" capture="environment" class="hidden" />
-                  <div class="flex flex-wrap items-center gap-2 mt-2">
-                    <button type="button" class="bg-gray-800 hover:bg-gray-700 text-gray-200 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-gray-700 lg:hidden" onclick="document.getElementById('noteCamera').click()">Vyfotit</button>
-                    <span id="noteFileHint" class="text-[10px] text-gray-500">Screenshot z clipboardu stačí vložit do formuláře.</span>
-                  </div>
-                  <ul id="noteFileList" class="note-file-list"></ul>
-                </div>
-                <button type="submit" id="uploadSubmitBtn" class="bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-lg text-xs font-semibold shrink-0 cursor-pointer">
-                  Nahrát do předmětu
-                </button>
+          <section class="share" aria-labelledby="shareHeading">
+            <h2 id="shareHeading">Máš zápis z&nbsp;hodiny?</h2>
+            <p>Vyfoť sešit nebo tabuli a&nbsp;má ho celá třída.</p>
+            <button type="button" class="btn" onclick="window.openNoteFormFromHome()"><i class="icon-plus ui-icon" aria-hidden="true"></i> Přidat zápis</button>
+          </section>
+
+          <section class="shifts call" aria-labelledby="changesHeading">
+            <div class="section-head">
+              <h2 id="changesHeading">Změny rozvrhu</h2>
+              <button type="button" onclick="window.openBakalariModal()" class="btn">Přidat změnu</button>
+            </div>
+            <div id="bakalariAlertsList" class="changes"></div>
+          </section>
+        </div>
+
+        <!-- PŘEDMĚT -->
+        <div data-for="subject" id="subjectContentView" class="view hidden">
+          <header class="subject-head lit">
+            <div class="subject-text">
+              <h1 id="subjectViewHeading" class="fit" tabindex="-1"></h1>
+              <p id="activeSubjectMeta"></p>
+            </div>
+            <div class="subject-phone" aria-hidden="true"><b class="subject-code" data-code></b><img class="subject-thing" data-thing data-cut alt="" /></div>
+            <div class="subject-actions">
+              <button type="button" class="btn btn-primary" onclick="window.openNoteForm()"><i class="icon-plus ui-icon" aria-hidden="true"></i> Přidat zápis</button>
+              <button type="button" class="btn" onclick="window.generateAICheatSheet()">Vytvořit AI tahák</button>
+            </div>
+          </header>
+          <div class="tabs" role="tablist" aria-label="Obsah předmětu">
+            <button type="button" role="tab" id="tab-notes" aria-controls="panel-notes" data-tab="notes" aria-selected="true">Zápisy <span id="tabNotesCount"></span></button>
+            <button type="button" role="tab" id="tab-exams" aria-controls="panel-exams" data-tab="exams" aria-selected="false" tabindex="-1">Testy <span id="tabExamsCount"></span></button>
+            <button type="button" role="tab" id="tab-qa" aria-controls="panel-qa" data-tab="qa" aria-selected="false" tabindex="-1">Otázky <span id="tabQaCount"></span></button>
+            <button type="button" role="tab" id="tab-ai" aria-controls="panel-ai" data-tab="ai" aria-selected="false" tabindex="-1">AI</button>
+          </div>
+
+          <section role="tabpanel" id="panel-notes" aria-labelledby="tab-notes">
+            <form id="noteForm" class="panel-form hidden">
+              <h2>Nový zápis</h2>
+              <div class="field-row">
+                <label class="field field-wide">Název
+                  <input id="noteTitle" type="text" required maxlength="100" placeholder="Harmonické kmitání, 3 strany" />
+                </label>
+                <label class="field">Co to je
+                  <select id="noteType">
+                    <option value="Zápis">Zápis z hodiny</option>
+                    <option value="Fotka">Fotky sešitu / tabule</option>
+                    <option value="Test">Starý test / Zadání</option>
+                  </select>
+                </label>
               </div>
-              <p id="uploadError" class="text-xs text-red-400 hidden"></p>
+              <label class="field">Text, nepovinný
+                <textarea id="noteContent" rows="4" maxlength="5000" placeholder="Když nahráváš jen fotky, nech prázdné."></textarea>
+              </label>
+              <div class="upload" id="noteUploadZone">
+                <input id="noteFile" type="file" multiple accept="image/*,.pdf,.txt" aria-describedby="noteFileHint" />
+                <label for="noteFile" class="btn upload-pick"><i class="icon-image-up ui-icon" aria-hidden="true"></i> Vybrat fotky a soubory</label>
+                <input id="noteCamera" type="file" accept="image/*" capture="environment" class="hidden" />
+                <button type="button" class="btn upload-camera" onclick="document.getElementById('noteCamera').click()"><i class="icon-camera ui-icon" aria-hidden="true"></i> Vyfotit</button>
+                <span id="noteFileHint">Fotky sem jde i přetáhnout nebo vložit přes Ctrl+V.</span>
+                <ul id="noteFileList" class="note-file-list"></ul>
+              </div>
+              <p id="uploadError" class="form-error hidden" role="alert"></p>
+              <div class="form-actions">
+                <button type="submit" id="uploadSubmitBtn" class="btn btn-primary">Nahrát do předmětu</button>
+                <button type="button" class="btn" onclick="window.toggleForm('noteForm')">Zrušit</button>
+              </div>
             </form>
 
-            <div class="note-filters" role="group" aria-label="Filtr zápisů">
-              <button type="button" class="note-filter is-active" data-note-filter="all" aria-pressed="true" onclick="window.setNoteFilter('all')">Vše <span id="noteFilterAllCount">0</span></button>
-              <button type="button" class="note-filter" data-note-filter="mine" aria-pressed="false" onclick="window.setNoteFilter('mine')">Moje <span id="noteFilterMineCount">0</span></button>
-              <button type="button" class="note-filter" data-note-filter="saved" aria-pressed="false" onclick="window.setNoteFilter('saved')">Uložené <span id="noteFilterSavedCount">0</span></button>
+            <div class="tools">
+              <div class="note-filters" role="group" aria-label="Filtr zápisů">
+                <button type="button" class="chip is-active" data-note-filter="all" aria-pressed="true" onclick="window.setNoteFilter('all')">Vše <span id="noteFilterAllCount">0</span></button>
+                <button type="button" class="chip" data-note-filter="mine" aria-pressed="false" onclick="window.setNoteFilter('mine')">Moje <span id="noteFilterMineCount">0</span></button>
+                <button type="button" class="chip" data-note-filter="saved" aria-pressed="false" onclick="window.setNoteFilter('saved')">Uložené <span id="noteFilterSavedCount">0</span></button>
+              </div>
+              <div class="tools-pick" role="group" aria-label="Zápisy do taháku">
+                <span>Do taháku</span>
+                <button type="button" class="link" onclick="window.toggleAllNotes(true)">Vybrat vše</button>
+                <button type="button" class="link" onclick="window.toggleAllNotes(false)">Odebrat vše</button>
+              </div>
             </div>
-            <div id="notesList" class="space-y-3"></div>
+            <div id="notesList" class="notes"></div>
           </section>
 
-          <!-- VÝSTUP AI TAHÁKU -->
-          <section class="bg-cardbg border border-red-500/40 rounded-2xl p-5">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="font-bold text-sm text-red-400 flex items-center gap-2">
-                AI Tahák na test (<span id="cheatSheetSubject">TPS</span>)
-              </h3>
-              <button type="button" onclick="window.print()" class="text-xs bg-gray-800 hover:bg-gray-700 px-2.5 py-1 rounded border border-gray-700">
-                Vytisknout / Uložit PDF
-              </button>
+          <section role="tabpanel" id="panel-exams" aria-labelledby="tab-exams" class="hidden">
+            <div class="section-head">
+              <h2>Termíny testů</h2>
+              <button type="button" class="btn" onclick="window.toggleForm('examForm')">Přidat termín</button>
             </div>
-            <div id="cheatSheetContent" class="ai-formatted-output text-xs text-gray-200 leading-relaxed bg-gray-900/90 p-5 rounded-xl border border-gray-800">
-              Klikni na <strong>„Vytvořit AI Tahák z vybraných zápisů“</strong> nahoře. AI přečte všechny zaškrtnuté zápisy, testy i vyfocené sešity a vytvoří z nich přehledně zformátovaný tahák se vzorci!
-            </div>
-          </section>
-        </div>
-
-        <!-- SLOUPEC: PORADNA K VYBRANÉMU PŘEDMĚTU -->
-        <div class="space-y-5">
-          <section class="bg-cardbg border border-gray-800 rounded-2xl p-5 flex flex-col">
-            <h3 class="font-bold text-sm mb-1">Otázky k předmětu (<span id="qaSubjectBadge" class="text-red-400">TPS</span>)</h3>
-            <p class="text-xs text-gray-400 mb-4">Dotazy přímo k látce nebo úkolům z tohoto předmětu.</p>
-
-            <form id="qaForm" class="space-y-2 mb-4">
-              <textarea id="qaQuestion" rows="2" required maxlength="500" placeholder="Napiš dotaz k tomuto předmětu..." class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-xs"></textarea>
-              <button type="submit" class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 text-xs font-semibold py-2 rounded-lg">
-                Přidat dotaz k předmětu
-              </button>
+            <form id="examForm" class="panel-form hidden">
+              <div class="field-row">
+                <label class="field field-wide">Téma
+                  <input id="examTopic" type="text" required maxlength="120" placeholder="IP adresace a podsítě" />
+                </label>
+                <label class="field">Datum
+                  <input id="examDate" type="date" required />
+                </label>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Uložit termín</button>
+                <button type="button" class="btn" onclick="window.toggleForm('examForm')">Zrušit</button>
+              </div>
             </form>
+            <div id="examList" class="exams"></div>
+          </section>
 
-            <div id="qaList" class="space-y-3"></div>
+          <section role="tabpanel" id="panel-qa" aria-labelledby="tab-qa" class="hidden">
+            <form id="qaForm" class="panel-form">
+              <label class="field">Zeptej se třídy na látku nebo úkol
+                <textarea id="qaQuestion" rows="2" required maxlength="500" placeholder="Jak se počítá maska podsítě?"></textarea>
+              </label>
+              <div class="form-actions"><button type="submit" class="btn btn-primary">Položit otázku</button></div>
+            </form>
+            <div id="qaList" class="questions"></div>
+          </section>
+
+          <section role="tabpanel" id="panel-ai" aria-labelledby="tab-ai" class="hidden">
+            <div class="section-head">
+              <h2>Studijní pomocník</h2>
+              <button type="button" id="aiKeyBtn" class="btn" onclick="window.toggleModal('settingsModal')">Nastavit AI klíč</button>
+            </div>
+            <div class="ai-tasks">
+              <button type="button" data-ai-task="explain" onclick="window.runSubjectAI('explain')"><strong>Vysvětlit látku</strong><span>Jednoduše a na příkladu</span></button>
+              <button type="button" data-ai-task="quiz" onclick="window.runSubjectAI('quiz')"><strong>Rychlý kvíz</strong><span>Vyzkoušej se, co už umíš</span></button>
+              <button type="button" data-ai-task="plan" onclick="window.runSubjectAI('plan')"><strong>Studijní plán</strong><span>Rozloží učení do testu</span></button>
+            </div>
+            <div id="subjectAiOutput" class="ai-output" aria-live="polite">Odpověď vznikne ze zápisů a termínů v tomhle předmětu.</div>
+
+            <div class="section-head">
+              <h2>Tahák na test</h2>
+              <button type="button" class="btn" onclick="window.print()">Vytisknout / Uložit PDF</button>
+            </div>
+            <div id="cheatSheetContent" class="ai-formatted-output crib">
+              <p>AI přečte zápisy, které máš zaškrtnuté v záložce Zápisy, a nechá z nich jen to podstatné.</p>
+              <p><button type="button" class="btn btn-primary" onclick="window.generateAICheatSheet()">Vytvořit AI tahák</button></p>
+            </div>
           </section>
         </div>
 
-      </div>
-      </div>
-    </main>
-
-    <!-- 3. PRAVÝ BOČNÍ PANEL: GLOBÁLNÍ ŽIVÝ CHAT TŘÍDY T2A -->
-    <aside id="globalChatSidebar" class="fixed inset-y-0 right-0 z-40 w-80 bg-cardbg border-l border-gray-800 flex flex-col transform translate-x-full lg:translate-x-0 lg:static lg:h-screen lg:sticky lg:top-0 transition-transform duration-200 shrink-0 shadow-2xl lg:shadow-none">
-      <div class="p-4 border-b border-gray-800 flex items-center justify-between bg-gray-900/60">
-        <div class="flex items-center gap-2.5">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-          <div>
-            <h3 id="chatPanelTitle" class="font-bold text-xs uppercase tracking-wider text-gray-50">Chat T2A</h3>
-            <p class="text-[10px] text-gray-400"><span id="onlineUsersCount">1</span> online • Klikni na jméno pro profil</p>
-          </div>
+        <!-- HLEDÁNÍ -->
+        <div data-for="search" id="globalSearchView" class="view hidden">
+          <header class="spot">
+            <h1 id="searchHeading" tabindex="-1"><span class="sr-only">Co hledáš?</span><span id="searchEcho" class="echo" aria-hidden="true">Co hledáš?</span></h1>
+            <div class="search-field">
+              <i class="icon-search ui-icon" aria-hidden="true"></i>
+              <input id="globalSearchInput" type="search" autocomplete="off" aria-label="Hledat ve všech třídách a předmětech" placeholder="Třeba IP adresace" oninput="window.queueGlobalSearch()" />
+              <button type="button" class="search-clear" aria-label="Vymazat hledání" onclick="window.clearGlobalSearch()"><i class="icon-x ui-icon" aria-hidden="true"></i></button>
+            </div>
+          </header>
+          <section aria-label="Výsledky hledání">
+            <div class="search-filters" role="group" aria-label="Filtry hledání">
+              <button type="button" class="chip is-active" data-search-kind="all" aria-pressed="true" onclick="window.setSearchFilter('kind', 'all')">Vše</button>
+              <button type="button" class="chip" data-search-kind="note" aria-pressed="false" onclick="window.setSearchFilter('kind', 'note')">Zápisy</button>
+              <button type="button" class="chip" data-search-kind="photo" aria-pressed="false" onclick="window.setSearchFilter('kind', 'photo')">Fotky</button>
+              <button type="button" class="chip" data-search-kind="exam" aria-pressed="false" onclick="window.setSearchFilter('kind', 'exam')">Testy</button>
+              <button type="button" class="chip" data-search-kind="qa" aria-pressed="false" onclick="window.setSearchFilter('kind', 'qa')">Dotazy</button>
+              <button type="button" class="chip" data-search-class="mine" aria-pressed="false" onclick="window.setSearchFilter('onlyMyClass', !this.classList.contains('is-active'))">Jen moje třída</button>
+            </div>
+            <p id="globalSearchSummary" class="search-summary" role="status" aria-live="polite"></p>
+            <div id="globalSearchResults" class="results"></div>
+            <div id="searchStart" class="search-start"></div>
+            <div class="search-ocr">
+              <button type="button" id="ocrIndexBtn" class="btn" onclick="window.indexPhotosForSearch()">Prohledat text na fotkách</button>
+              <span id="ocrStatus" role="status" aria-live="polite"></span>
+            </div>
+          </section>
         </div>
-        <div class="flex items-center gap-1">
-          <button type="button" onclick="window.refreshChatNow()" title="Obnovit zprávy" class="text-xs text-gray-400 hover:text-gray-50 px-2 py-1 rounded hover:bg-gray-800">
-            🔄
-          </button>
-          <button type="button" onclick="window.toggleMobileChat()" class="lg:hidden text-xs bg-gray-800 text-gray-300 px-2.5 py-1 rounded-lg">
-            ✕
-          </button>
+
+        <!-- JAK TO TU FUNGUJE -->
+        <div data-for="info" id="infoView" class="view hidden">
+          <header class="info-head">
+            <h1 id="infoHeading" tabindex="-1">Jak to tu funguje</h1>
+            <p>Zápisy, testy, rozvrh a&nbsp;chat celé třídy na jednom místě. Co nahraje jeden, mají všichni.</p>
+          </header>
+          <section class="guide" aria-label="Části StudyHubu">
+            <article>
+              <h2>Dnes</h2>
+              <p>Hodina, která právě běží, celý den na časové ose, testy na příštích 7 dní a změny v rozvrhu.</p>
+              <button type="button" class="btn" onclick="window.setAppView('home')">Otevřít dnešek</button>
+            </article>
+            <article>
+              <h2>Předměty</h2>
+              <p>Zápisy, fotky sešitů, termíny testů a otázky. Každý předmět má svoje místo.</p>
+              <button type="button" class="btn" onclick="event.stopPropagation(); window.toggleAppNav('subjects')">Vybrat předmět</button>
+            </article>
+            <article>
+              <h2>Rozvrh</h2>
+              <p>Celý týden i se suplováním a odpadlými hodinami. Klikni na hodinu a otevře se předmět.</p>
+              <button type="button" class="btn" onclick="window.openTimetableFromNav()">Otevřít rozvrh</button>
+            </article>
+            <article>
+              <h2>Hledání</h2>
+              <p>Projde zápisy, testy i dotazy všech tříd. Umí přečíst i text na nahraných fotkách.</p>
+              <button type="button" class="btn" onclick="window.openGlobalSearch()">Hledat</button>
+            </article>
+            <article>
+              <h2>Chat</h2>
+              <p>Zprávy pro celou třídu. Klikni na jméno a uvidíš profil spolužáka.</p>
+              <button type="button" class="btn" onclick="window.toggleMobileChat()">Otevřít chat</button>
+            </article>
+            <article>
+              <h2>AI pomocník</h2>
+              <p>Ze zápisů udělá tahák, kvíz nebo studijní plán. Potřebuješ k tomu vlastní bezplatný Gemini klíč.</p>
+              <button type="button" class="btn" onclick="window.toggleModal('settingsModal')">Nastavit AI klíč</button>
+            </article>
+          </section>
         </div>
-      </div>
+      </main>
 
-      <div id="globalChatMessages" class="flex-1 p-3.5 overflow-y-auto space-y-3 flex flex-col">
-        <p class="text-xs text-gray-500 text-center my-auto">Načítání chatu...</p>
-      </div>
+      <footer class="app-foot">
+        <div class="app-foot-links">
+          <button type="button" onclick="window.openPrivacyNotice()">Zásady ochrany osobních údajů</button>
+          <button type="button" onclick="window.openTermsNotice()">Podmínky užívání</button>
+          <button type="button" onclick="window.openChangelog()">Co je nového</button>
+          <button type="button" onclick="window.openDonate()">Podpořit</button>
+        </div>
+        <p>© 2026 StudyHub. Studentský projekt SPŠ ELIT Dobruška, není oficiálním produktem školy.</p>
+        <p>Obsah nahrávají sami studenti a nemusí být přesný. Rozvrhy pocházejí z veřejných stránek školy (Bakaláři) a mohou se změnit; AI výstupy je potřeba brát s rezervou. StudyHub neodpovídá za škodu vzniklou použitím studentských materiálů.</p>
+      </footer>
+    </div>
 
-      <!-- ADMIN CHAT IMPERSONATION ROLETKA -->
-      <div id="adminImpersonateBar" class="hidden px-3 pt-2.5 pb-1 bg-red-950/30 border-t border-red-500/30">
-        <label class="block text-[10px] font-bold text-red-300 mb-1">Admin Impersonation — Psát jako:</label>
-        <select id="impersonateSelect" class="w-full bg-darkbg border border-red-500/40 rounded-lg px-2 py-1 text-[11px] text-gray-200 focus:outline-none">
-          <option value="">Já (Normálně)</option>
-        </select>
+    <!-- CHAT TŘÍDY -->
+    <aside id="globalChatSidebar" class="chat translate-x-full" aria-labelledby="chatPanelTitle">
+      <div class="chat-head">
+        <div>
+          <h2 id="chatPanelTitle">Chat T2A</h2>
+          <p><span id="onlineUsersCount">1</span> online</p>
+        </div>
+        <button type="button" class="icon-btn" aria-label="Obnovit zprávy" title="Obnovit zprávy" onclick="window.refreshChatNow()"><i class="icon-refresh-cw ui-icon" aria-hidden="true"></i></button>
+        <button type="button" class="icon-btn" id="chatCloseButton" aria-label="Zavřít chat" title="Zavřít chat" onclick="window.toggleMobileChat()"><i class="icon-x ui-icon" aria-hidden="true"></i></button>
       </div>
-
-      <button type="button" id="chatJumpToLatest" class="chat-jump" hidden onclick="window.jumpToLatestChat()">↓ Nové zprávy</button>
-      <form id="globalChatForm" class="p-3 border-t border-gray-800 bg-gray-900/70 flex gap-2">
-        <input id="globalChatInput" type="text" required maxlength="350" autocomplete="off" placeholder="Napiš zprávu celé třídě..."
-          class="flex-1 bg-darkbg border border-gray-700 rounded-xl px-3 py-2 text-xs text-gray-50 focus:outline-none focus:border-red-500" />
-        <button type="submit" id="globalChatSendBtn" class="bg-red-600 hover:bg-red-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition shrink-0 cursor-pointer">
-          ➤
-        </button>
+      <div id="globalChatMessages" class="chat-messages"><p class="empty">Načítání chatu…</p></div>
+      <div id="adminImpersonateBar" class="chat-admin hidden">
+        <label for="impersonateSelect">Admin: psát jako</label>
+        <select id="impersonateSelect"><option value="">Já (Normálně)</option></select>
+      </div>
+      <button type="button" id="chatJumpToLatest" class="chat-jump" hidden onclick="window.jumpToLatestChat()"><i class="icon-arrow-down ui-icon" aria-hidden="true"></i> Nové zprávy</button>
+      <form id="globalChatForm" class="chat-form">
+        <input id="globalChatInput" type="text" required maxlength="350" autocomplete="off" aria-label="Zpráva celé třídě" placeholder="Napiš třídě" />
+        <button type="submit" id="globalChatSendBtn" aria-label="Odeslat zprávu"><i class="icon-send-horizontal ui-icon" aria-hidden="true"></i></button>
       </form>
     </aside>
-
-    </div>
-    <footer class="app-copyright">
-      <div class="app-copyright-legal">
-        <span>© 2026 Gem02581 a Quixdv · StudyHub</span>
-        <span>Studentský projekt SPŠ ELIT Dobruška, není oficiálním produktem školy.</span>
-      </div>
-      <div class="app-copyright-links">
-        <button type="button" class="footer-changelog-link" onclick="window.openPrivacyNotice()">Zásady ochrany osobních údajů</button>
-        <button type="button" class="footer-changelog-link" onclick="window.openTermsNotice()">Podmínky užívání</button>
-        <button type="button" class="footer-changelog-link" onclick="window.openChangelog()">Co je nového</button>
-        <button type="button" class="footer-changelog-link" onclick="window.openDonate()"><i class="icon-heart ui-icon" aria-hidden="true"></i> Podpořit</button>
-      </div>
-      <p class="app-copyright-fineprint">Obsah nahrávají sami studenti a nemusí být přesný. Rozvrhy pocházejí z veřejných stránek školy (Bakaláři) a mohou se změnit; AI výstupy je potřeba brát s rezervou. StudyHub neodpovídá za škodu vzniklou použitím studentských materiálů.</p>
-    </footer>
   </div>
-
-  <button type="button" id="mobileChatToggle" onclick="window.toggleMobileChat()" class="hidden lg:hidden fixed bottom-4 right-4 z-30 bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-3 rounded-full shadow-2xl flex items-center gap-2 text-xs border border-red-400/40">
-    <span id="mobileChatLabel">Chat T2A</span>
-  </button>
 
   <!-- ================= MODAL: PROFIL STUDENTA ================= -->
   <div id="profileModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
@@ -751,10 +664,11 @@
           <p class="text-[11px] text-gray-400">Tvoje data vidí jen spolužáci přihlášení školním e-mailem. Žádné reklamní cookies, žádné sledování.</p>
           <p id="profileDeletionState" class="text-[11px] text-gray-300"></p>
           <p id="profileDeletionAdminNote" class="hidden text-[11px] text-amber-300">Účet správce nejde smazat – StudyHub musí mít vždy alespoň jednoho správce.</p>
+          <p class="hold-hint text-[11px] text-gray-400">Účet smažeš podržením tlačítka. Zápisy, testy a dotazy se hned skryjí a po 30 dnech se nevratně smažou i s účtem. Do té doby jde smazání zrušit.</p>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="window.exportMyData()" class="text-[11px] font-semibold bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 px-3 py-2 rounded-lg cursor-pointer">Stáhnout moje data (JSON)</button>
             <button type="button" onclick="window.openPrivacyNotice()" class="text-[11px] font-semibold bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 px-3 py-2 rounded-lg cursor-pointer">Zásady ochrany osobních údajů</button>
-            <button type="button" id="deleteAccountBtn" onclick="window.requestAccountDeletion()" class="text-[11px] font-semibold bg-red-600/15 hover:bg-red-600/30 border border-red-500/40 text-red-300 px-3 py-2 rounded-lg cursor-pointer">Smazat můj účet</button>
+            <button type="button" id="deleteAccountBtn" class="text-[11px] font-semibold bg-red-600/15 hover:bg-red-600/30 border border-red-500/40 text-red-300 px-3 py-2 rounded-lg cursor-pointer">Podržením smazat účet</button>
             <button type="button" id="cancelDeletionBtn" onclick="window.cancelAccountDeletion()" class="hidden text-[11px] font-semibold bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 px-3 py-2 rounded-lg cursor-pointer">Zrušit plánované smazání</button>
           </div>
         </div>
@@ -832,53 +746,16 @@
     </div>
   </div>
 
-  <!-- ================= MODAL: ZMĚNY ROZVRHU ================= -->
-  <div id="bakalariModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-    <div class="bg-cardbg border border-amber-500/40 rounded-2xl max-w-xl w-full p-6 max-h-[88vh] flex flex-col">
-      <div class="flex items-center justify-between mb-4">
-        <div>
-          <h3 class="font-bold text-lg text-amber-400">Změny rozvrhu</h3>
-          <p class="text-xs text-gray-400">Nahlas suplování, odpadlou hodinu nebo změnu učebny pro svoji třídu</p>
-        </div>
-        <button type="button" onclick="window.toggleModal('bakalariModal')" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg">Zavřít</button>
-      </div>
-
-      <div class="overflow-y-auto space-y-4 pr-1">
-        <form id="alertForm" class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-2.5">
-          <h4 class="text-xs font-bold text-gray-50">Přidat upozornění o změně rozvrhu</h4>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <select id="alertType" class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-2 text-xs">
-              <option value="suplovani">Suplování</option>
-              <option value="odpadlo">Odpadlá hodina</option>
-              <option value="zmena_mistnosti">Změna učebny</option>
-            </select>
-            <select id="alertSubject" class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-2 text-xs"></select>
-            <input id="alertDate" type="date" required class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-2 text-xs" />
-          </div>
-          <input id="alertInfo" type="text" required maxlength="120" placeholder="Detail (např. 3. hodina supluje Novák v U12 / 6. hodina odpadá)" class="w-full bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs" />
-          <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-4 py-2 rounded-lg text-xs cursor-pointer">
-            Zveřejnit alert pro moji třídu
-          </button>
-        </form>
-
-        <p class="text-[11px] text-gray-500">
-          Změny rozvrhu hlásí studenti sami a ukládají se do Supabase, takže je vidí celá třída.
-          Automatické napojení na Bakaláře je zrušené.
-        </p>
-      </div>
-    </div>
-  </div>
-
   <!-- ================= MODAL: ADMIN & TROLL PANEL ================= -->
   <!-- NAHLÁŠENÍ OBSAHU -->
   <div id="reportModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-[60] p-4">
     <div class="bg-cardbg border border-amber-500/40 rounded-2xl max-w-md w-full p-5 space-y-3">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <h3 class="font-bold text-base text-amber-300">⚑ Nahlásit obsah</h3>
+          <h3 class="font-bold text-base text-amber-300"><i class="icon-flag ui-icon" aria-hidden="true"></i> Nahlásit obsah</h3>
           <p id="reportTargetLabel" class="text-[11px] text-gray-400 truncate"></p>
         </div>
-        <button type="button" onclick="window.closeReportModal()" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg shrink-0">✕</button>
+        <button type="button" onclick="window.closeReportModal()" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg shrink-0" aria-label="Zavřít"><i class="icon-x ui-icon" aria-hidden="true"></i></button>
       </div>
       <div>
         <label for="reportReason" class="block text-xs text-gray-400 mb-1">Důvod</label>
@@ -920,7 +797,7 @@
           Správa materiálů & testů
         </button>
         <button type="button" onclick="window.switchAdminTab('reports')" id="admTabReports" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-800 text-gray-300 cursor-pointer">
-          ⚑ Nahlášení
+          <i class="icon-flag ui-icon" aria-hidden="true"></i> Nahlášení
         </button>
       </div>
 
@@ -1043,7 +920,7 @@
         <form id="addManualNickForm" class="bg-gray-900 border border-red-500/30 rounded-xl p-3 flex flex-col sm:flex-row gap-2">
           <input id="manualNickEmail" type="email" required placeholder="E-mail spolužáka (např. novakj@spselit.cz)" class="flex-1 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
           <input id="manualNickName" type="text" placeholder="Vtipná přezdívka..." class="flex-1 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
-          <input id="manualNickTag" type="text" placeholder="Tag (např. 🤡)" class="w-full sm:w-28 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
+          <input id="manualNickTag" type="text" placeholder="Tag (např. kapitán)" class="w-full sm:w-28 bg-darkbg border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs" />
           <button type="submit" class="bg-red-600 hover:bg-red-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0 cursor-pointer">+ Nastavit</button>
         </form>
         <div id="adminNicknamesList" class="space-y-2"></div>
@@ -1065,30 +942,62 @@
 
   <!-- ================= MODAL: ROZVRH HODIN T2A ================= -->
   <div id="timetableModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="timetableModalTitle" tabindex="-1">
-    <div class="bg-cardbg border border-gray-800 rounded-2xl max-w-5xl w-full p-6 overflow-x-auto">
-      <div class="flex items-center justify-between mb-4">
+    <div class="timetable-page">
+      <div class="timetable-top">
         <div>
-          <h3 id="timetableModalTitle" class="font-bold text-lg">Rozvrh T2A · P1</h3>
-          <p id="timetableModalSubtitle" class="text-xs text-gray-400">Klikni na libovolnou hodinu pro přechod do předmětu</p>
+          <h3 id="timetableModalTitle">Rozvrh T2A</h3>
+          <p id="timetableModalSubtitle">Klikni na hodinu a otevře se předmět.</p>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <label class="text-[11px] text-gray-400" for="activeGroupSelect">Skupina</label>
-          <select id="activeGroupSelect" onchange="window.setActiveGroup(this.value)" class="text-xs bg-gray-800 border border-gray-700 rounded-lg px-2.5 py-1.5 text-gray-200 cursor-pointer">
+        <div>
+          <label for="activeGroupSelect">Skupina</label>
+          <select id="activeGroupSelect" onchange="window.setActiveGroup(this.value)">
             <option value="P1">P1</option>
             <option value="P2">P2</option>
           </select>
-          <button type="button" onclick="window.exportTimetableIcs()" class="text-xs bg-gray-800 hover:bg-gray-700 border border-gray-700 px-3 py-1.5 rounded-lg text-gray-200 cursor-pointer" title="Stáhne rozvrh jako .ics pro Google/Apple Kalendář">Do kalendáře</button>
-          <button id="timetableCloseButton" type="button" onclick="window.toggleModal('timetableModal')" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg">Zavřít</button>
+          <button type="button" class="btn" onclick="window.exportTimetableIcs()" title="Stáhne rozvrh jako .ics pro Google/Apple Kalendář">Do kalendáře</button>
+          <button type="button" class="btn" onclick="window.openBakalariModal()">Přidat změnu</button>
+          <button id="timetableCloseButton" type="button" class="btn btn-primary" onclick="window.toggleModal('timetableModal')">Zavřít</button>
         </div>
       </div>
       <div id="timetableChangesList" class="timetable-changes"></div>
-      <div id="timetableGrid" class="min-w-[780px]"></div>
-      <p class="timetable-legend">
-        <span><b class="legend-dot is-sub"></b> suplování</span>
-        <span><b class="legend-dot is-room"></b> změna učebny</span>
-        <span><b class="legend-dot is-cancelled"></b> odpadlá hodina</span>
-        <span class="opacity-70">Změny hlásí studenti přes tlačítko „Přidat změnu“.</span>
-      </p>
+      <div id="timetableGrid"></div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ZMĚNY ROZVRHU ================= -->
+  <div id="bakalariModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-cardbg border border-amber-500/40 rounded-2xl max-w-xl w-full p-6 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-bold text-lg text-amber-400">Změny rozvrhu</h3>
+          <p class="text-xs text-gray-400">Nahlas suplování, odpadlou hodinu nebo změnu učebny pro svoji třídu</p>
+        </div>
+        <button type="button" onclick="window.toggleModal('bakalariModal')" class="text-xs bg-gray-800 px-3 py-1.5 rounded-lg">Zavřít</button>
+      </div>
+
+      <div class="overflow-y-auto space-y-4 pr-1">
+        <form id="alertForm" class="bg-gray-900 border border-gray-800 rounded-xl p-4 space-y-2.5">
+          <h4 class="text-xs font-bold text-gray-50">Přidat upozornění o změně rozvrhu</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select id="alertType" class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-2 text-xs">
+              <option value="suplovani">Suplování</option>
+              <option value="odpadlo">Odpadlá hodina</option>
+              <option value="zmena_mistnosti">Změna učebny</option>
+            </select>
+            <select id="alertSubject" class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-2 text-xs"></select>
+            <input id="alertDate" type="date" required class="bg-darkbg border border-gray-700 rounded-lg px-2.5 py-2 text-xs" />
+          </div>
+          <input id="alertInfo" type="text" required maxlength="120" placeholder="Detail (např. 3. hodina supluje Novák v U12 / 6. hodina odpadá)" class="w-full bg-darkbg border border-gray-700 rounded-lg px-3 py-2 text-xs" />
+          <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-4 py-2 rounded-lg text-xs cursor-pointer">
+            Zveřejnit alert pro moji třídu
+          </button>
+        </form>
+
+        <p class="text-[11px] text-gray-500">
+          Změny rozvrhu hlásí studenti sami a ukládají se do Supabase, takže je vidí celá třída.
+          Automatické napojení na Bakaláře je zrušené.
+        </p>
+      </div>
     </div>
   </div>
 
@@ -1104,7 +1013,7 @@
         <button type="button" onclick="window.toggleModal('donateModal')" class="text-xs bg-gray-800 hover:bg-gray-700 px-3 py-1.5 rounded-lg shrink-0">Zavřít</button>
       </div>
       <div id="donateOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto flex-1 pr-1"></div>
-      <p class="text-[11px] text-gray-500 mt-3">Přispíváš dobrovolně a bez nároku na protihodnotu. Děkujeme! 🙏</p>
+      <p class="text-[11px] text-gray-500 mt-3">Přispíváš dobrovolně a bez nároku na protihodnotu. Děkujeme!</p>
     </div>
   </div>
 
@@ -1122,8 +1031,14 @@
   </div>
 
   <!-- ================= MODAL: NÁHLED FOTKY ================= -->
-  <div id="imageLightbox" onclick="window.closeLightbox()" class="fixed inset-0 bg-black/90 hidden items-center justify-center z-50 p-4 cursor-zoom-out">
-    <img id="lightboxImg" src="" alt="Náhled zápisu" class="max-h-[90vh] max-w-[95vw] rounded-xl border border-gray-700 shadow-2xl" />
+  <div id="imageLightbox" class="lightbox fixed inset-0 hidden" tabindex="-1" role="dialog" aria-modal="true" aria-label="Fotky zápisu">
+    <div class="deck"></div>
+    <button type="button" class="deck-close" aria-label="Zavřít fotky"><i class="icon-x ui-icon" aria-hidden="true"></i></button>
+    <div class="deck-bar">
+      <button type="button" data-deck="-1" aria-label="Předchozí fotka"><i class="icon-chevron-left ui-icon" aria-hidden="true"></i></button>
+      <span class="deck-count" role="status"></span>
+      <button type="button" data-deck="1" aria-label="Další fotka"><i class="icon-chevron-right ui-icon" aria-hidden="true"></i></button>
+    </div>
   </div>
 
   <!-- ================= MODAL: GEMINI API KLÍČ ================= -->
@@ -1153,7 +1068,7 @@
         <div>
           
           <h2 id="preferencesTitle">Vzhled a nastavení</h2>
-          <p id="preferencesDescription">Přizpůsob si vzhled aplikace. Volby se ukládají jen v tomto prohlížeči.</p>
+          <p id="preferencesDescription">Motiv se ukládá jen v tomto prohlížeči.</p>
         </div>
         <button type="button" class="preferences-close" aria-label="Zavřít nastavení" onclick="window.closePreferencesModal()">×</button>
       </header>
@@ -1162,10 +1077,6 @@
         <fieldset class="preferences-group">
           <legend>Motiv</legend>
           <div class="preferences-choice-grid">
-            <label class="preferences-choice">
-              <input type="radio" name="theme" value="system" />
-              <span class="preferences-choice-card"><i class="icon-monitor preferences-choice-icon" aria-hidden="true"></i><span>Podle zařízení</span></span>
-            </label>
             <label class="preferences-choice">
               <input type="radio" name="theme" value="light" />
               <span class="preferences-choice-card"><i class="icon-sun preferences-choice-icon" aria-hidden="true"></i><span>Světlý</span></span>
@@ -1177,45 +1088,6 @@
           </div>
         </fieldset>
 
-        <fieldset class="preferences-group">
-          <legend>Barva zvýraznění</legend>
-          <div class="preferences-accent-grid">
-            <label class="preferences-accent">
-              <input type="radio" name="accent" value="coral" />
-              <span class="accent-swatch accent-coral" aria-hidden="true"></span>
-              <span>Korálová</span>
-            </label>
-            <label class="preferences-accent">
-              <input type="radio" name="accent" value="blue" />
-              <span class="accent-swatch accent-blue" aria-hidden="true"></span>
-              <span>Modrá</span>
-            </label>
-            <label class="preferences-accent">
-              <input type="radio" name="accent" value="violet" />
-              <span class="accent-swatch accent-violet" aria-hidden="true"></span>
-              <span>Fialová</span>
-            </label>
-            <label class="preferences-accent">
-              <input type="radio" name="accent" value="teal" />
-              <span class="accent-swatch accent-teal" aria-hidden="true"></span>
-              <span>Tyrkysová</span>
-            </label>
-          </div>
-        </fieldset>
-
-        <fieldset class="preferences-group">
-          <legend>Hustota obsahu</legend>
-          <div class="preferences-choice-grid preferences-density-grid">
-            <label class="preferences-choice">
-              <input type="radio" name="density" value="comfortable" />
-              <span class="preferences-choice-card"><span>Pohodlné</span><small>Více prostoru</small></span>
-            </label>
-            <label class="preferences-choice">
-              <input type="radio" name="density" value="compact" />
-              <span class="preferences-choice-card"><span>Kompaktní</span><small>Více obsahu na obrazovce</small></span>
-            </label>
-          </div>
-        </fieldset>
       </form>
 
       <div class="preferences-ai">
@@ -1228,33 +1100,34 @@
 
       <p id="preferencesStatus" class="preferences-status" role="status" aria-live="polite" aria-atomic="true"></p>
       <footer class="preferences-footer">
-        <button type="button" class="preferences-reset" onclick="window.resetAppearancePreferences()">Obnovit výchozí</button>
         <button type="button" class="preferences-done" onclick="window.closePreferencesModal()">Hotovo</button>
       </footer>
     </div>
   </dialog>
 
-  <script src="/assets/js/util.js?v=20261210"></script>
-  <script src="/assets/js/photos.js?v=20261210"></script>
-  <script src="/assets/js/config.js?v=20261210"></script>
-  <script src="/assets/js/pranks.js?v=20261210"></script>
-  <script src="/assets/js/profiles.js?v=20261210"></script>
-  <script src="/assets/js/auth.js?v=20261210"></script>
-  <script src="/assets/js/data.js?v=20261210"></script>
-  <script src="/assets/js/chat.js?v=20261210"></script>
-  <script src="/assets/js/home.js?v=20261210"></script>
-  <script src="/assets/js/nav.js?v=20261210"></script>
-  <script src="/assets/js/changelog.js?v=20261210"></script>
-  <script src="/assets/js/subject.js?v=20261210"></script>
-  <script src="/assets/js/community.js?v=20261210"></script>
-  <script src="/assets/js/admin.js?v=20261210"></script>
-  <script src="/assets/js/forms.js?v=20261210"></script>
-  <script src="/assets/js/ai.js?v=20261210"></script>
-  <script src="/assets/js/classes.js?v=20261210"></script>
-  <script src="/assets/js/search.js?v=20261210"></script>
-  <script src="/assets/js/timetable.js?v=20261210"></script>
-  <script src="/assets/js/ui.js?v=20261210"></script>
-  <script src="/assets/js/init.js?v=20261210"></script>
-  <script src="/assets/js/register-sw.js?v=20261210"></script>
+  <script src="/assets/js/util.js?v=20261237"></script>
+  <script src="/assets/js/photos.js?v=20261237"></script>
+  <script src="/assets/js/config.js?v=20261237"></script>
+  <script src="/assets/js/pranks.js?v=20261237"></script>
+  <script src="/assets/js/profiles.js?v=20261237"></script>
+  <script src="/assets/js/auth.js?v=20261237"></script>
+  <script src="/assets/js/data.js?v=20261237"></script>
+  <script src="/assets/js/chat.js?v=20261237"></script>
+  <script src="/assets/js/home.js?v=20261237"></script>
+  <script src="/assets/js/nav.js?v=20261237"></script>
+  <script src="/assets/js/changelog.js?v=20261237"></script>
+  <script src="/assets/js/subject.js?v=20261237"></script>
+  <script src="/assets/js/community.js?v=20261237"></script>
+  <script src="/assets/js/admin.js?v=20261237"></script>
+  <script src="/assets/js/forms.js?v=20261237"></script>
+  <script src="/assets/js/ai.js?v=20261237"></script>
+  <script src="/assets/js/classes.js?v=20261237"></script>
+  <script src="/assets/js/search.js?v=20261237"></script>
+  <script src="/assets/js/timetable.js?v=20261237"></script>
+  <script src="/assets/js/ui.js?v=20261237"></script>
+  <script src="/assets/js/deck.js?v=20261237"></script>
+  <script src="/assets/js/live.js?v=20261237"></script>
+  <script src="/assets/js/init.js?v=20261237"></script>
+  <script src="/assets/js/register-sw.js?v=20261237"></script>
 </body>
 </html>

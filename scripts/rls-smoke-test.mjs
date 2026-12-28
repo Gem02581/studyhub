@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// RLS smoke test – ověří, co dokáže anonymní klíč (ten, který je veřejně v index.html).
+// RLS smoke test – ověří, co dokáže anonymní klíč (ten, který je veřejně v assets/js/config.js).
 // Použití:
 //   bun scripts/rls-smoke-test.mjs            # jen čtecí kontroly proti produkci
 //   bun scripts/rls-smoke-test.mjs --write    # + zkušební zápisy (jen proti TEST/branch DB!)
@@ -10,10 +10,10 @@
 
 import { readFileSync } from "node:fs";
 
-const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const url = (html.match(/const SUPABASE_URL = "([^"]+)"/) || [])[1];
-const anon = (html.match(/const SUPABASE_ANON_KEY = "([^"]+)"/) || [])[1];
-if (!url || !anon) throw new Error("V index.html chybí SUPABASE_URL nebo SUPABASE_ANON_KEY.");
+const config = readFileSync(new URL("../assets/js/config.js", import.meta.url), "utf8");
+const url = (config.match(/const SUPABASE_URL = "([^"]+)"/) || [])[1];
+const anon = (config.match(/const SUPABASE_ANON_KEY = "([^"]+)"/) || [])[1];
+if (!url || !anon) throw new Error("V assets/js/config.js chybí SUPABASE_URL nebo SUPABASE_ANON_KEY.");
 
 const writeMode = process.argv.includes("--write");
 const headers = { apikey: anon, Authorization: "Bearer " + anon, "Content-Type": "application/json" };
@@ -70,6 +70,8 @@ await expectNoRows(
   "profiles?select=email,display_name&limit=1",
   "anonymně jde stáhnout seznam studentů"
 );
+
+await expectNoRows("admins: seznam správců", "admins?select=email&limit=1", "anonymně jde zjistit, na koho útočit");
 
 // 3) Nepovinné: co je anonymně čitelné (jen informace, ne chyba).
 for (const table of ["notes", "exams", "qa", "suggestions", "note_likes", "schedule_alerts"]) {

@@ -119,8 +119,8 @@ pořadí:
    `studyhub.work`. Klíč omezený na jinou doménu poštu neodešle.
 
 Po každé změně klikni na **Save** a zkus registraci znovu. Když to pořád
-nejde, dočasně vypni *Confirm email* – registrace bude fungovat bez
-potvrzovacího e-mailu, dokud se SMTP nespraví.
+nejde, *Confirm email* nevypínej – bez potvrzení by se kdokoli zaregistroval pod
+cizí školní adresou, třeba i správce. Spravuj SMTP, registrace mezitím počká.
 
 ### 5. Šablony e-mailů
 
@@ -205,6 +205,11 @@ npx wrangler pages deploy .deploy --project-name studyhub --branch feature/class
 
 Soubory v `assets/` se načítají s verzí `?v=…`, protože je Cloudflare drží v cache.
 **Když je upravíš, zvyš číslo verze** v `index.html` i v `sw.js` (test hlídá, že se shodují).
+Číslo verze je i v `assets/js/reveal.js` (adresy `reveal-film.js` a `old-home.html`).
+
+**V den nasazení nového vzhledu** nastav v `assets/js/reveal.js` konstantu `SINCE` na ten den. Účty založené dřív
+uvidí po přihlášení jednou proměnu starého webu v nový, novější účty ne. Zvuk je `sounds/reveal.mp3`, jeho zdroje
+a licence jsou v `sounds/reveal-zdroje.txt`.
 
 Rozvrhy stahuje `_worker.js` živě z veřejných Bakalářů (15 minut v cache) a
 `assets/timetables.js` slouží jako záloha. `BAKA_URL`, `BAKA_USER` ani `BAKA_PASS`
@@ -218,7 +223,13 @@ se nečtou, v Cloudflare Pages je můžeš smazat.
 2. Znovu nasaď Edge Function `delete-account` (čte `admins` a uklízí osiřelé fotky).
 3. Správce se přidává jen řádkem v tabulce `admins`.
 
-Bez kroku 1 web funguje po staru: fotky se ukládají do databáze.
+Skript spusť zároveň s nasazením téhle verze webu: starší verze zapisuje odpovědi
+přímo do tabulky, a to nová pravidla odmítnou. Bez kroku 1 web funguje po staru:
+fotky se ukládají do databáze.
+
+`_headers` posílá pravidlo CSP, které říká, odkud smí web načítat skripty. Když přidáš
+nebo povýšíš knihovnu z CDN, uprav adresu tam i `integrity` v `index.html`
+(hlídá to `npm test`). Kontrola, co vidí nepřihlášený: `node scripts/rls-smoke-test.mjs`.
 
 ## 7. Přihlášení (školní e-mail a heslo)
 

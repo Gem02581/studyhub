@@ -90,7 +90,7 @@
         <div class="timetable-change ${alert.alert_type === "odpadlo" ? "is-cancelled" : alert.alert_type === "zmena_mistnosti" ? "is-room" : "is-sub"}">
           <strong>${TIMETABLE_CHANGE_LABELS[alert.alert_type] || "Změna"}</strong>
           <span class="font-semibold">${escapeHtml(alert.subject)}</span>
-          <span class="opacity-70">${escapeHtml(alert.alert_date)}</span>
+          <span class="opacity-70">${escapeHtml(new Date(alert.alert_date + "T12:00").toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric" }))}</span>
           <span class="timetable-change-info">${escapeHtml(alert.lesson_info)}</span>
         </div>
       `).join("");
@@ -234,19 +234,24 @@
         return;
       }
 
-      let html = `<table class="w-full border-collapse text-center text-xs"><caption class="sr-only">Týdenní rozvrh třídy ${escapeHtml(activeClass)}, skupina ${activeGroup}</caption><thead><tr><th scope="col" class="p-2 border border-gray-800 bg-gray-900">Den</th>`;
-      PERIOD_TIMES.forEach(period => { html += `<th scope="col" class="p-2 border border-gray-800 bg-gray-900 text-[10px] text-gray-400">${period}</th>`; });
+      let html = `<table><caption class="sr-only">Týdenní rozvrh třídy ${escapeHtml(activeClass)}, skupina ${activeGroup}</caption><thead><tr><th scope="col"><span class="sr-only">Den</span></th>`;
+      const now = new Date();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      const times = PERIOD_TIMES.map(period => period.match(/\((.+)-(.+)\)/).slice(1));
+      const minutes = time => Number(time.split(":")[0]) * 60 + Number(time.split(":")[1]);
+      PERIOD_TIMES.forEach(period => { html += `<th scope="col"><b>${parseInt(period, 10)}</b> <span>${period.match(/\((.+)\)/)[1].replace("-", "–")}</span></th>`; });
       html += `</tr></thead><tbody>`;
       Object.entries(timetable).forEach(([day, slots]) => {
         const dayDate = weekDates[day];
-        html += `<tr><th scope="row" class="p-2 border border-gray-800 font-bold bg-gray-900"><span class="block">${day}</span>${dayDate ? `<span class="block text-[9px] font-normal text-gray-500">${dayDate.getDate()}. ${dayDate.getMonth() + 1}.</span>` : ""}</th>`;
+        const isToday = Boolean(dayDate) && isoDateString(dayDate) === isoDateString(now);
+        html += `<tr${isToday ? ' class="is-today"' : ""}><th scope="row"><b>${day}</b>${dayDate ? ` <span>${dayDate.getDate()}. ${dayDate.getMonth() + 1}.</span>` : ""}</th>`;
         slots.forEach((code, index) => {
           // Změna rozvrhu pro aktuální týden (suplování / odpadá / změna učebny).
           const weekChange = getActualChange(activeClass, activeGroup, day, index);
           const cancelledCode = weekChange && weekChange.kind === "odpadlo" ? String(weekChange.from || "") : "";
           const cellCode = code || cancelledCode;
           if (!cellCode) {
-            html += `<td class="p-2 border border-gray-800 bg-darkbg/40"></td>`;
+            html += `<td class="is-free"></td>`;
             return;
           }
           const detail = getActualDetail(activeClass, activeGroup, day, index);
@@ -267,9 +272,9 @@
             changes.substitute ? `<span class="timetable-flag is-sub">${escapeHtml(changes.substitute.lesson_info)}</span>` : ""
           ].filter(Boolean).join("");
           const isCancelled = (weekChange && weekChange.kind === "odpadlo") || changes.cancelled;
-          const cellClasses = ["timetable-cell", isCancelled ? "is-cancelled" : "", flags ? "has-change" : ""].filter(Boolean).join(" ");
+          const cellClasses = ["timetable-cell", isCancelled ? "is-cancelled" : "", flags ? "has-change" : "", isToday && nowMinutes >= minutes(times[index][0]) && nowMinutes < minutes(times[index][1]) ? "is-now" : ""].filter(Boolean).join(" ");
           const tooltip = weekChange ? weekChange.info : changes.cancelled ? changes.cancelled.lesson_info : changes.room ? changes.room.lesson_info : changes.substitute ? changes.substitute.lesson_info : `${subjectName}${room ? " · učebna " + room : ""}`;
-          html += `<td class="p-1 border border-gray-800"><button type="button" class="${cellClasses}" title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(day)}, ${index + 1}. hodina, ${escapeHtml(subjectName)}${room ? ", učebna " + escapeHtml(room) : ""}${changeLabel ? ", " + escapeHtml(changeLabel) : ""}. Otevřít předmět." onclick="window.selectSubject('${escapeHtml(cellCode)}')"><span class="font-bold text-gray-50">${escapeHtml(cellCode)}</span><span class="text-[10px] text-gray-300">${escapeHtml(teacher)}${room ? " · " + escapeHtml(String(room).slice(0, 22)) : ""}</span>${flags}</button></td>`;
+          html += `<td data-time="${times[index][0]}"><button type="button" class="${cellClasses}" title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(day)}, ${index + 1}. hodina, ${escapeHtml(subjectName)}${room ? ", učebna " + escapeHtml(room) : ""}${changeLabel ? ", " + escapeHtml(changeLabel) : ""}. Otevřít předmět." onclick="window.selectSubject('${escapeHtml(cellCode)}')"><b>${escapeHtml(cellCode)}</b><i class="timetable-name">${escapeHtml(subjectName)}</i><span>${escapeHtml(teacher)}${teacher && room ? ", " : ""}${room ? escapeHtml(String(room).slice(0, 22)) : ""}</span>${flags}</button></td>`;
         });
         html += `</tr>`;
       });

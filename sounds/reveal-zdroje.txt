@@ -1,0 +1,24 @@
+reveal.mp3 je smíchaný z nahrávek z OpenGameArt.org a Mixkit.co.
+
+Nahrávky z OpenGameArt.org jsou pod licencí CC0 1.0 (volné dílo, i komerčně, bez uvedení autora):
+https://creativecommons.org/publicdomain/zero/1.0/
+
+100 CC0 SFX
+https://opengameart.org/content/100-cc0-sfx
+  glass_04, paper_01, paper_02, slam_03, slam_04, switch_01, switch_02, wooden_01
+
+100 CC0 SFX #2
+https://opengameart.org/content/100-cc0-sfx-2
+  sfx100v2_air_01, sfx100v2_metal_hit_02, sfx100v2_switch_01, sfx100v2_switch_02
+
+75 CC0 breaking / falling / hit sfx
+https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+  bfh1_glass_falling_03, bfh1_glass_hit_02, bfh1_hit_05, bfh1_metal_hit_01, bfh1_metal_hit_05, bfh1_wood_falling_02
+
+100 CC0 metal and wood SFX
+https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+  metal_hit_03, metal_sheet_06, wood_slam_04, wood_squeak_01, wood_squeak_02
+
+Mixkit, Sound Effects Free License (zdarma i komerčně, bez uvedení autora; původní soubory se nesmí šířit samostatně, proto tu je jen hotový mix)
+https://mixkit.co/license/
+  Transition windy swoosh (1474), Ending wind swoosh (1482), Cinematic swoosh (1481), Woosh wind (1168)

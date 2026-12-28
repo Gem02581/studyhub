@@ -96,13 +96,28 @@
       document.getElementById("adminNavBtn")?.classList.toggle("hidden", !isAdmin());
     }
 
+    // Než poprvé dorazí data, ukazují seznamy šedé obrysy místo „zatím nic“.
+    let firstLoad = false, loadedOnce = false;
+
     window.loadAllFromSupabase = async function() {
       if (!sb || !currentUser) return;
+      const lists = ["quickDashboardGrid", "examList", "notesList", "qaList"].map(id => document.getElementById(id));
+      if (!loadedOnce) {
+        firstLoad = true;
+        lists.forEach(list => list.classList.add("is-loading"));
+        renderAll();
+      }
       try {
         await loadAdmins();
         await Promise.all(Object.values(tableLoaders).map(load => load()));
-        reloadViews();
       } catch (e) { console.warn("Chyba načítání dat:", e); }
+      if (!firstLoad) return reloadViews();
+      window.revealLoaded(lists, () => {
+        firstLoad = false;
+        loadedOnce = true;
+        lists.forEach(list => list.classList.remove("is-loading"));
+        reloadViews();
+      });
     };
 
     // Dotáhne jen vyjmenované tabulky (např. po smazání zápisu jen "notes").
@@ -204,8 +219,8 @@
       const u = getDisplayUser(currentUser.email);
       const profileButton = document.getElementById("profileNavButton");
       if (!profileButton) return;
-      profileButton.setAttribute("aria-label", `Můj profil: ${u.name}`);
-      profileButton.title = `Můj profil: ${u.name}`;
+      profileButton.title = u.name;
+      document.getElementById("appMoreAvatar").innerHTML = renderAvatarCircle(u, "w-11 h-11 text-lg");
     }
 
     function updateAdminTargetDropdowns() {
@@ -229,7 +244,7 @@
         const prev = prankSel.value || "ALL";
         prankSel.innerHTML = `<option value="ALL">VŠICHNI ONLINE (${onlineUsers.length})</option>` + onlineUsers.map(em => {
           const u = getDisplayUser(em);
-          return `<option value="${escapeHtml(em)}">🟢 ${escapeHtml(u.name)} (${escapeHtml(em)})</option>`;
+          return `<option value="${escapeHtml(em)}">${escapeHtml(u.name)} (${escapeHtml(em)})</option>`;
         }).join("");
         prankSel.value = prev;
       }
@@ -288,11 +303,5 @@
     function updateAiKeyButtonBadge() {
       const btn = document.getElementById("aiKeyBtn");
       if (!btn) return;
-      if (getActiveGeminiKey()) {
-        btn.innerHTML = "AI Aktivní";
-        btn.className = "bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 text-xs px-3 py-2.5 rounded-xl border border-emerald-500/40 cursor-pointer";
-      } else {
-        btn.innerHTML = "Nastavit AI Klíč";
-        btn.className = "bg-amber-950/60 hover:bg-amber-900/60 text-amber-300 text-xs px-3 py-2.5 rounded-xl border border-amber-500/40 cursor-pointer animate-pulse";
-      }
+      btn.textContent = getActiveGeminiKey() ? "AI klíč je nastavený" : "Nastavit AI klíč";
     }

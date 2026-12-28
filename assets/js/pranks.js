@@ -384,7 +384,7 @@
       btn.textContent = "Upload MP3";
 
       if (error) {
-        statusEl.textContent = "❌ " + error.message;
+        statusEl.textContent = error.message;
         statusEl.className = "text-[10px] text-red-400 truncate";
         return;
       }

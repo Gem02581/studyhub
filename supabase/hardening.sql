@@ -3,14 +3,19 @@
 -- Run once in Supabase → SQL Editor, AFTER security.sql, gdpr.sql, classes.sql,
 -- notes-ocr.sql and search.sql. Safe to run again. Test on a branch database first:
 -- restrictive policies apply on top of whatever policies already exist.
+--
+-- Run it together with publishing the site version that calls add_reply(). Older
+-- versions write answers straight into qa.replies, which rule 7 refuses.
 
 begin;
 
 -- 1) One admin list for the app, the policies and the Edge Function.
 create table if not exists public.admins (email text primary key);
 insert into public.admins (email) values
-  ('palickr1@spselit.cz'), ('siftaja1@spselit.cz'), ('admin@spselit.cz')
+  ('palickr1@spselit.cz'), ('siftaja1@spselit.cz')
 on conflict do nothing;
+-- An address nobody uses must not be an admin: whoever registers it first would take over.
+delete from public.admins where email = 'admin@spselit.cz';
 
 alter table public.admins enable row level security;
 drop policy if exists "Admins read" on public.admins;
@@ -71,20 +76,96 @@ drop policy if exists "Own reporter only" on public.reports;
 create policy "Own reporter only" on public.reports as restrictive for insert to authenticated
   with check (lower(reporter_email) = lower(auth.jwt() ->> 'email') and target_kind in ('note','exam','qa'));
 
--- 6) Replies are appended in one statement, so two answers cannot overwrite each other.
+-- 6) Likes, schedule alerts and profiles belong to the signed-in student. Restrictive,
+--    so an older, looser policy on the same table cannot open them again.
+do $$
+declare
+  r record;
+  own text;
+begin
+  for r in select * from (values ('note_likes','user_email'), ('schedule_alerts','author_email'), ('profiles','email')) as v(t, col) loop
+    own := format('lower(%I) = lower(auth.jwt() ->> ''email'') or public.is_admin()', r.col);
+    execute format('drop policy if exists "Own rows insert" on public.%I', r.t);
+    execute format('create policy "Own rows insert" on public.%I as restrictive for insert to authenticated with check (%s)', r.t, own);
+    execute format('drop policy if exists "Own rows update" on public.%I', r.t);
+    execute format('create policy "Own rows update" on public.%I as restrictive for update to authenticated using (%s) with check (%s)', r.t, own, own);
+    execute format('drop policy if exists "Own rows delete" on public.%I', r.t);
+    execute format('create policy "Own rows delete" on public.%I as restrictive for delete to authenticated using (%s)', r.t, own);
+  end loop;
+end $$;
+
+-- Nickname and tag are set by admins only. A student gets a time badge only at that time.
+-- jsonb_populate_record keeps this independent of the column types.
+create or replace function public.guard_profile()
+returns trigger language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare
+  v_old jsonb := '{}'::jsonb;
+  v_now timestamp := now() at time zone 'Europe/Prague';
+  v_had jsonb;
+  v_badges jsonb;
+begin
+  if coalesce(auth.role(), 'service_role') = 'service_role' or public.is_admin() then return new; end if;
+  if tg_op = 'UPDATE' then v_old := to_jsonb(old); end if;
+  v_had := case when jsonb_typeof(v_old -> 'special_badges') = 'array' then v_old -> 'special_badges' else '[]'::jsonb end;
+  select coalesce(jsonb_agg(distinct b), '[]'::jsonb) into v_badges
+  from jsonb_array_elements_text(
+    case when jsonb_typeof(to_jsonb(new) -> 'special_badges') = 'array' then to_jsonb(new) -> 'special_badges' else '[]'::jsonb end
+  ) as t(b)
+  where v_had ? b
+     or (b = 'night_owl' and extract(hour from v_now) between 2 and 4)
+     or (b = 'first_blood' and extract(isodow from v_now) = 1 and extract(hour from v_now) < 12);
+  return jsonb_populate_record(new, jsonb_build_object(
+    'custom_nickname', coalesce(v_old -> 'custom_nickname', '""'::jsonb),
+    'custom_tag', coalesce(v_old -> 'custom_tag', '""'::jsonb),
+    'special_badges', v_badges
+  ));
+end $$;
+
+drop trigger if exists guard_profile on public.profiles;
+create trigger guard_profile before insert or update on public.profiles
+  for each row execute function public.guard_profile();
+
+-- 7) Answers go only through add_reply(), which signs them with the name from the profile.
+--    The function appends in one statement, so two answers cannot overwrite each other.
 --    qa.replies is jsonb in the live schema (search.sql reads it as JSON).
+--    shortcut: a new question may still arrive with answers in it, because "Vrátit" puts
+--    a deleted question back that way. Close it when undo gets its own function.
+create or replace function public.guard_replies()
+returns trigger language plpgsql set search_path = public, pg_temp
+as $$
+begin
+  if current_user in ('authenticated', 'anon') and new.replies is distinct from old.replies and not public.is_admin() then
+    raise exception 'Odpovědi jde přidávat jen přes add_reply().' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists guard_replies on public.qa;
+create trigger guard_replies before update on public.qa
+  for each row execute function public.guard_replies();
+
 create or replace function public.add_reply(p_qa_id bigint, p_reply text)
 returns void language plpgsql security definer set search_path = public, pg_temp
 as $$
+declare
+  v_email text := lower(auth.jwt() ->> 'email');
+  v_text text := trim(coalesce(p_reply, ''));
+  v_sign text;
 begin
   if not public.is_school_user() then
     raise exception 'Odpovídat může jen přihlášený student.' using errcode = '42501';
   end if;
-  if length(trim(coalesce(p_reply, ''))) not between 1 and 400 then
+  select coalesce(nullif(p.custom_nickname, ''), nullif(p.display_name, '')) into v_sign
+  from public.profiles p where lower(p.email) = v_email limit 1;
+  v_sign := ' (' || coalesce(v_sign, split_part(v_email, '@', 1)) || ')';
+  -- The page adds the name too, so it is not repeated. Any other name stays part of the text.
+  if right(' ' || v_text, length(v_sign)) = v_sign then v_text := trim(left(' ' || v_text, -length(v_sign))); end if;
+  if length(v_text) not between 1 and 400 then
     raise exception 'Odpověď musí mít 1 až 400 znaků.' using errcode = '22023';
   end if;
   update public.qa
-     set replies = coalesce(replies, '[]'::jsonb) || to_jsonb(p_reply)
+     set replies = coalesce(replies, '[]'::jsonb) || to_jsonb(v_text || v_sign)
    where id = p_qa_id and deleted_at is null;
   if not found then
     raise exception 'Dotaz neexistuje.' using errcode = 'P0002';
@@ -94,7 +175,7 @@ end $$;
 revoke all on function public.add_reply(bigint, text) from public, anon;
 grant execute on function public.add_reply(bigint, text) to authenticated;
 
--- 7) Private bucket for note photos. A photo is readable while a note the reader
+-- 8) Private bucket for note photos. A photo is readable while a note the reader
 --    may see still points at it (the subquery obeys RLS on notes).
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('note-photos', 'note-photos', false, 5242880, array['image/jpeg','image/png','image/webp','image/gif'])

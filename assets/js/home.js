@@ -20,11 +20,7 @@
       const box = document.getElementById("bakalariAlertsList");
       if (!box) return;
 
-      const typeStyles = {
-        suplovani: { label: "SUPLOVÁNÍ", cls: "bg-amber-500/15 border-amber-500/50 text-amber-300" },
-        odpadlo: { label: "ODPADÁ", cls: "bg-red-500/15 border-red-500/50 text-red-300" },
-        zmena_mistnosti: { label: "ZMĚNA UČEBNY", cls: "bg-blue-500/15 border-blue-500/50 text-blue-300" }
-      };
+      const kinds = { suplovani: "Suplování", odpadlo: "Odpadá", zmena_mistnosti: "Změna učebny" };
       const dayLabel = date => date
         ? new Intl.DateTimeFormat("cs-CZ", { weekday: "short", day: "numeric", month: "numeric" }).format(date)
         : "";
@@ -71,85 +67,73 @@
         .sort((a, b) => a.sortKey - b.sortKey || Number(!a.school) - Number(!b.school));
 
       if (!items.length) {
-        box.innerHTML = `<p class="text-[11px] text-gray-500 col-span-2">Tento týden nejsou v Bakalářích žádné suplování, odpadlé hodiny ani změny učeben.</p>`;
+        box.innerHTML = `<p class="empty">Tento týden nejsou v Bakalářích žádné suplování, odpadlé hodiny ani změny učeben.</p>`;
         return;
       }
 
       box.innerHTML = items.map(item => {
-        const st = typeStyles[item.type] || typeStyles.suplovani;
         const diff = getExamUrgency(item.dateStr);
         const relative = Number.isFinite(diff) ? ` (${formatDaysDiffLabel(diff)})` : "";
         return `
-          <div class="border ${st.cls} rounded-xl px-3 py-2 flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold uppercase">
-                <span>${st.label}</span>
-                <span class="px-1.5 py-0.5 rounded bg-black/40 text-gray-50">${escapeHtml(item.subject || "")}</span>
-                <span class="opacity-80">${escapeHtml(dayLabel(item.date))}${relative}</span>
-              </div>
-              <p class="text-xs text-gray-50 font-medium mt-0.5">${item.period ? `<span class="text-gray-400">${item.period}. hodina · </span>` : ""}${escapeHtml(item.info || "")}</p>
-              ${!item.school && item.alert && canManageItem(item.alert.author_email) ? `<button type="button" onclick="window.deleteAlert(${item.alert.id})" class="text-[11px] opacity-70 hover:opacity-100 mt-1">Smazat</button>` : ""}
+          <div${item.alert ? ` data-key="change-${item.alert.id}"` : ""} class="change-item is-${kinds[item.type] ? item.type : "suplovani"}">
+            <strong>${item.subject ? `<button type="button" class="change-open" aria-label="${escapeHtml(item.subject)}. Otevřít předmět." onclick="window.selectSubject(${jsArg(item.subject)})">${escapeHtml(item.subject)}</button>` : ""}</strong>
+            <div>
+              <b>${kinds[item.type] || kinds.suplovani}</b>
+              <span>${escapeHtml(dayLabel(item.date))}${relative}${item.period ? `, ${item.period}. hodina` : ""}</span>
+              <p>${escapeHtml(item.info || "")}</p>
+              <small>${item.school ? "Z Bakalářů" : "Nahlásil student"}${!item.school && item.alert && canManageItem(item.alert.author_email) ? ` <button type="button" onclick="window.deleteAlert(${item.alert.id})">Smazat</button>` : ""}</small>
             </div>
-            <span class="text-[9px] uppercase tracking-wider ${item.school ? "text-amber-400/80" : "text-gray-500"} shrink-0">${item.school ? "Bakaláři" : "Ručně"}</span>
           </div>
         `;
       }).join("");
     }
 
+    // Kdy se test píše: začátek hodiny toho předmětu, bez ní začátek vyučování.
+    function examStart(exam) {
+      const day = new Date(exam.date + "T00:00:00");
+      const lessons = getScheduledLessons(day).filter(lesson => !lesson.cancelled);
+      const lesson = lessons.find(item => openableSubject(item.code) === openableSubject(exam.subject)) || null;
+      return { lesson, at: day.getTime() + (lesson || lessons[0] || { start: 480 }).start * 60000 };
+    }
+
+    function countdownHtml(until) {
+      const seconds = Math.max(0, Math.floor((until - Date.now()) / 1000));
+      return [[Math.floor(seconds / 3600), "h"], [Math.floor(seconds / 60) % 60, "min"], [seconds % 60, "s"]]
+        .map(([value, unit]) => `<b>${String(value).padStart(2, "0")}</b><small>${unit}</small>`).join("");
+    }
+
+    setInterval(() => document.querySelectorAll("[data-until]").forEach(clock => {
+      clock.innerHTML = countdownHtml(Number(clock.dataset.until));
+    }), 1000);
+
+    // Řádek s testem. Na stránce Dnes otevírá předmět, v předmětu se dá smazat nebo nahlásit.
+    function examRowHtml(exam, inSubject) {
+      const diff = getExamUrgency(exam.date);
+      const when = diff < 0 ? "Bylo" : diff === 0 ? "Dnes" : diff === 1 ? "Zítra" : `${diff}<small>${diff <= 4 ? "dny" : "dní"}</small>`;
+      const day = new Date(exam.date + "T00:00:00").toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long" });
+      const start = !inSubject && diff <= 1 ? examStart(exam) : null;
+      const text = `
+        <span class="exam-when">${when}</span>
+        <span class="exam-what"><strong>${escapeHtml(inSubject ? exam.topic : exam.subject)}</strong><span>${inSubject ? day : `${escapeHtml(exam.topic)}<br>${day}${start && start.lesson ? `, ${start.lesson.period}. hodina od ${formatLessonTime(start.lesson.start)}` : ""}`}</span></span>
+        ${start && start.at > Date.now() ? `<span class="exam-left" aria-hidden="true"><span data-until="${start.at}">${countdownHtml(start.at)}</span><em>${start.lesson ? "do testu" : "do začátku vyučování"}</em></span>` : ""}`;
+      return `
+        <article${inSubject ? ` id="exam-${Number(exam.id)}"` : ` data-key="exam-${Number(exam.id)}"`} class="exam${diff === 0 || diff === 1 ? " is-soon" : ""}${diff < 0 ? " is-past" : ""}">
+          ${inSubject ? `<div class="exam-open">${text}</div>` : `<button type="button" class="exam-open" onclick="window.selectSubject(${jsArg(exam.subject)}); window.showSubjectTab('exams')">${text}</button>`}
+          ${!inSubject && diff <= 1 ? `<button type="button" class="btn exam-crib" onclick="window.jumpToSubjectAndCheatSheet(${jsArg(exam.subject)})">Tahák</button>` : ""}
+          ${inSubject ? `<div class="row-tools">
+            <span class="by">Přidal ${renderUserInlineBadge(exam.author)}</span>
+            ${canManageItem(exam.author) ? `<button type="button" class="icon-btn" aria-label="Smazat test" title="Smazat" onclick="window.deleteExam(${Number(exam.id)})">${window.moveIcon("trash")}</button>` : ""}
+            <button type="button" class="icon-btn" aria-label="Nahlásit tento test" title="Nahlásit" onclick="window.reportContent('exam', ${Number(exam.id)}, ${jsArg(exam.classCode)}, ${jsArg(exam.subject)}, ${jsArg(exam.topic)})">${window.moveIcon("flag")}</button>
+          </div>` : ""}
+        </article>`;
+    }
+
     function renderQuickDashboard() {
-      const today = new Date();
-      document.getElementById("todayDateLabel").textContent = "Dnes je " + today.toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-
-      const sortedExams = [...state.exams]
-        .map(e => ({ ...e, diffDays: getExamUrgency(e.date) }))
-        .filter(e => e.diffDays >= 0 && isInActiveClass(e))
-        .sort((a, b) => a.diffDays - b.diffDays);
-
-      const urgentExams = sortedExams.filter(e => e.diffDays === 0 || e.diffDays === 1);
-      const weekExams = sortedExams.filter(e => e.diffDays >= 0 && e.diffDays <= 7);
-
-      const grid = document.getElementById("quickDashboardGrid");
-
-      const urgentHtml = `
-        <div class="space-y-2">
-          ${urgentExams.length ? urgentExams.map(e => `
-            <div class="bg-red-500/15 border border-red-500/70 rounded-xl px-3 py-2.5 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-red-600 text-white">
-                    ${e.diffDays === 0 ? 'Dnes' : 'Zítra'}
-                  </span>
-                  <span class="text-xs font-bold text-red-300">${e.subject}</span>
-                </div>
-                <p class="text-xs font-bold text-gray-50 truncate mt-1">${escapeHtml(e.topic)}</p>
-              </div>
-              <button type="button" onclick="window.jumpToSubjectAndCheatSheet(${jsArg(e.subject)})" class="bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition shrink-0 cursor-pointer">
-                Tahák
-              </button>
-            </div>
-          `).join("") : `
-            <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3 py-2.5">
-              <span class="text-xs font-bold text-emerald-400">Dnes ani zítra žádný nahlášený test!</span>
-            </div>
-          `}
-        </div>
-      `;
-
-      const weekHtml = `
-        <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-3">
-          <div class="text-xs font-bold text-amber-400 mb-2">Všechny testy v příštích 7 dnech (${weekExams.length})</div>
-          <div class="space-y-1.5 max-h-28 overflow-y-auto pr-1">
-            ${weekExams.length ? weekExams.map(e => `
-              <div onclick="window.selectSubject(${jsArg(e.subject)})" class="flex items-center justify-between text-xs bg-darkbg px-2.5 py-1.5 rounded-lg border ${e.diffDays <= 1 ? 'border-red-500/50' : 'border-gray-800'} cursor-pointer hover:border-amber-500/50">
-                <span class="truncate pr-2"><b>${e.subject}:</b> ${escapeHtml(e.topic)}</span>
-                <span class="text-[10px] font-bold ${e.diffDays <= 1 ? 'text-red-400' : 'text-amber-300'} shrink-0">${formatDaysDiffLabel(e.diffDays)}</span>
-              </div>
-            `).join("") : `<p class="text-xs text-gray-500">Žádné testy v následujících 7 dnech.</p>`}
-          </div>
-        </div>
-      `;
-
-      grid.innerHTML = urgentHtml + weekHtml;
+      const exams = state.exams
+        .filter(exam => isInActiveClass(exam) && getExamUrgency(exam.date) >= 0 && getExamUrgency(exam.date) <= 7)
+        .sort((a, b) => getExamUrgency(a.date) - getExamUrgency(b.date));
+      document.getElementById("quickDashboardGrid").innerHTML = firstLoad ? window.skeletonHtml("exam", 3) : exams.map(exam => examRowHtml(exam, false)).join("")
+        || `<p class="empty">Příštích 7 dní žádný nahlášený test.</p>`;
     }
 
     // ============================================================================
@@ -198,18 +182,27 @@
       const rail = document.getElementById("dayRail");
       if (!rail) return;
       const { segments, now } = dayRailSegments(lessons, nowMinutes);
-      const html = segments.map(({ lesson, left, width, state }) => `
-        <button type="button" class="rail-lesson is-${state}${lesson.cancelled ? " is-cancelled" : ""}" style="left:${left}%;width:${width}%"
-          onclick="window.selectSubject(${jsArg(lesson.code)})" title="${escapeHtml(formatLessonTime(lesson.start) + "–" + formatLessonTime(lesson.end))}"
-          aria-label="${escapeHtml(`${lesson.period}. hodina ${lesson.code}${lesson.cancelled ? ", odpadá" : ""}`)}">
-          <span>${escapeHtml(lesson.code)}</span><small>${formatLessonTime(lesson.start)}</small>
-        </button>`).join("") + (now === null ? "" : `<span class="rail-now" style="left:${now}%" aria-hidden="true"></span>`);
+      const html = segments.map(({ lesson, left, width, state }) => {
+        const subject = getSubjectInfo(lesson.code);
+        const place = [lesson.room || subject.room, lesson.teacher || subject.teacher].map(value => String(value || "").trim()).filter(Boolean).join(", ");
+        const change = lesson.change ? TIMETABLE_CELL_LABELS[lesson.change.kind] || "Změna" : "";
+        return `
+        <button type="button" class="day-lesson is-${state}${lesson.cancelled ? " is-cancelled" : ""}" style="--at:${left}%;--len:${width}%"
+          onclick="window.selectSubject(${jsArg(lesson.code)})"
+          aria-label="${escapeHtml(`${lesson.period}. hodina, ${formatLessonTime(lesson.start)} až ${formatLessonTime(lesson.end)}, ${subject.name}${place ? ", " + place : ""}${change ? ", " + change : ""}. Otevřít předmět.`)}">
+          <span class="day-time">${formatLessonTime(lesson.start)}</span>
+          <span class="day-box"><b>${escapeHtml(lesson.code)}</b><span class="day-name">${escapeHtml(subject.name)}<small>${escapeHtml(place)}</small></span>${change ? `<em>${escapeHtml(change)}</em>` : ""}</span>
+        </button>`;
+      }).join("") + (now === null ? "" : `<span class="day-now" aria-hidden="true"></span>`);
       rail.hidden = !segments.length;
+      document.getElementById("dayEmpty").hidden = Boolean(segments.length);
       // Beze změny nepřekreslovat, jinak by se animace pouštěla každou minutu znovu.
       if (rail.dataset.html !== html) {
         rail.dataset.html = html;
         rail.innerHTML = html;
       }
+      if (segments.length) rail.style.setProperty("--minutes", lessons[lessons.length - 1].end - lessons[0].start);
+      if (now !== null) rail.style.setProperty("--now", now + "%");
     }
 
     function renderLessonOverview() {
@@ -239,74 +232,70 @@
         }
       }
 
-      const currentStatus = document.getElementById("currentLessonStatus");
-      const nextWhen = document.getElementById("nextLessonWhen");
-      const currentButton = document.getElementById("currentLessonButton");
-      const nextButton = document.getElementById("nextLessonButton");
-      const dateLabel = document.getElementById("lessonOverviewDate");
-      if (!currentStatus || !nextWhen || !currentButton || !nextButton || !dateLabel) return;
-
+      const byId = id => document.getElementById(id);
       // Po skončení výuky (a o víkendu) ukazuje osa nejbližší školní den.
       const showToday = todayLessons.some(lesson => lesson.end > nowMinutes);
       renderDayRail(showToday || !nextLesson ? todayLessons : getScheduledLessons(nextLesson.date), showToday ? nowMinutes : null);
 
-      dateLabel.textContent = new Intl.DateTimeFormat("cs-CZ", {
-        weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"
-      }).format(now);
+      const shownDay = showToday || !nextLesson ? now : nextLesson.date;
+      const dayLabel = formatLessonDate(shownDay, today);
+      const longDate = new Intl.DateTimeFormat("cs-CZ", { weekday: "long", day: "numeric", month: "long" }).format(shownDay);
+      byId("dayHeading").textContent = dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1);
+      byId("lessonOverviewDate").textContent = longDate === dayLabel ? "" : longDate;
+      const currentStatus = byId("currentLessonStatus");
 
       if (currentLesson && currentLesson.cancelled) {
-        currentStatus.textContent = `Právě probíhá ${currentLesson.period}. hodina – odpadá.`;
+        currentStatus.textContent = `Teď měla být ${currentLesson.period}. hodina, ale odpadá`;
       } else if (currentLesson) {
-        currentStatus.textContent = `Právě probíhá ${currentLesson.period}. hodina (do ${formatLessonTime(currentLesson.end)}).`;
+        currentStatus.textContent = `Teď do ${formatLessonTime(currentLesson.end)}, zbývá ${currentLesson.end - nowMinutes} min`;
       } else if (nextToday && todayLessons.some(lesson => lesson.end <= nowMinutes)) {
-        currentStatus.textContent = `Přestávka. Další hodina začíná v ${formatLessonTime(nextToday.start)}.`;
+        currentStatus.textContent = `Přestávka, v ${formatLessonTime(nextToday.start)} začíná`;
       } else if (nextToday) {
-        currentStatus.textContent = "Dnešní výuka ještě nezačala.";
+        currentStatus.textContent = `Dnes v ${formatLessonTime(nextToday.start)} začíná`;
       } else if (todayLessons.length) {
-        currentStatus.textContent = "Dnešní vyučování už skončilo.";
+        currentStatus.textContent = "Dnešní vyučování už skončilo. Příště";
       } else {
-        currentStatus.textContent = "Dnes není v rozvrhu žádná výuka.";
+        currentStatus.textContent = nextLesson ? "Dnes není žádná výuka. Příště" : "Dnes není v rozvrhu žádná výuka.";
       }
 
-      const setLessonButton = (button, lesson, status) => {
-        const subject = lesson ? getSubjectInfo(lesson.code) : null;
-        if (!subject) {
-          button.hidden = true;
-          button.classList.remove("is-cancelled");
-          button.removeAttribute("aria-current");
-          button.removeAttribute("aria-label");
-          button.replaceChildren();
-          button.onclick = null;
-          return;
-        }
-        const start = formatLessonTime(lesson.start);
-        const end = formatLessonTime(lesson.end);
+      // Velký nadpis je hodina, která běží, jinak ta nejbližší další.
+      const lead = currentLesson || nextLesson;
+      const place = lesson => {
         // Učitel i učebna jdou z aktuálního rozvrhu, aby se změna projevila i tady.
-        const room = (lesson.room || subject.room || "").trim();
-        const changeLabel = lesson.change ? TIMETABLE_CELL_LABELS[lesson.change.kind] || "Změna" : "";
-        const changeInfo = lesson.change ? String(lesson.change.info || "").trim() : "";
-        const changeClass = lesson.cancelled ? "is-cancelled" : lesson.change && lesson.change.kind === "zmena_mistnosti" ? "is-room" : "is-sub";
-        button.hidden = false;
-        button.classList.toggle("is-cancelled", Boolean(lesson.cancelled));
-        button.innerHTML = `
-          <span class="lesson-subject-code">${escapeHtml(subject.code)}</span>
-          <span class="lesson-subject-details">
-            <strong>${escapeHtml(subject.name)}</strong>
-            <small>${lesson.period}. hodina · ${start}–${end}${room ? " · " + escapeHtml(room) : ""}</small>
-            ${changeLabel ? `<em class="lesson-subject-change ${changeClass}">${escapeHtml(changeLabel)}${changeInfo ? " · " + escapeHtml(changeInfo) : ""}</em>` : ""}
-          </span>
-        `;
-        button.setAttribute("aria-label", `${status}: ${subject.name}, ${lesson.period}. hodina, ${start} až ${end}${room ? ", učebna " + room : ""}${changeLabel ? ", " + changeLabel : ""}. Otevřít předmět.`);
-        if (status === "Právě probíhá") button.setAttribute("aria-current", "time");
-        else button.removeAttribute("aria-current");
-        button.onclick = () => window.selectSubject(lesson.code);
+        const subject = getSubjectInfo(lesson.code);
+        const room = String(lesson.room || subject.room || "").trim();
+        const change = lesson.change ? TIMETABLE_CELL_LABELS[lesson.change.kind] || "Změna" : "";
+        const info = lesson.change ? String(lesson.change.info || "").trim() : "";
+        return [`${lesson.period}. hodina`, room && `učebna ${room}`, change && change.toLowerCase(), info].filter(Boolean).join(", ");
       };
+      const inDay = lesson => {
+        const day = formatLessonDate(lesson.date, today);
+        return `${day === "Dnes" ? "V" : day.charAt(0).toUpperCase() + day.slice(1) + " v"} ${formatLessonTime(lesson.start)}`;
+      };
+      const setButton = (button, lesson, html, label) => {
+        button.hidden = !lesson;
+        button.innerHTML = lesson ? html : "";
+        button.classList.toggle("is-cancelled", Boolean(lesson && lesson.cancelled));
+        if (lesson) button.setAttribute("aria-label", label);
+        button.onclick = lesson ? () => window.selectSubject(lesson.code) : null;
+      };
+      const nameOf = lesson => escapeHtml(getSubjectInfo(lesson.code).name);
+      setButton(byId("currentLessonButton"), lead, lead && nameOf(lead), lead && `${getSubjectInfo(lead.code).name}. Otevřít předmět.`);
+      byId("homeHeadingFallback").hidden = Boolean(lead);
+      byId("currentLessonDetails").textContent = !lead ? "" : currentLesson ? place(lead) : `${inDay(lead)}, ${place(lead)}`;
 
-      setLessonButton(currentButton, currentLesson, "Právě probíhá");
-      setLessonButton(nextButton, nextLesson, "Následuje");
-      nextWhen.textContent = nextLesson
-        ? `${formatLessonDate(nextLesson.date, today)} · ${formatLessonTime(nextLesson.start)}`
-        : "V rozvrhu nejsou naplánované další hodiny.";
+      const progress = byId("lessonProgress");
+      progress.hidden = !currentLesson || currentLesson.cancelled;
+      if (currentLesson) progress.style.setProperty("--done", (nowMinutes - currentLesson.start) / (currentLesson.end - currentLesson.start));
+
+      // Druhý řádek má smysl jen tehdy, když nahoře není už sama následující hodina.
+      const after = currentLesson ? nextLesson : null;
+      setButton(byId("nextLessonButton"), after, after && `<span>Pak</span> <strong>${nameOf(after)}</strong> <small>${inDay(after).replace(/^./, first => first.toLowerCase())}</small>`, after && `Pak ${getSubjectInfo(after.code).name}, ${inDay(after)}. Otevřít předmět.`);
+      const nextWhen = byId("nextLessonWhen");
+      nextWhen.hidden = Boolean(nextLesson);
+      nextWhen.textContent = nextLesson ? "" : "V rozvrhu nejsou naplánované další hodiny.";
+      homeLetters = lead ? lead.code : "";
+      updateStageLetters();
 
       const currentSubject = currentLesson && getSubjectInfo(currentLesson.code);
       const nextSubject = nextLesson && getSubjectInfo(nextLesson.code);
@@ -315,7 +304,7 @@
           ? `Právě probíhá ${currentSubject.name}, ${currentLesson.period}. hodina.`
           : currentStatus.textContent,
         nextSubject
-          ? `Následuje ${nextSubject.name}, ${formatLessonDate(nextLesson.date, today)} v ${formatLessonTime(nextLesson.start)}.`
+          ? `${currentSubject ? "Následuje " : ""}${nextSubject.name}, ${formatLessonDate(nextLesson.date, today)} v ${formatLessonTime(nextLesson.start)}.`
           : nextWhen.textContent
       ].join(" ");
       const liveRegion = document.getElementById("lessonStatusAnnouncement");

@@ -4,6 +4,17 @@
     // ============================================================================
     const CHANGELOG = [
       {
+        date: "28. prosince 2026",
+        title: "Fotky v prostoru a víc pohybu",
+        items: [
+          { tag: "Nové", text: "Fotky zápisu stojí za sebou a dají se listovat tažením, prstem nebo šipkami." },
+          { tag: "Nové", text: "Při nahrávání se tlačítko změní v ukazatel a vidíš, co se zrovna děje." },
+          { tag: "Vylepšení", text: "Účet se maže podržením tlačítka, takže to nejde omylem." },
+          { tag: "Opraveno", text: "Když vrátíš smazaný zápis, vrátí se i jeho fotky." },
+          { tag: "Opraveno", text: "Odpovídat a lajkovat jde jen pod vlastním jménem." }
+        ]
+      },
+      {
         date: "9. prosince 2026",
         title: "Nový vzhled a zabezpečení",
         items: [
@@ -120,7 +131,7 @@
         date: "6. prosince 2026",
         title: "Nahlášení a moderace",
         items: [
-          { tag: "Nové", text: "U každého zápisu, testu i dotazu je tlačítko ⚑ Nahlásit. Zápis, který někam nepatří, tak můžeš poslat ke kontrole." },
+          { tag: "Nové", text: "U každého zápisu, testu i dotazu je tlačítko Nahlásit. Zápis, který někam nepatří, tak můžeš poslat ke kontrole." },
           { tag: "Nové", text: "V administraci je nově záložka Nahlášení – správce může obsah skrýt před studenty, nebo nahlášení zamítnout." },
           { tag: "Vylepšení", text: "Skrytý obsah se studentům přestane zobrazovat i v hledání a v přehledech, ale v databázi zůstává, takže ho jde vrátit." }
         ]
@@ -309,17 +320,17 @@
           ${href ? `<a class="bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold px-3 py-2 rounded-lg text-center" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${action}</a>` : ""}
         </article>
       `;
-      if (DONATE_LINKS.buyMeACoffee) cards.push(card("☕ Káva pro StudyHub", "Jednorázový příspěvek kartou nebo Apple/Google Pay, bez registrace.", DONATE_LINKS.buyMeACoffee, "Přispět kartou →"));
-      if (DONATE_LINKS.stripe) cards.push(card("💳 Platební odkaz", "Zvolíš si částku – platba proběhne na zabezpečené stránce Stripe.", DONATE_LINKS.stripe, "Přejít na platbu →"));
+      if (DONATE_LINKS.buyMeACoffee) cards.push(card('<i class="icon-coffee ui-icon" aria-hidden="true"></i> Káva pro StudyHub', "Jednorázový příspěvek kartou nebo Apple/Google Pay, bez registrace.", DONATE_LINKS.buyMeACoffee, "Přispět kartou"));
+      if (DONATE_LINKS.stripe) cards.push(card('<i class="icon-credit-card ui-icon" aria-hidden="true"></i> Platební odkaz', "Zvolíš si částku – platba proběhne na zabezpečené stránce Stripe.", DONATE_LINKS.stripe, "Přejít na platbu"));
       if (DONATE_LINKS.bank) cards.push(`
         <article class="bg-gray-900 border border-gray-800 rounded-xl p-4 flex flex-col gap-3 sm:col-span-2">
-          <h4 class="text-sm font-bold text-gray-50">🏦 Bankovní převod nebo QR platba</h4>
+          <h4 class="text-sm font-bold text-gray-50"><i class="icon-landmark ui-icon" aria-hidden="true"></i> Bankovní převod nebo QR platba</h4>
           <p class="text-xs text-gray-400">Přispět může kdokoliv – bez registrace, bez karty a bez poplatků. Naskenuj QR kód v aplikaci své banky, nebo pošli převod ručně podle IBAN.</p>
           <div class="flex flex-col sm:flex-row gap-4">
             <div class="flex flex-col items-center gap-1 shrink-0">
               <div id="donateQrBox" class="bg-white p-2 rounded-lg w-[160px] [&>svg]:w-full [&>svg]:h-auto flex items-center justify-center"></div>
               <span id="donateQrAmount" class="text-[11px] font-bold text-gray-300">100 Kč</span>
-              <span class="inline-flex items-center gap-1.5 text-xs bg-gray-800 border border-gray-700 rounded-full px-2 py-1 text-gray-200" title="hod nocí na zápisech" aria-label="hod nocí na zápisech">❤️ <span class="sr-only">hod nocí</span></span>
+              <span class="inline-flex items-center gap-1.5 text-xs bg-gray-800 border border-gray-700 rounded-full px-2 py-1 text-gray-200" title="hod nocí na zápisech" aria-label="hod nocí na zápisech"><i class="icon-heart ui-icon" aria-hidden="true"></i> <span class="sr-only">hod nocí</span></span>
             </div>
             <div class="flex flex-col gap-2 flex-1 min-w-0">
               <span class="text-[11px] uppercase tracking-wide text-gray-500">Částka</span>
@@ -371,5 +382,7 @@
 
     window.openTimetableFromNav = function() {
       // Adresu /rozvrh si modal zapíše sám, takže funguje odkaz i tlačítko Zpět.
-      navigateToRoute({ view: "timetable" });
+      if (!document.getElementById("timetableModal").classList.contains("hidden")) return;
+      window.closeAppNav();
+      window.toggleModal("timetableModal");
     };

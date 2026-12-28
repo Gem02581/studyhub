@@ -110,7 +110,7 @@
       if (hasForbiddenSqlChars(email) || !email.endsWith(ALLOWED_SCHOOL_DOMAIN)) return showAuthError("Použij platný školní e-mail.");
       if (!sb) return showAuthError("Chyba spojení se serverem.");
       const cooldown = passwordResetCooldownMessage();
-      if (cooldown) return showAuthError("⏳ " + cooldown);
+      if (cooldown) return showAuthError(cooldown);
       btn.textContent = "Posílám odkaz..."; btn.disabled = true;
       try {
         const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
@@ -197,6 +197,7 @@
       if (!sb || !session?.access_token) return;
       const { data, error } = await sb.auth.getUser();
       if (error || !data?.user) {
+        window.reveal?.cancel();
         currentUser = null;
         document.getElementById("publicLanding").classList.remove("hidden");
         document.getElementById("appShell").classList.add("hidden");
@@ -222,6 +223,8 @@
       document.getElementById("appShell").classList.remove("hidden");
       document.getElementById("mobileChatToggle").classList.remove("hidden");
       window.closeAuthModal();
+      // Kdo znal starý StudyHub, uvidí jednou, jak se promění v nový.
+      window.reveal?.play(data.user);
       document.getElementById("adminNavBtn").classList.toggle("hidden", !isAdmin());
       document.getElementById("adminImpersonateBar").classList.toggle("hidden", !isAdmin());
 
@@ -326,6 +329,7 @@
         await verifyAndSetSession(session);
         return;
       }
+      window.reveal?.cancel();
 
       if (redirect.hasSession) {
         cleanAuthUrl();
@@ -350,9 +354,6 @@
       // Po odhlášení zpátky na úvodní adresu.
       try { history.replaceState({}, "", "/"); } catch (e) {}
       window.closeAppNav();
-      document.getElementById("appShell").classList.add("hidden");
-      document.getElementById("publicLanding").classList.remove("hidden");
-      document.getElementById("mobileChatToggle").classList.add("hidden");
+      showLanding(true);
       window.closeAuthModal();
-      window.scrollTo({ top: 0, behavior: "smooth" });
     };

@@ -100,23 +100,25 @@
 
     window.generateAICheatSheet = async function() {
       const out = document.getElementById("cheatSheetContent");
+      window.showSubjectTab("ai");
+      out.scrollIntoView({ behavior: "smooth", block: "center" });
       const checkedIds = Array.from(document.querySelectorAll(".note-checkbox:checked")).map(cb => Number(cb.dataset.noteId));
       const selectedNotes = state.notes.filter(n => n.subject === activeSubject && checkedIds.includes(n.id));
       if (!selectedNotes.length) {
-        out.innerHTML = "<p class='text-amber-400 font-semibold'>Zaškrtni prosím alespoň jeden zápis nebo fotku výše.</p>";
+        out.innerHTML = "<p>Tahák potřebuje aspoň jeden zápis. Zaškrtni ho v záložce Zápisy.</p>";
         return;
       }
       const apiKey = getActiveGeminiKey();
       const subj = getSubjectInfo(activeSubject);
       if (!apiKey) return window.toggleModal("settingsModal");
 
-      out.innerHTML = `<div class="text-red-300 font-semibold animate-pulse">AI čte označené zápisy a fotky pro ${subj.code} (${subj.name})...</div>`;
+      out.innerHTML = `<div class="ai-busy">AI čte označené zápisy a fotky pro ${subj.name}…</div>`;
 
       const parts = [{
         text: "Jsi studijní asistent pro třídu " + activeClass + ", předmět " + subj.code + " - " + subj.name + ".\n" +
               "Vytvoř přehledný TAHÁK NA PÍSEMKU ze všech přiložených zápisů a fotek sešitů.\n" +
               "Matematické a fyzikální vzorce piš do LaTeX dolarů ($...$ a $$...$$). Ve fyzice používej g = 10 m/s².\n\n" +
-              "Rozděl tahák na:\n## 🎯 1. Nejdůležitější pojmy a teorie\n## 📐 2. Vzorce, schémata a pravidla\n## 📝 3. Typové příklady a postup řešení\n## 💡 4. Na co si dát u testu pozor"
+              "Rozděl tahák na:\n## 1. Nejdůležitější pojmy a teorie\n## 2. Vzorce, schémata a pravidla\n## 3. Typové příklady a postup řešení\n## 4. Na co si dát u testu pozor"
       }];
 
       for (const n of selectedNotes) {

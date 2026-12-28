@@ -6,7 +6,7 @@ const strong = v("appearance-accent-strong-rgb");
 
 module.exports = {
   darkMode: "class",
-  content: ["./index.html", "./assets/js/*.js"],
+  content: ["./index.html", "./assets/old-home.html", "./assets/js/*.js"],
   theme: {
     extend: {
       colors: {

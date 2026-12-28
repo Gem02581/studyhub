@@ -39,33 +39,68 @@
       if (current) current.textContent = activeClass;
     }
 
-    function applyAppView() {
-      const isHome = activeAppView === "home";
-      const isInfo = activeAppView === "info";
-      const isSearch = activeAppView === "search";
-      const searchView = document.getElementById("globalSearchView");
-      if (searchView) searchView.classList.toggle("hidden", !isSearch);
-      document.getElementById("homeOverviewHero").classList.toggle("hidden", !isHome);
-      document.getElementById("homeAlertsOverview").classList.toggle("hidden", !isHome);
-      document.getElementById("homeExamsOverview").classList.toggle("hidden", !isHome);
-      document.getElementById("homeLessonOverview").classList.toggle("hidden", !isHome);
-      document.getElementById("infoView").classList.toggle("hidden", !isInfo);
-      // Materiály předmětu patří jen do pohledu předmětu – na Home se nezobrazují.
-      document.getElementById("subjectContentView").classList.toggle("hidden", activeAppView !== "subject");
-      const subjectHeading = document.getElementById("subjectViewHeading");
-      subjectHeading.textContent = `Předmět ${getSubjectInfo(activeSubject).name}`;
-      subjectHeading.classList.toggle("hidden", activeAppView !== "subject");
+    let shownView = "";
+    let homeLetters = "";
 
-      const subject = getSubjectInfo(activeSubject);
-      document.getElementById("appViewLabel").textContent =
-        isSearch ? "Hledání" : isInfo ? "Informace" : activeAppView === "subject" ? subject.name : "Home";
-      document.querySelectorAll(".app-nav-link[data-view]").forEach(button => {
+    // Písmena v barevném panelu: právě běžící hodina, předmět nebo hledané slovo.
+    function updateStageLetters() {
+      const query = document.getElementById("globalSearchInput")?.value.trim() || "";
+      const text = activeAppView === "subject" ? activeSubject
+        : activeAppView === "search" ? (query.slice(0, 12) || "?")
+          : activeAppView === "info" ? "Info" : (homeLetters || activeClass);
+      window.drawLetters?.("stageLetters", text);
+    }
+
+    function applyAppView() {
+      document.querySelectorAll("#appShell [data-for]").forEach(part => {
+        part.classList.toggle("hidden", part.dataset.for !== activeAppView);
+      });
+      document.getElementById("stage").dataset.view = activeAppView;
+      document.getElementById("subjectViewHeading").textContent = getSubjectInfo(activeSubject).name;
+      document.querySelectorAll("#appShell button[data-view]").forEach(button => {
         const isCurrent = button.dataset.view === activeAppView;
         button.classList.toggle("is-current", isCurrent);
         if (isCurrent) button.setAttribute("aria-current", "page");
         else button.removeAttribute("aria-current");
       });
+      const dock = document.querySelector("#appShell .dock");
+      window.glideTo(dock, dock.querySelector(":scope > .is-current"));
+      updateStageLetters();
+      // Nová stránka začíná vždy nahoře.
+      const view = activeAppView + (activeAppView === "subject" ? activeSubject : "");
+      if (view !== shownView) {
+        if (shownView) window.scrollTo({ top: 0, behavior: "instant" });
+        shownView = view;
+      }
     }
+
+    // Záložky předmětu: zápisy, testy, otázky, AI.
+    window.showSubjectTab = function(name, focus) {
+      document.querySelectorAll("#subjectContentView [data-tab]").forEach(tab => {
+        const selected = tab.dataset.tab === name;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        document.getElementById("panel-" + tab.dataset.tab).classList.toggle("hidden", !selected);
+        if (selected && focus) tab.focus();
+        if (selected) window.glideTo(tab.parentElement, tab);
+      });
+    };
+
+    (() => {
+      const list = document.querySelector("#subjectContentView [role=tablist]");
+      list.addEventListener("click", event => {
+        const tab = event.target.closest("[data-tab]");
+        if (tab) window.showSubjectTab(tab.dataset.tab);
+      });
+      list.addEventListener("keydown", event => {
+        const tabs = [...list.querySelectorAll("[data-tab]")];
+        const at = tabs.indexOf(document.activeElement);
+        const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[event.key];
+        if (at < 0 || to === undefined) return;
+        event.preventDefault();
+        window.showSubjectTab(tabs[(to + tabs.length) % tabs.length].dataset.tab, true);
+      });
+    })();
 
     // ============================================================================
     // ADRESY (router) – Home, /informace, /hledat, /predmet/<předmět>, /rozvrh
@@ -79,7 +114,7 @@
       if (path === "/informace") return { view: "info" };
       if (path === "/hledat") {
         const params = new URLSearchParams(location.search);
-        const kind = ["note", "exam", "qa"].includes(params.get("typ")) ? params.get("typ") : "all";
+        const kind = ["note", "photo", "exam", "qa"].includes(params.get("typ")) ? params.get("typ") : "all";
         return { view: "search", q: params.get("q") || "", kind };
       }
       if (path === "/rozvrh") return { view: "timetable" };
@@ -124,8 +159,6 @@
       if (resolved.view === "timetable") {
         window.closeAppNav();
         if (timetableModal && timetableModal.classList.contains("hidden")) window.toggleModal("timetableModal");
-        const label = document.getElementById("appViewLabel");
-        if (label) label.textContent = "Rozvrh";
         return;
       }
       // Návrat z /rozvrh (třeba tlačítkem Zpět) modal zavře.
@@ -200,54 +233,14 @@
 
     const APP_NAV_MENUS = [
       { kind: "subjects", dropdown: "appNavDropdown", toggle: "appNavToggle" },
-      { kind: "classes", dropdown: "appClassDropdown", toggle: "appClassNavToggle" }
+      { kind: "classes", dropdown: "appClassDropdown", toggle: "appClassNavToggle" },
+      { kind: "more", dropdown: "appMoreDropdown", toggle: "appMoreToggle" }
     ];
-
-    // Na mobilu se horní lišta posouvá do strany (overflow-x: auto), a to
-    // ořezává dropdowny, které jsou v ní – menu se sice otevřelo, ale nebylo
-    // vidět. Otevřené menu se proto na mobilu přesune do body a přilepí se
-    // pod lištu, aby ho posuvná lišta neuřízla.
-    const MOBILE_NAV_QUERY = "(max-width: 900px)";
-    const parkedNavMenus = new Map();
-
-    function isMobileNavLayout() {
-      return window.matchMedia(MOBILE_NAV_QUERY).matches;
-    }
-
-    function parkNavDropdown(dropdown) {
-      const home = parkedNavMenus.get(dropdown.id);
-      if (home) {
-        if (home.parent) home.parent.insertBefore(dropdown, home.next);
-        parkedNavMenus.delete(dropdown.id);
-      }
-      dropdown.classList.remove("is-parked");
-      ["position", "top", "left", "right", "width", "max-height"].forEach(prop => dropdown.style.removeProperty(prop));
-    }
-
-    function showNavDropdown(dropdown, toggle) {
-      if (isMobileNavLayout()) {
-        if (!parkedNavMenus.has(dropdown.id)) {
-          parkedNavMenus.set(dropdown.id, { parent: dropdown.parentNode, next: dropdown.nextSibling });
-          document.body.appendChild(dropdown);
-        }
-        const anchor = document.querySelector(".app-topbar") || toggle;
-        const bottom = Math.round(anchor.getBoundingClientRect().bottom);
-        dropdown.style.position = "fixed";
-        dropdown.style.top = (bottom + 4) + "px";
-        dropdown.style.left = "8px";
-        dropdown.style.right = "8px";
-        dropdown.style.width = "auto";
-        dropdown.style.maxHeight = Math.max(180, window.innerHeight - bottom - 24) + "px";
-        dropdown.classList.add("is-parked");
-      }
-      dropdown.classList.remove("hidden");
-    }
 
     function hideNavDropdown(dropdown, toggle) {
       if (!dropdown) return;
       dropdown.classList.add("hidden");
       if (toggle) toggle.setAttribute("aria-expanded", "false");
-      parkNavDropdown(dropdown);
     }
 
     window.closeAppNav = function() {
@@ -257,7 +250,7 @@
     };
 
     window.toggleAppNav = function(kind) {
-      const current = APP_NAV_MENUS.find(menu => menu.kind === (kind === "classes" ? "classes" : "subjects")) || APP_NAV_MENUS[0];
+      const current = APP_NAV_MENUS.find(menu => menu.kind === kind) || APP_NAV_MENUS[0];
       APP_NAV_MENUS.forEach(menu => {
         if (menu === current) return;
         hideNavDropdown(document.getElementById(menu.dropdown), document.getElementById(menu.toggle));
@@ -267,24 +260,24 @@
       if (!dropdown || !toggle) return;
       const isOpen = toggle.getAttribute("aria-expanded") === "true";
       toggle.setAttribute("aria-expanded", String(!isOpen));
-      if (isOpen) hideNavDropdown(dropdown, toggle);
-      else showNavDropdown(dropdown, toggle);
+      dropdown.classList.toggle("hidden", isOpen);
     };
-
-    // Při přechodu na širokou obrazovku se menu vrátí zpátky do lišty.
-    window.addEventListener("resize", () => {
-      if (!isMobileNavLayout()) window.closeAppNav();
-    });
 
     window.setAppView = function(view) {
       if (view !== "home" && view !== "info") return;
       navigateToRoute({ view });
-      const heading = document.querySelector(view === "info" ? "#infoView h1" : "#homeOverviewHero h1");
-      heading?.focus();
+      document.getElementById(view === "info" ? "infoHeading" : "homeHeading").focus();
+    };
+
+    window.openNoteForm = function() {
+      window.showSubjectTab("notes");
+      const form = document.getElementById("noteForm");
+      form.classList.remove("hidden");
+      form.scrollIntoView({ behavior: "smooth" });
+      document.getElementById("noteTitle").focus({ preventScroll: true });
     };
 
     window.openNoteFormFromHome = function() {
       window.selectSubject(activeSubject);
-      window.toggleForm("noteForm");
-      document.getElementById("noteForm").scrollIntoView({ behavior: "smooth", block: "center" });
+      window.openNoteForm();
     };

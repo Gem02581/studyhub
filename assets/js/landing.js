@@ -1,4 +1,34 @@
+    // Přihlášený si může úvodní stránku kdykoli prohlédnout; tlačítka na ní ho vrátí zpátky.
+    function showLanding(on) {
+      const landing = document.getElementById("publicLanding"), signedIn = Boolean(currentUser);
+      landing.classList.toggle("hidden", !on);
+      document.getElementById("appShell").classList.toggle("hidden", on);
+      document.getElementById("mobileChatToggle").classList.toggle("hidden", on);
+      landing.querySelectorAll("button[onclick*=openAuthModal]").forEach(button => {
+        button.dataset.guest ||= button.textContent;
+        button.textContent = signedIn ? "Otevřít StudyHub" : button.dataset.guest;
+        button.hidden = signedIn && Boolean(button.previousElementSibling?.matches("button[onclick*=openAuthModal]"));
+      });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    window.openLanding = function() {
+      window.closeAppNav();
+      history.pushState({ ...history.state, landing: true }, "");
+      showLanding(true);
+    };
+
+    // Zpět a vpřed v prohlížeči přepíná i mezi úvodní stránkou a aplikací.
+    window.addEventListener("popstate", () => {
+      if (currentUser) showLanding(Boolean(history.state?.landing));
+    });
+
     window.openAuthModal = function(tab = "login") {
+      if (currentUser && !document.getElementById("publicLanding").classList.contains("hidden")) {
+        history.replaceState({ ...history.state, landing: false }, "");
+        showLanding(false);
+        return;
+      }
       const modal = document.getElementById("authModal");
       if (!modal) return;
       modal.classList.remove("hidden");

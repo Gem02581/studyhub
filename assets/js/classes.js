@@ -145,22 +145,14 @@
 
     function updateClassLabels() {
       const info = getClassInfo(activeClass);
-      ["topbarClassMark", "authClassMark"].forEach(id => {
-        const element = document.getElementById(id);
-        if (element) element.textContent = activeClass;
-      });
+      const authMark = document.getElementById("authClassMark");
+      if (authMark) authMark.textContent = activeClass;
       const chatTitle = document.getElementById("chatPanelTitle");
       if (chatTitle) chatTitle.textContent = `Chat ${activeClass}`;
-      const mobileLabel = document.getElementById("mobileChatLabel");
-      if (mobileLabel) mobileLabel.textContent = `Chat ${activeClass}`;
-      const heroEyebrow = document.getElementById("heroEyebrow");
-      if (heroEyebrow) heroEyebrow.textContent = activeClass;
-      const lessonEyebrow = document.getElementById("lessonOverviewEyebrow");
-      if (lessonEyebrow) lessonEyebrow.textContent = `ROZVRH ${activeClass} · ${activeGroup}`;
       const timetableTitle = document.getElementById("timetableModalTitle");
-      if (timetableTitle) timetableTitle.textContent = `Rozvrh ${activeClass} · ${activeGroup}`;
+      if (timetableTitle) timetableTitle.textContent = `Rozvrh ${activeClass}`;
       const timetableSubtitle = document.getElementById("timetableModalSubtitle");
-      if (timetableSubtitle) timetableSubtitle.textContent = `${info.field} · skupina ${activeGroup} · klikni na hodinu pro přechod do předmětu`;
+      if (timetableSubtitle) timetableSubtitle.textContent = `${info.field}. Klikni na hodinu a otevře se předmět.`;
       document.querySelectorAll("#classTabBar .class-tab").forEach(tab => {
         const isActive = tab.dataset.classCode === activeClass;
         tab.classList.toggle("is-active", isActive);
