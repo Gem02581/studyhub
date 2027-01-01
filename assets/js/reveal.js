@@ -21,7 +21,7 @@
     box.innerHTML = '<div id="rvPage" aria-hidden="true" inert></div><p id="rvTitle">Nový StudyHub.</p><button id="rvSkip" type="button">Přeskočit</button>';
     host = box.firstChild; document.body.prepend(box); box.lastChild.addEventListener("click", leave); for (const e of INPUT) addEventListener(e, block, { passive: false });
     const date = new Date().toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long", year: "numeric" }), cls = /^[A-Z]\d[A-Z]$/.test(read("studyhub_class_v1") || "") ? read("studyhub_class_v1") : "T2A";
-    const text = fetch("/assets/old-home.html?v=20261237").then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }); const second = location.hash === "#odhaleni" ? null : import("/assets/modules/reveal-film.js?v=20261237").catch(() => null); page = Promise.all([text, second]).then(([t, f]) => { film = f; const root = host.attachShadow({ mode: "open" }); root.innerHTML = t.replaceAll("{{T}}", cls).replaceAll("{{D}}", date); (film?.layout || layout)(root, host); return root; });
+    const text = fetch("/assets/old-home.html?v=20261238").then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }); const second = location.hash === "#odhaleni" ? null : import("/assets/modules/reveal-film.js?v=20261238").catch(() => null); page = Promise.all([text, second]).then(([t, f]) => { film = f; const root = host.attachShadow({ mode: "open" }); root.innerHTML = t.replaceAll("{{T}}", cls).replaceAll("{{D}}", date); (film?.layout || layout)(root, host); return root; });
     page.catch(() => {});
   }
   function uncover() {

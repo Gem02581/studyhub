@@ -10,7 +10,8 @@
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const monday = new Date(today);
-      monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+      // V sobotu a v neděli už zajímá každého příští týden.
+      monday.setDate(today.getDate() - ((today.getDay() + 6) % 7) + (today.getDay() % 6 ? 0 : 7));
       const dates = {};
       ["Po", "Út", "St", "Čt", "Pá"].forEach((day, index) => {
         const date = new Date(monday);
@@ -48,7 +49,8 @@
     const TIMETABLE_CHANGE_LABELS = {
       suplovani: "Suplování",
       odpadlo: "Odpadá",
-      zmena_mistnosti: "Změna učebny"
+      zmena_mistnosti: "Změna učebny",
+      volno: "Volno"
     };
     const TIMETABLE_CELL_LABELS = {
       suplovani: "Suplování",
@@ -57,11 +59,18 @@
     };
 
     function collectWeekChanges(classCode, group) {
-      if (!isActualWeekActive()) return [];
-      const byGroup = actualByGroup(ACTUAL_TIMETABLES.changes, classCode, group);
+      const week = shownActualWeek();
+      const byGroup = week && actualByGroup(week.changes, classCode, group);
       if (!byGroup) return [];
       const items = [];
       Object.entries(byGroup).forEach(([day, slots]) => {
+        // Prázdniny a svátky jsou jeden řádek, ne sedm odpadlých hodin.
+        const changes = Object.values(slots || {}), lessons = (getTimetable(classCode, group, null)[day] || []).filter(Boolean).length;
+        if (changes.length > 1 && changes.length === lessons && changes.every(change => change.kind === "odpadlo")) {
+          const reason = changes.map(change => change.info).find(info => info && !info.startsWith("Odpadá"));
+          items.push({ day, slot: 0, kind: "volno", from: "", to: "", info: reason || "Celý den odpadá." });
+          return;
+        }
         Object.entries(slots || {}).forEach(([index, change]) => {
           items.push({ day, slot: Number(index) + 1, ...change });
         });
@@ -77,12 +86,12 @@
         box.innerHTML = `<p class="timetable-changes-empty">Tento týden nejsou nahlášené žádné změny rozvrhu.</p>`;
         return;
       }
-      const weekLabel = isActualWeekActive() && ACTUAL_TIMETABLES.weekLabel ? ` · ${ACTUAL_TIMETABLES.weekLabel}` : "";
+      const week = shownActualWeek(), weekLabel = week && week.weekLabel ? ` · ${week.weekLabel}` : "";
       const schoolHtml = school.map(change => `
-        <div class="timetable-change ${change.kind === "odpadlo" ? "is-cancelled" : change.kind === "zmena_mistnosti" ? "is-room" : "is-sub"}">
+        <div class="timetable-change ${["odpadlo", "volno"].includes(change.kind) ? "is-cancelled" : change.kind === "zmena_mistnosti" ? "is-room" : "is-sub"}">
           <strong>${TIMETABLE_CHANGE_LABELS[change.kind] || "Změna"}</strong>
-          <span class="font-semibold">${escapeHtml(change.to ? `${change.from} → ${change.to}` : change.from)}</span>
-          <span class="opacity-70">${escapeHtml(change.day)} · ${change.slot}. hodina</span>
+          ${change.kind === "volno" ? "" : `<span class="font-semibold">${escapeHtml(change.to ? `${change.from} → ${change.to}` : change.from)}</span>`}
+          <span class="opacity-70">${escapeHtml(change.day)}${change.slot ? ` · ${change.slot}. hodina` : ""}</span>
           <span class="timetable-change-info">${escapeHtml(change.info)}</span>
         </div>
       `).join("");
@@ -200,8 +209,10 @@
     // přímé načtení z prohlížeče. Statický snapshot v assets/timetables.js
     // zůstává jako záloha pro offline režim.
     let timetableRefreshTimer = null;
+    let timetableRefreshedAt = 0;
     async function refreshSchoolTimetables() {
       if (!navigator.onLine) return;
+      timetableRefreshedAt = Date.now();
       try {
         const response = await fetch("/api/rozvrhy", { cache: "no-store" });
         if (!response.ok) return;
@@ -209,7 +220,7 @@
         if (!data || !data.ok || !data.schedules) return;
         Object.keys(data.schedules).forEach(code => { SCHEDULES[code] = data.schedules[code]; });
         if (data.subjectNames) Object.assign(SUBJECT_NAMES, data.subjectNames);
-        if (data.actual && data.actual.weekStart) ACTUAL_TIMETABLES = data.actual;
+        if (data.actual && (data.actual.weekStart || (data.actual.next && data.actual.next.weekStart))) ACTUAL_TIMETABLES = data.actual;
         renderTimetable();
         renderAll();
       } catch (error) {

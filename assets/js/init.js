@@ -16,3 +16,7 @@
     refreshSchoolTimetables();
     timetableRefreshTimer = setInterval(refreshSchoolTimetables, 15 * 60 * 1000);
     window.addEventListener("online", refreshSchoolTimetables);
+    // Telefon časovač na pozadí zastaví, proto se rozvrh obnoví i po návratu do aplikace.
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && Date.now() - timetableRefreshedAt > 5 * 60 * 1000) refreshSchoolTimetables();
+    });

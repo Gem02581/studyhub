@@ -51,7 +51,7 @@ function classGroupsOf(data) {
 // Čerstvá data 15 minut, záloha pro případ výpadku Bakalářů 7 dní.
 // Verze cache – při změně tvaru odpovědi se musí zvýšit, jinak by edge
 // ještě 15 minut vydával stará data.
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const TTL_FRESH = 900;
 const TTL_STALE = 604800;
 
@@ -117,7 +117,9 @@ function normTeacher(value) {
 
 function detailRow(day, group, starts, classGroups) {
   const row = new Array(SLOTS).fill(null);
-  const removed = new Array(SLOTS).fill("");
+  // O prázdninách a svátcích je den prázdný a Bakaláři k němu dají jen název volna.
+  const dayOff = String((day && day.DayOff && day.DayOffName) || "").trim();
+  const removed = new Array(SLOTS).fill(dayOff && dayOff[0].toUpperCase() + dayOff.slice(1));
   for (const hour of (day && day.Hours) || []) {
     const slot = slotOf(hour, starts);
     if (slot < 0 || slot >= SLOTS) continue;
@@ -224,6 +226,29 @@ async function load(kind, id) {
   return extractTimetableData(await res.text());
 }
 
+// Týden se dá použít, když v něm jsou hodiny, nebo když škola hlásí volno.
+// Prázdný týden bez vysvětlení znamená, že ho škola ještě nezveřejnila.
+function isPublished(week) {
+  return Boolean(week) && (week.Days || []).some(day => day.DayOff || (day.Hours || []).some(hour => atomsOf(hour).length));
+}
+
+function compareWeek(permanent, week, classGroups, starts) {
+  const schedules = {}, details = {}, changes = {};
+  classGroups.forEach(group => {
+    schedules[group] = {};
+    details[group] = {};
+    changes[group] = {};
+    DAYS.forEach((dayName, index) => {
+      const usual = detailRow((permanent.Days || [])[index], group, starts, classGroups).row;
+      const now = detailRow((week.Days || [])[index], group, starts, classGroups);
+      schedules[group][dayName] = now.row.map(item => (item ? item.code : ""));
+      details[group][dayName] = now.row.map(item => (item ? [item.teacher, item.room] : null));
+      changes[group][dayName] = diffRow(usual, now.row, now.removed);
+    });
+  });
+  return { schedules, details, changes };
+}
+
 async function fetchClass(code, id, nowMs) {
   const permanent = await load("Permanent", id);
   const starts = (permanent.Hours || []).slice(0, SLOTS).map(hour => clock(hour.BeginTime));
@@ -239,60 +264,38 @@ async function fetchClass(code, id, nowMs) {
     }
   }
 
-  let actual = null;
-  try {
-    actual = await load("Actual", id);
-  } catch (error) {
-    actual = null;
-  }
-
   const classGroups = classGroupsOf(permanent);
   const schedule = {};
-  const changes = {};
-  const details = {};
-  const actualSchedule = {};
   classGroups.forEach(group => {
     schedule[group] = {};
-    changes[group] = {};
-    details[group] = {};
-    actualSchedule[group] = {};
-  });
-
-  DAYS.forEach((dayName, index) => {
-    const permanentDay = (permanent.Days || [])[index];
-    const actualDay = actual ? (actual.Days || [])[index] : null;
-    classGroups.forEach(group => {
-      const { row, removed } = detailRow(permanentDay, group, starts, classGroups);
-      schedule[group][dayName] = row.map(item => (item ? item.code : ""));
-      changes[group][dayName] = {};
-      details[group][dayName] = row.map(item => (item ? [item.teacher, item.room] : null));
-
-      if (!actualDay) {
-        actualSchedule[group][dayName] = schedule[group][dayName].slice();
-        return;
-      }
-      const actualDetail = detailRow(actualDay, group, starts, classGroups);
-      actualSchedule[group][dayName] = actualDetail.row.map(item => (item ? item.code : ""));
-      changes[group][dayName] = diffRow(row, actualDetail.row, actualDetail.removed);
-      details[group][dayName] = actualDetail.row.map(item => (item ? [item.teacher, item.room] : null));
+    DAYS.forEach((dayName, index) => {
+      schedule[group][dayName] = detailRow((permanent.Days || [])[index], group, starts, classGroups).row.map(item => (item ? item.code : ""));
     });
   });
 
-  const actualLessons = Object.values(actualSchedule)
-    .flatMap(byDay => Object.values(byDay).flat())
-    .filter(Boolean).length;
-
-  return {
-    code,
-    groups: classGroups,
-    schedule,
-    changes,
-    details,
-    actualSchedule,
-    actualLessons,
-    names,
-    week: actual ? weekFor(actual.Days, nowMs) : null
+  // Příští týden je potřeba od pátku do neděle a o prázdninách, jinak by v pondělí chybělo suplování.
+  const week = async kind => {
+    const data = await load(kind, id).catch(() => null);
+    return isPublished(data) ? { ...weekFor(data.Days, nowMs), ...compareWeek(permanent, data, classGroups, starts), off: data.Days.every(day => day.DayOff) } : null;
   };
+  const actual = await week("Actual");
+  const weekend = [5, 6, 0].includes(new Date(nowMs).getUTCDay());
+  const next = weekend || !actual || actual.off ? await week("Next") : null;
+
+  return { code, schedule, names, weeks: [actual, next] };
+}
+
+// Jeden týden všech tříd. Bere se jen od tříd, které hlásí stejné pondělí.
+function mergeWeek(results, index) {
+  const out = { weekStart: "", weekLabel: "", schedules: {}, details: {}, changes: {} };
+  for (const result of results) {
+    const week = !result.failed && result.weeks[index];
+    if (!week || !week.weekStart || (out.weekStart && out.weekStart !== week.weekStart)) continue;
+    out.weekStart = week.weekStart;
+    out.weekLabel = week.weekLabel;
+    for (const key of ["schedules", "details", "changes"]) out[key][result.code] = week[key];
+  }
+  return out;
 }
 
 async function buildPayload(nowMs) {
@@ -307,7 +310,6 @@ async function buildPayload(nowMs) {
 
   const schedules = {};
   const subjectNames = {};
-  const actual = { weekStart: "", weekLabel: "", schedules: {}, details: {}, changes: {} };
   const failed = [];
 
   for (const result of results) {
@@ -317,18 +319,6 @@ async function buildPayload(nowMs) {
     }
     schedules[result.code] = result.schedule;
     Object.assign(subjectNames, result.names);
-    if (result.week && result.week.weekStart && result.actualLessons > 0) {
-      if (!actual.weekStart) {
-        actual.weekStart = result.week.weekStart;
-        actual.weekLabel = result.week.weekLabel;
-      }
-      // Týden se bere jen od tříd, které hlásí stejné pondělí.
-      if (result.week.weekStart === actual.weekStart) {
-        actual.schedules[result.code] = result.actualSchedule;
-        actual.details[result.code] = result.details;
-        actual.changes[result.code] = result.changes;
-      }
-    }
   }
 
   if (!Object.keys(schedules).length) throw new Error("Bakaláři nevrátily ani jednu třídu");
@@ -338,7 +328,7 @@ async function buildPayload(nowMs) {
     generatedAt: new Date(nowMs).toISOString(),
     partial: failed.length ? failed : undefined,
     schedules,
-    actual,
+    actual: { ...mergeWeek(results, 0), next: mergeWeek(results, 1) },
     subjectNames
   };
 }

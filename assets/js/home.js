@@ -20,7 +20,7 @@
       const box = document.getElementById("bakalariAlertsList");
       if (!box) return;
 
-      const kinds = { suplovani: "Suplování", odpadlo: "Odpadá", zmena_mistnosti: "Změna učebny" };
+      const kinds = { suplovani: "Suplování", odpadlo: "Odpadá", zmena_mistnosti: "Změna učebny", volno: "Volno" };
       const dayLabel = date => date
         ? new Intl.DateTimeFormat("cs-CZ", { weekday: "short", day: "numeric", month: "numeric" }).format(date)
         : "";
@@ -33,6 +33,7 @@
           const date = weekDates[change.day] || null;
           return {
             type: change.kind,
+            day: change.day,
             subject: change.to || change.from || "",
             info: change.info,
             period: change.slot,
@@ -76,7 +77,7 @@
         const relative = Number.isFinite(diff) ? ` (${formatDaysDiffLabel(diff)})` : "";
         return `
           <div${item.alert ? ` data-key="change-${item.alert.id}"` : ""} class="change-item is-${kinds[item.type] ? item.type : "suplovani"}">
-            <strong>${item.subject ? `<button type="button" class="change-open" aria-label="${escapeHtml(item.subject)}. Otevřít předmět." onclick="window.selectSubject(${jsArg(item.subject)})">${escapeHtml(item.subject)}</button>` : ""}</strong>
+            <strong>${item.subject ? `<button type="button" class="change-open" aria-label="${escapeHtml(item.subject)}. Otevřít předmět." onclick="window.selectSubject(${jsArg(item.subject)})">${escapeHtml(item.subject)}</button>` : item.day || ""}</strong>
             <div>
               <b>${kinds[item.type] || kinds.suplovani}</b>
               <span>${escapeHtml(dayLabel(item.date))}${relative}${item.period ? `, ${item.period}. hodina` : ""}</span>
@@ -142,12 +143,12 @@
     function getScheduledLessons(date) {
       const dayCodes = ["", "Po", "Út", "St", "Čt", "Pá", "", ""];
       const day = dayCodes[date.getDay()];
-      const slots = (day && getTimetable(activeClass, activeGroup)[day]) || [];
-      const weekActive = isActualWeekActive();
+      const week = actualWeekOf(date);
+      const slots = (day && getTimetable(activeClass, activeGroup, week)[day]) || [];
       return slots.flatMap((code, index) => {
         // Změna z Bakalářů platí i pro odpadlou hodinu, která v aktuálním rozvrhu chybí.
-        const change = weekActive && day ? getActualChange(activeClass, activeGroup, day, index) : null;
-        const detail = weekActive && day ? getActualDetail(activeClass, activeGroup, day, index) : null;
+        const change = day ? getActualChange(activeClass, activeGroup, day, index, week) : null;
+        const detail = day ? getActualDetail(activeClass, activeGroup, day, index, week) : null;
         const lessonCode = code || (change && change.kind === "odpadlo" ? String(change.from || "") : "");
         if (!lessonCode) return [];
         const match = PERIOD_TIMES[index]?.match(/\((\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})\)/);
@@ -210,7 +211,8 @@
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const nowMinutes = now.getHours() * 60 + now.getMinutes();
       const todayLessons = getScheduledLessons(today);
-      const currentLesson = todayLessons.find(lesson => nowMinutes >= lesson.start && nowMinutes < lesson.end) || null;
+      const dayOff = todayLessons.length > 0 && todayLessons.every(lesson => lesson.cancelled);
+      const currentLesson = !dayOff && todayLessons.find(lesson => nowMinutes >= lesson.start && nowMinutes < lesson.end) || null;
       // Odpadlé hodiny se zobrazí jen v kartě „Teď“ – „Následuje“ hledá první hodinu, která opravdu proběhne.
       const runningLessons = todayLessons.filter(lesson => !lesson.cancelled);
       const nextToday = runningLessons.find(lesson => lesson.start > nowMinutes) || null;
@@ -234,7 +236,7 @@
 
       const byId = id => document.getElementById(id);
       // Po skončení výuky (a o víkendu) ukazuje osa nejbližší školní den.
-      const showToday = todayLessons.some(lesson => lesson.end > nowMinutes);
+      const showToday = !dayOff && todayLessons.some(lesson => lesson.end > nowMinutes);
       renderDayRail(showToday || !nextLesson ? todayLessons : getScheduledLessons(nextLesson.date), showToday ? nowMinutes : null);
 
       const shownDay = showToday || !nextLesson ? now : nextLesson.date;
@@ -244,7 +246,9 @@
       byId("lessonOverviewDate").textContent = longDate === dayLabel ? "" : longDate;
       const currentStatus = byId("currentLessonStatus");
 
-      if (currentLesson && currentLesson.cancelled) {
+      if (dayOff) {
+        currentStatus.textContent = nextLesson ? "Dnes je volno. Příště" : "Dnes je volno.";
+      } else if (currentLesson && currentLesson.cancelled) {
         currentStatus.textContent = `Teď měla být ${currentLesson.period}. hodina, ale odpadá`;
       } else if (currentLesson) {
         currentStatus.textContent = `Teď do ${formatLessonTime(currentLesson.end)}, zbývá ${currentLesson.end - nowMinutes} min`;

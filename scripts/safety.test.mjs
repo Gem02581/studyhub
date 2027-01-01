@@ -63,3 +63,24 @@ test("dayRailSegments places lessons to scale and marks now", () => {
   assert.equal(dayRailSegments(day, null).now, null);
   assert.equal(dayRailSegments([], 60).segments.length, 0);
 });
+
+test("timetable sync keeps holidays and next week, skips weeks the school has not published", async () => {
+  const hour = (n, code) => ({ Begin: "8:00", BeginTime: "8:00", Atoms: [{ SubjectAbbrev: code, SubjectText: code, Teacher: "Ab", Room: "1", GroupsNames: "" }] });
+  const week = (dates, day) => ({ Hours: [{ Caption: "1", BeginTime: "8:00", EndTime: "8:45" }], Days: dates.map(Date => ({ Date, Hours: null, ...day })) });
+  const now = new Date(), monday = new Date(now); monday.setDate(now.getDate() - (now.getDay() + 6) % 7);
+  const dates = add => [0, 1, 2, 3, 4].map(i => { const d = new Date(monday); d.setDate(d.getDate() + add + i); return `${d.getDate()}.${d.getMonth() + 1}.`; });
+  const iso = add => { const d = new Date(monday); d.setDate(d.getDate() + add); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const source = readFileSync(new URL("../_worker.js", import.meta.url), "utf8"), real = { fetch: globalThis.fetch, caches: globalThis.caches };
+  const ask = async (name, pages) => {
+    globalThis.caches = { default: { match: async () => undefined, put: async () => {} } };
+    globalThis.fetch = async url => new Response(`const timetableData = ${JSON.stringify(pages[String(url).match(/(Permanent|Actual|Next)\/Class/)[1]])};\n`);
+    try { const worker = (await import("data:text/javascript," + encodeURIComponent(`${source}\n//${name}`))).default; return await (await worker.fetch(new Request("https://x/api/rozvrhy"), {})).json(); } finally { Object.assign(globalThis, real); }
+  };
+  const usual = week(dates(0), { Hours: [hour(1, "MAT")] }), off = week(dates(0), { DayOff: true, DayOffName: "vánoční prázdniny" }), next = week(dates(7), { Hours: [hour(1, "FYZ")] });
+  const holiday = (await ask("holiday", { Permanent: usual, Actual: off, Next: next })).actual, group = Object.keys(holiday.changes.T2A)[0];
+  assert.equal(holiday.weekStart, iso(0));
+  assert.deepEqual([holiday.changes.T2A[group].Po[0].kind, holiday.changes.T2A[group].Po[0].info], ["odpadlo", "Vánoční prázdniny"]);
+  assert.equal(holiday.next.weekStart, iso(7)); assert.equal(holiday.next.schedules.T2A[group].Po[0], "FYZ");
+  const empty = (await ask("empty", { Permanent: usual, Actual: week(dates(0)), Next: week(dates(7)) })).actual;
+  assert.equal(empty.weekStart, ""); assert.equal(empty.next.weekStart, "");
+});

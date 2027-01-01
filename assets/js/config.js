@@ -150,11 +150,15 @@
     // aby se příští týden neukazovaly staré změny.
     let ACTUAL_TIMETABLES = window.STUDYHUB_ACTUAL || null;
 
-    function isActualWeekActive() {
-      if (!ACTUAL_TIMETABLES || !ACTUAL_TIMETABLES.weekStart) return false;
-      const monday = getWeekDayDates()["Po"];
-      return Boolean(monday) && isoDateString(monday) === ACTUAL_TIMETABLES.weekStart;
+    // Tento nebo příští týden ze školy, podle toho, do kterého patří datum. Jinak platí stálý rozvrh.
+    function actualWeekOf(date) {
+      const monday = new Date(date);
+      monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
+      const start = isoDateString(monday);
+      return [ACTUAL_TIMETABLES, ACTUAL_TIMETABLES && ACTUAL_TIMETABLES.next].find(week => week && week.weekStart === start) || null;
     }
+
+    const shownActualWeek = () => actualWeekOf(getWeekDayDates()["Po"]);
 
     function actualByGroup(map, classCode, group) {
       if (!map) return null;
@@ -163,16 +167,14 @@
       return byClass[group] || byClass[groupsForClass(classCode)[0]] || null;
     }
 
-    function getActualChange(classCode, group, day, index) {
-      if (!isActualWeekActive()) return null;
-      const byDay = actualByGroup(ACTUAL_TIMETABLES.changes, classCode, group);
+    function getActualChange(classCode, group, day, index, week = shownActualWeek()) {
+      const byDay = week && actualByGroup(week.changes, classCode, group);
       const slots = byDay && byDay[day];
       return (slots && slots[index]) || null;
     }
 
-    function getActualDetail(classCode, group, day, index) {
-      if (!isActualWeekActive()) return null;
-      const byDay = actualByGroup(ACTUAL_TIMETABLES.details, classCode, group);
+    function getActualDetail(classCode, group, day, index, week = shownActualWeek()) {
+      const byDay = week && actualByGroup(week.details, classCode, group);
       const slots = byDay && byDay[day];
       return (slots && slots[index]) || null;
     }
@@ -181,10 +183,10 @@
       return { "Po": [], "Út": [], "St": [], "Čt": [], "Pá": [] };
     }
 
-    function getTimetable(classCode, group) {
-      const actualGroup = isActualWeekActive() ? actualByGroup(ACTUAL_TIMETABLES.schedules, classCode, group) : null;
+    function getTimetable(classCode, group, week = shownActualWeek()) {
+      const actualGroup = week ? actualByGroup(week.schedules, classCode, group) : null;
       const actualHasLessons = actualGroup && Object.values(actualGroup).some(slots => Array.isArray(slots) && slots.some(Boolean));
-      const source = actualHasLessons ? ACTUAL_TIMETABLES.schedules : SCHEDULES;
+      const source = actualHasLessons ? week.schedules : SCHEDULES;
       const byGroup = source[classCode];
       if (!byGroup) return emptyTimetable();
       return byGroup[group] || byGroup[groupsForClass(classCode)[0]] || emptyTimetable();
